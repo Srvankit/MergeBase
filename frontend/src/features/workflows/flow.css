@@ -1,0 +1,297 @@
+.flow {
+  padding-bottom: 80px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.flow * {
+  min-width: 0;
+  scroll-margin-top: 100px;
+}
+.dialog .flow {
+  padding: 0;
+}
+.flow-nav {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+  font-size: 0.86rem;
+}
+.flow a:not(.action) {
+  color: var(--primary);
+  font-weight: 550;
+}
+.flow a:hover {
+  text-decoration: underline;
+}
+.flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+  gap: clamp(20px, 3vw, 42px);
+  align-items: start;
+}
+.flow .well {
+  padding: clamp(16px, 2vw, 30px);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+}
+.flow .well .well {
+  background: var(--background);
+}
+.flow .well.etched {
+  background:
+    radial-gradient(ellipse at 95% -15%, var(--selection), transparent 47%),
+    linear-gradient(115deg, transparent 60%, var(--active)), var(--surface);
+  position: relative;
+  animation: flow-in 0.32s var(--ease);
+}
+@media (min-width: 901px) {
+  .flow .well.etched {
+    position: sticky;
+    top: calc(var(--public) + 16px);
+    max-height: calc(100dvh - var(--public) - 32px);
+    overflow-y: auto;
+  }
+}
+@media (max-height: 1150px), (max-width: 1080px) {
+  .flow .bodycol + .well.etched {
+    position: relative;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+.flow .etched:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 55%;
+  height: 128px;
+  background: radial-gradient(circle, var(--primary) 0.7px, transparent 1px) 0
+    0 / 10px 10px;
+  mask-image: linear-gradient(225deg, black, transparent 75%);
+  opacity: 0.48;
+  pointer-events: none;
+}
+.flow header {
+  padding: 18px 0;
+}
+.flow h1,
+.flow .figure {
+  font-size: clamp(1.85rem, 3.5vw, 3.15rem);
+  line-height: 1.09;
+  font-weight: 600;
+  letter-spacing: -0.052em;
+  text-wrap: balance;
+}
+.flow .figure {
+  font-variant-numeric: tabular-nums;
+}
+.flow section h1 {
+  font-size: clamp(1.6rem, 3vw, 2.45rem);
+}
+.flow h2 {
+  font-size: 1.27rem;
+  line-height: 1.32;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.flow h3,
+.flow summary,
+.flow label,
+.flow legend {
+  font-weight: 550;
+  font-size: 0.91rem;
+}
+.flow p,
+.flow small,
+.flow li {
+  white-space: pre-line;
+  color: var(--secondary-text);
+}
+.flow small {
+  font-size: 0.8rem;
+  display: block;
+}
+.flow .kicker,
+.flow [aria-current="step"] {
+  color: var(--primary);
+  font: 550 0.78rem var(--font-mono);
+  letter-spacing: 0.055em;
+}
+.flow .cut {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.flow svg:not(.signal svg) {
+  display: inline-block;
+  vertical-align: middle;
+  width: 18px;
+  height: 18px;
+}
+.flow .signal {
+  color: var(--primary);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--active);
+}
+.flow .signal svg {
+  width: 100%;
+  height: 78px;
+}
+.flow .signal g,
+.flow .track li,
+.flow .enter,
+.flow .fault,
+.flow details[open] > :not(summary) {
+  animation: flow-in 0.24s var(--ease) backwards;
+}
+.flow .track {
+  border-left: 1px solid var(--border);
+  margin-left: 5px;
+}
+.flow .track li {
+  position: relative;
+  padding: 8px 0 8px 20px;
+  font-size: 0.88rem;
+}
+.flow .track li:before {
+  content: "";
+  background: var(--surface);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  position: absolute;
+  top: 14px;
+  left: -5px;
+}
+.flow summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.flow details li {
+  list-style: decimal;
+  margin-left: 22px;
+}
+.flow :is(input:not([type="checkbox"]), textarea, select) {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  margin: 6px 0;
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--foreground);
+}
+.flow input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.flow label.row {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.flow .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.flow .meter {
+  display: flex;
+  gap: 6px;
+}
+.flow .meter span {
+  height: 4px;
+  flex: 1;
+  background: var(--border);
+  border-radius: 8px;
+}
+.flow .meter [data-done="true"] {
+  background: var(--primary);
+  animation: flow-in var(--slow) var(--ease);
+}
+.flow .choices {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 5px;
+}
+.flow .choices button {
+  border: 1px solid var(--border);
+  background: var(--background);
+  padding: 13px;
+  text-align: left;
+  border-radius: 9px;
+}
+.flow button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--active);
+}
+.flow button:hover {
+  border-color: var(--input);
+}
+.flow .fault {
+  color: var(--error);
+}
+.flow .seal svg {
+  width: 72px;
+  height: 72px;
+  color: var(--primary);
+  animation: flow-in 0.45s var(--ease);
+}
+@keyframes flow-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0.2;
+  }
+}
+@media (max-width: 900px) {
+  .flow-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow .well.etched {
+    position: relative;
+    top: 0;
+  }
+  .flow-grid:has(.bodycol) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .flow .bodycol {
+    display: contents;
+  }
+  .flow .bodycol header {
+    order: -2;
+  }
+  .flow .bodycol + aside {
+    order: -1;
+  }
+  .flow-nav {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 550px) {
+  .flow .pair {
+    grid-template-columns: 1fr;
+  }
+  .flow .well .well {
+    padding: 12px;
+  }
+  .flow .row {
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

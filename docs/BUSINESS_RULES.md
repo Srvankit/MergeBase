@@ -31,3 +31,20 @@ Mandatory requirements for future implementation. All provisional numbers requir
 25. Real-money functionality must remain disabled until payment, legal, security and compliance requirements are independently satisfied.
 
 Do not implement financial or marketplace business logic during F00. Establish the documentation and architectural boundaries only.
+
+## F04 workflow policy
+
+Workflow policy version 2 is centralized in frontend/src/features/workflows/policy.ts. The creation studio and service use the same validation.
+
+- Bounty titles require 10–150 characters. Surrounding whitespace cannot satisfy the minimum.
+- Exclusive assignment permits one active participant. Limited competition permits two to five and defaults to three.
+- Waiting queues use FIFO. Membership consumes no active claim slot. An offer requires explicit acceptance within 24 hours and cannot extend beyond the bounty deadline. Expired offers cannot be accepted.
+- The provisional USD reward range is $25–$5,000. Add a 10% funder fee, rounded half up to the nearest cent using integer arithmetic. Duration is 3–90 days with a 14-day default.
+- Consent must still be granted at activation. Acknowledgement must match the current specification version. A failed, pending or unknown response cannot activate a bounty.
+
+## Unresolved decisions
+
+- Production account retention, migration and conflict rules for drafts and collections. Twenty local drafts and one local request per issue are provisional browser simulation limits. Specification list and text caps remain demo constraints.
+- Production reputation tier mappings, reliability sample thresholds, claim renewal rules and handling of material amendments after participation.
+- Winner ties, exceptional cancellation, dispute review and the treatment of earlier eligible work after consent withdrawal. No automatic winner or settlement rule is assumed.
+- Funding reconciliation for pending or unknown results, provider event ordering, idempotency scope and final commercial terms. Real operations require separate legal, security and financial approval.

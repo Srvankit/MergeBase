@@ -20,7 +20,7 @@ export function parseLibrary(raw: string | null): Library {
   try {
     const data = JSON.parse(raw ?? "{}");
     return {
-      saved: clean(data.saved, 120),
+      saved: clean(data.saved, 240),
       recent: clean(data.recent, 10),
       view: data.view === "list" ? "list" : "grid",
     };

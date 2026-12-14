@@ -1,5 +1,21 @@
 # Development status · 2026-12-15
 
+## F04 complete · Engineering finalized
+
+Local branch `feature/f04-bounty-workflows` builds on the approved F03 baseline `bd40614`. No push or F05 work.
+
+- Added [four opportunity detail routes](docs/BOUNTY_DETAIL_FRONTEND.md), linked from cards and preview dialogs. Claims and offers run only for development personas. See [participation](docs/MOCK_PARTICIPATION_WORKFLOWS.md).
+- Added a [nine-step studio](docs/BOUNTY_CREATION_WORKFLOW.md), draft management and community requests. The provider checks consent, issue uniqueness, the specification, limits, deadline and integer USD totals. Confirmation is distinct from settlement. Pending or unknown attempts block another funding attempt on the same issue.
+- New listings and participant counts feed the shared marketplace projections. The sandbox uses the fixed F03 clock and device-local data. No real account, repository, payment, settlement or external integration exists.
+
+### F04 verification
+
+Prettier, ESLint, strict TypeScript, Next production build, 26 Node tests and the F01–F04 Chrome suites passed. F04 covered eight widths from 320 through 1920 on selected screens, keyboard dismissal and focus return, dark and light bounty details, reduced-motion runs and selected axe scans. Production smoke checks verified the development participant gate and ignored a URL step override. Screenshots and recordings are local and Git-ignored under `frontend/coverage/f04-*`.
+
+Seven new Node tests increased the count from 19 to 26. They cover 10–150 character titles, 24-hour FIFO offers, deadline expiry, consent revocation, funding retries and stale acknowledgements, competition and monetary boundaries, and local recovery with production isolation.
+
+Assistive technology, other browser engines, physical devices and production performance remain open. Missing local records show a client-side state without HTTP 404 status. Browser-local persistence cannot provide cross-tab isolation or server authorization. See [unresolved decisions](docs/BUSINESS_RULES.md#unresolved-decisions). No winner tie-break or automatic settlement has been introduced.
+
 ## F03 complete · Engineering finalized
 
 The public `/marketplace` route supports Funded, Discover, Requested and Practice, plus local Saved and Recent collections. The mock provider supplies 120 fictional opportunities across ten projects at a fixed 14 December snapshot. Search, filters, sorting, paging and view selection use shareable URLs. Bookmarks, recent previews and the preferred layout stay in the browser. Landing and shell links now reach the marketplace.
@@ -15,7 +31,7 @@ The public `/marketplace` route supports Funded, Discover, Requested and Practic
 
 The product owner accepted F03 for engineering finalization. Physical devices, other browser engines, screen reader testing and production performance remain open. The catalog uses USD fixtures and simulated trust and funding. Collections are device-local. No account sync or live integrations exist. See [marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for contracts and migration limits.
 
-F03 is finalized locally on `feature/f03-marketplace`. The recommendations carousel is deferred to F06. Push, merge and F04 require separate authorization.
+F03 was finalized on `feature/f03-marketplace`. The recommendations carousel is deferred to F06.
 
 ## Earlier milestones
 

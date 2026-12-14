@@ -21,3 +21,9 @@ The home route supplies title, description and Open Graph text without assuming 
 Use types/domain.ts for draft read models, config for branding and environment, styles/globals.css for tokens and lib for small cross-feature utilities. Reserve hooks for shared client behaviour, constants for stable shared values and public for static assets. Keep numerical policy in versioned configuration. Add loading, empty, error and success handling when a provider introduces those outcomes.
 
 PREVIEW_LABEL is optional public display copy read on the server during static generation. Never use it for secrets. Rebuild after changing it. Keep private credentials out of client imports and NEXT_PUBLIC variables.
+
+## F04 workflows
+
+The (workflows) route group reuses the public Shell and scopes shared CSS to the workflow composition. Client screens in features/workflows hydrate device-local data after mount. Editor and studio own transient fields. The service owns validated changes and marketplace projections. See [opportunity details](BOUNTY_DETAIL_FRONTEND.md), [creation](BOUNTY_CREATION_WORKFLOW.md) and [participation](MOCK_PARTICIPATION_WORKFLOWS.md).
+
+The workflow provider replays local commands under current policy, validates drafts, drops duplicate draft IDs and ignores invalid commands. Reload is best-effort. No browser data can authenticate an actor. Cross-tab writes can overwrite one another. Missing local IDs render an in-page state without an HTTP 404 response. Production latency and field performance remain unverified.

@@ -48,3 +48,7 @@ With the dev server running use `.\scripts\web.ps1 test:market` from the root. D
 Check keyboard focus and return from dialogs, live result announcements, labels, both themes, mobile controls and reduced motion. CSS handles short entrances and selection feedback. Motion interpolates card positions on layout changes. No recurring animation runs on each listing. Results render only the requested page. Local timings and browser scans cannot establish real API latency, full WCAG compliance or physical-device behaviour.
 
 Headless Chrome ran with GPU acceleration disabled. Safari, Firefox, assistive technology, hardware animation smoothness and field Core Web Vitals remain unverified. Repeat performance measurements with production catalog sizes and actual network requests.
+
+## F04 integration
+
+The F03 scope above is historical. Each card and preview now links to [details](BOUNTY_DETAIL_FRONTEND.md). Detail visits also record recent IDs. The v1 saved cap is now 240 to accommodate the original catalog plus simulated additions. Local IDs use the same kind-number grammar with a separate range above 1000. Requests and activated bounties are indexed by the shared provider. Existing search order may place them beyond page one. Search by title or proposal text. The local event log survives a page reload. Concurrent tabs are not synchronized.
