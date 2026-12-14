@@ -2,7 +2,9 @@
 
 Learn. Contribute. Earn.
 
-MergeBase is a planned open-source developer economy platform. F01 provides a design system and local previews. No external accounts, payments or backend are connected.
+MergeBase is a planned open-source developer economy platform. F02 adds the [public homepage](http://127.0.0.1:3000/) with interactive sample opportunities. No external accounts, payments or backend are connected.
+
+With the dev server on port 3000 and Chrome installed, run `.\scripts\web.ps1 test:landing` in a second terminal from the repository root. This checks the homepage across eight widths, themes, motion preferences, keyboard interactions, anchors and selected accessibility rules. Screenshots are written to the ignored frontend/coverage folder.
 
 ## Design system
 

@@ -1,24 +1,43 @@
-﻿import Link from "next/link";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, Menu } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ThemePicker } from "./theme";
-import { Dialog } from "@/components/ui/interactive";
-import { IconButton } from "@/components/ui/core";
+import { Dialog, DialogClose, Popover } from "@/components/ui/interactive";
+import { Button, IconButton } from "@/components/ui/core";
 import { brand } from "@/config/brand";
-import { previewLabel } from "@/config/environment";
-function PublicNav() {
+import { navigation, footerLinks } from "@/config/public";
+function Nav({ mobile = false }: { mobile?: boolean }) {
   return (
     <nav
-      aria-label="Planned destinations"
-      className="flex flex-col gap-3 lg:flex-row lg:items-center"
+      aria-label="Product overview"
+      className="flex flex-col lg:flex-row lg:gap-1"
     >
-      {["Discover", "Bounties", "Learn", "Talent", "For Companies"].map((x) => (
-        <span className="secondary" aria-disabled key={x}>
-          {x}
-        </span>
-      ))}
-      <span className="caption rounded border px-2 py-1">Coming soon</span>
+      {navigation.map(([text, id]) => {
+        const link = (
+          <a
+            key={id}
+            className="item secondary hover:text-foreground"
+            href={"#" + id}
+          >
+            {text}
+          </a>
+        );
+        return mobile ? (
+          <DialogClose key={id} asChild>
+            {link}
+          </DialogClose>
+        ) : (
+          link
+        );
+      })}
     </nav>
+  );
+}
+function Start() {
+  return (
+    <a href="#discover" className="action" data-look="primary">
+      Get started <ArrowUpRight aria-hidden />
+    </a>
   );
 }
 export function Shell({
@@ -28,40 +47,99 @@ export function Shell({
   children: React.ReactNode;
   auth?: React.ReactNode;
 }) {
+  const account = auth ?? (
+    <Popover
+      title="Sign in · Coming soon"
+      trigger={<Button variant="ghost">Sign in</Button>}
+    >
+      Accounts are planned. Explore the preview without signing in.
+    </Popover>
+  );
   return (
-    <div className="wrap flex min-h-svh flex-col">
-      <header className="row min-h-(--public) justify-between border-b py-2">
-        <Link href="/" className="hidden sm:flex">
-          <Logo compact />
-        </Link>
-        <span className="sm:hidden">
-          <Logo icon />
-        </span>
-        <div className="hidden lg:flex">
-          <PublicNav />
-        </div>
-        <div className="row">
-          <ThemePicker />
-          {auth}
-          <div className="lg:hidden">
-            <Dialog
-              sheet
-              title="Navigation"
-              trigger={
-                <IconButton label="Open navigation">
-                  <Menu />
-                </IconButton>
-              }
-            >
-              <PublicNav />
-            </Dialog>
+    <div className="public">
+      <a href="#main" className="sr-only focus:not-sr-only">
+        Skip to content
+      </a>
+      <header className="sticky top-0 z-(--sticky) border-b bg-background">
+        <div className="wrap flex min-h-(--public) items-center justify-between gap-2">
+          <Link href="/" className="flex">
+            <Logo compact />
+          </Link>
+          <div className="hidden lg:flex">
+            <Nav />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden xl:block">
+              <ThemePicker />
+            </div>
+            <div className="hidden lg:block">{account}</div>
+            <div className="hidden min-[480px]:block">
+              <Start />
+            </div>
+            <div className="lg:hidden">
+              <Dialog
+                sheet
+                title="Navigation"
+                trigger={
+                  <IconButton label="Open navigation">
+                    <Menu />
+                  </IconButton>
+                }
+              >
+                <Nav mobile />
+                <ThemePicker />
+                {account}
+                <DialogClose asChild>
+                  <a className="action" data-look="primary" href="#discover">
+                    Get started
+                  </a>
+                </DialogClose>
+              </Dialog>
+            </div>
+            <div className="hidden lg:block xl:hidden">
+              <Popover
+                title="Appearance"
+                trigger={<Button variant="ghost">Theme</Button>}
+              >
+                <ThemePicker />
+              </Popover>
+            </div>
           </div>
         </div>
       </header>
-      <main className="my-auto py-14">{children}</main>
-      <footer className="row justify-between border-t py-6 secondary">
-        <span>{brand.tagline}</span>
-        <span className="meta">{previewLabel}</span>
+      <main id="main">{children}</main>
+      <footer className="wrap py-14">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+          <div className="col-span-2 md:col-span-1">
+            <Logo compact />
+            <p className="secondary mt-3">{brand.tagline}</p>
+          </div>
+          {Object.entries(footerLinks).map(([title, links]) => (
+            <nav aria-label={title} key={title}>
+              <strong>{title}</strong>
+              {links.map(([label, id]) => (
+                <a
+                  className="secondary block py-2 hover:text-primary"
+                  key={id}
+                  href={"#" + id}
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          ))}
+          <div>
+            <strong>Legal</strong>
+            <p className="secondary py-2">Terms & privacy</p>
+            <span className="caption">Coming soon</span>
+          </div>
+        </div>
+        <div className="row mt-10 justify-between border-t pt-6">
+          <span className="caption">
+            © {new Date().getUTCFullYear()} {brand.name}
+          </span>
+          <ThemePicker />
+        </div>
       </footer>
     </div>
   );

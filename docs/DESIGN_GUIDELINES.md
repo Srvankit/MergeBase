@@ -49,7 +49,13 @@ Muted text:       #71717A
 Border:           #27272A
 ```
 
-Segoe UI and Consolas are provisional F01 fonts. During F02, upgrade to Geist for interface text and JetBrains Mono for technical content, or suitable premium alternatives. Check legibility, layout stability and tabular figures across themes and screen sizes.
+F02 uses local Geist for interface text and JetBrains Mono for technical content. Keep body copy at a readable measure. Reserve tight tracking for large headings. Check wrapping, glyph coverage and tabular figures across both themes before introducing new content.
+
+## F02 public storytelling
+
+The hero turns the three-branch mark into an isometric stack. Sample labels trace a repository, pull request, funded reward and verified work. Use the surrounding text to distinguish reviewed contributions from authorized payments. Keep illustrative labels visible at all widths.
+
+Use asymmetry for comparisons and a connected line for sequential information. Desktop timelines keep their explanation in view. Small screens put the introduction before the steps. Avoid controlling the scroll position. Reserve the most expressive motion for public content and retain a legible static composition.
 
 Use accessible foreground/background combinations. Do not assume every proposed colour pairing satisfies contrast requirements.
 

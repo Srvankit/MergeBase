@@ -1,0 +1,698 @@
+.public {
+  --content: 1320px;
+  --plate: color-mix(in srgb, var(--primary) 28%, var(--surface));
+  --shine: color-mix(in srgb, var(--primary) 52%, var(--foreground));
+  --wash: color-mix(in srgb, var(--primary) 9%, transparent);
+  --entrance: 680ms;
+  --beat: 110ms;
+  --story: 440ms;
+}
+#journey {
+  view-timeline-name: --career;
+}
+.journey-chart {
+  width: 100%;
+  max-width: 460px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .climb {
+      animation: draw linear both;
+      animation-timeline: --career;
+      animation-range: entry 25% exit 65%;
+    }
+    .rail li:after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: -4px;
+      left: -1px;
+      border-left: 1px solid var(--primary);
+      transform-origin: top;
+      animation: connect linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 58%;
+    }
+  }
+}
+@keyframes connect {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.public .wrap {
+  padding-inline: clamp(20px, 5vw, 64px);
+}
+.public header .item {
+  font-weight: 450;
+}
+.public header .action,
+.public .lead .action,
+.closing .action {
+  transition:
+    transform var(--normal),
+    box-shadow var(--normal);
+}
+.public .action:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.public :is(.action, .item):focus-visible {
+  outline-offset: 1px;
+}
+.hero,
+.closing {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 76% 50%, var(--wash), transparent 48%);
+}
+.hero-grid,
+.split,
+.closing > .wrap {
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(36px, 7vw, 110px);
+}
+.hero-grid {
+  gap: 0;
+  min-height: clamp(590px, 49vw, 742px);
+  padding-block: 54px;
+}
+.lead {
+  z-index: 1;
+}
+.kicker,
+.instrument figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--primary);
+  font-weight: 550;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--active);
+}
+.public h1,
+.public h2 {
+  font-weight: 560;
+  letter-spacing: -0.059em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.public h1 {
+  font-size: clamp(42px, 5.07vw, 68px);
+  margin: 26px 0 22px;
+  width: 108%;
+}
+.public h1 span {
+  display: block;
+  color: var(--primary);
+}
+.copy,
+.public .rail p,
+.public .flow p,
+.bento p,
+.public details p {
+  color: var(--secondary-text);
+  line-height: 1.65;
+  font-size: 16px;
+}
+.lead .copy {
+  max-width: 490px;
+  font-size: clamp(17px, 1.38vw, 20px);
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+}
+.lead .row {
+  margin: 34px 0 16px;
+}
+.lead .action,
+.closing .action {
+  font-size: 15px;
+  font-weight: 550;
+}
+.lead [data-look="secondary"],
+.closing [data-look="secondary"] {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.instrument {
+  width: 111%;
+  margin-left: 1%;
+  position: relative;
+  container-type: inline-size;
+}
+.circuit {
+  display: block;
+  width: 100%;
+  color: var(--primary);
+  mask-image: radial-gradient(ellipse, black 47%, transparent 77%);
+}
+.pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.85em 1.1em;
+  font: 500 clamp(10px, 2.1cqw, 14px) var(--font-mono);
+  background: linear-gradient(155deg, var(--elevated), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--foreground) 17%, transparent);
+  box-shadow: var(--shadow);
+  border-radius: 0.72em;
+}
+.pin svg {
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--primary);
+}
+.repo {
+  left: 9%;
+  top: 14%;
+}
+.pull {
+  right: 5%;
+  top: 26%;
+}
+.merge {
+  right: 4%;
+  bottom: 19%;
+}
+.reward {
+  bottom: 25%;
+  left: 2%;
+}
+.instrument figcaption {
+  position: absolute;
+  bottom: 2%;
+  right: 12%;
+  color: var(--secondary-text);
+  font-size: clamp(9px, 1.7cqw, 11px);
+}
+.route-map {
+  padding-block: 28px 38px;
+  border-block: 1px solid var(--border);
+}
+.route-map strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.route-map ol,
+.flow {
+  display: flex;
+  align-items: stretch;
+  margin-top: 32px;
+}
+.route-map li {
+  flex: 1;
+  position: relative;
+}
+.route-map li + li:before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  width: calc(100% - 52px);
+  right: calc(50% + 26px);
+  height: 1px;
+  background: var(--border);
+}
+.route-map a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  font-weight: 500;
+  color: var(--secondary-text);
+  text-align: center;
+}
+.route-map svg {
+  padding: 10px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: transform var(--normal);
+}
+.route-map a:hover svg,
+.route-map a:focus-visible svg {
+  transform: translateY(-4px);
+  color: var(--primary);
+  border-color: currentColor;
+}
+.band {
+  padding-block: clamp(64px, 7.5vw, 115px);
+  border-bottom: 1px solid var(--border);
+}
+.public h2 {
+  font-size: clamp(35px, 4.1vw, 56px);
+  margin: 16px 0 0;
+}
+.public .intro {
+  max-width: 750px;
+}
+.intro .copy {
+  margin-top: 20px;
+  max-width: 600px;
+  font-size: 18px;
+}
+.public h3 {
+  font-size: clamp(18px, 1.65vw, 23px);
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+.window {
+  background:
+    linear-gradient(140deg, var(--wash), transparent 42%), var(--surface);
+  padding: clamp(12px, 3vw, 36px);
+  box-shadow: var(--shadow);
+}
+.window [role="tablist"] {
+  padding-top: 18px;
+}
+.window [role="tabpanel"] {
+  min-height: 315px;
+}
+.public [aria-pressed="true"] {
+  color: var(--primary);
+}
+.public .item[aria-pressed="true"] {
+  color: var(--foreground);
+}
+.bento {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+}
+.bento article {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 40px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.bento article:first-child,
+.bento article:last-child {
+  grid-column: span 3;
+  background:
+    radial-gradient(ellipse at bottom right, var(--wash), transparent 80%),
+    var(--surface);
+}
+.mini {
+  margin-top: auto;
+  position: relative;
+  top: 10px;
+  display: grid;
+  gap: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  padding: 18px;
+  width: 100%;
+  transition: transform var(--slow);
+}
+.bento article:hover .mini {
+  transform: translateY(-5px);
+}
+.sticky-story {
+  position: sticky;
+  top: 24vh;
+  align-self: start;
+}
+.rail li {
+  position: relative;
+  border-left: 1px solid var(--border);
+  padding: 0 0 36px 32px;
+}
+.rail li:last-child {
+  padding-bottom: 0;
+}
+.rail li::before {
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: var(--primary);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--background);
+}
+.rail span {
+  font: 500 12px var(--font-mono);
+  color: var(--primary);
+}
+.rail h3 {
+  margin: 6px 0;
+}
+.passport {
+  background:
+    linear-gradient(140deg, var(--wash), transparent 40%), var(--surface);
+  padding: clamp(16px, 3vw, 36px);
+}
+.diff {
+  padding: 18px;
+  border-radius: 8px;
+  background: var(--background);
+  white-space: pre-wrap;
+  line-height: 2;
+  font-size: 13px;
+}
+.flow {
+  gap: 20px;
+}
+.flow li {
+  flex: 1;
+  border-top: 2px solid var(--primary);
+  padding-top: 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.public details {
+  border-bottom: 1px solid var(--border);
+}
+.public summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 17px;
+  font-weight: 500;
+  list-style: none;
+  padding: 22px 0;
+}
+.public summary svg {
+  flex: none;
+  transition: transform var(--normal);
+}
+.public details[open] svg {
+  transform: rotate(45deg);
+}
+.public details p {
+  padding-bottom: 24px;
+}
+.closing {
+  border-bottom: 1px solid var(--border);
+}
+.closing > .wrap {
+  padding-block: 64px;
+  grid-template-columns: 1.3fr 1fr;
+}
+.closing h2 {
+  margin-bottom: 32px;
+}
+@media (max-width: 1100px) {
+  .hero-grid {
+    min-height: 540px;
+  }
+  .public h1 {
+    font-size: 4.95vw;
+  }
+  .hero .action {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .public header .item {
+    padding-inline: 6px;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .hero-grid,
+  .split,
+  .closing > .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-grid {
+    padding-block: 64px 28px;
+  }
+  .public h1 {
+    font-size: clamp(32px, 9vw, 64px);
+    width: auto;
+  }
+  .lead .copy {
+    max-width: 590px;
+  }
+  .instrument {
+    max-width: 570px;
+    justify-self: center;
+    margin: 4px 0 0;
+    width: 104%;
+  }
+  .sticky-story {
+    position: static;
+  }
+  .closing .circuit {
+    display: none;
+  }
+  .route-map ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 22px;
+  }
+  .route-map li:nth-child(5):before {
+    display: none;
+  }
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bento article:nth-child(n) {
+    grid-column: span 1;
+  }
+}
+@media (max-width: 600px) {
+  .public {
+    --public: 62px;
+  }
+  .public h1 {
+    font-size: clamp(31px, 9.3vw, 53px);
+    margin: 20px 0;
+  }
+  .lead .row {
+    margin: 24px 0 12px;
+    gap: 8px;
+  }
+  .hero-grid {
+    padding-top: 44px;
+  }
+  .lead .action,
+  .closing .action {
+    font-size: 13px;
+    padding-inline: 10px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  .instrument {
+    margin-top: 18px;
+    width: 108%;
+  }
+  .pin {
+    font-size: clamp(9px, 2.6cqw, 12px);
+    padding: 0.72em;
+  }
+  .repo {
+    left: 8%;
+    top: 10%;
+  }
+  .merge {
+    bottom: 14%;
+  }
+  .reward {
+    bottom: 23%;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .bento,
+  .flow {
+    grid-template-columns: 1fr;
+  }
+  .route-map ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .route-map li:nth-child(odd):before {
+    display: none;
+  }
+  .route-map a {
+    font-size: 13px;
+  }
+  .intro .copy {
+    font-size: 16px;
+  }
+  .window [role="tab"] {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .window .panel {
+    padding: 14px;
+  }
+  .closing .circuit {
+    display: block;
+    width: 70%;
+    justify-self: center;
+  }
+}
+@media (max-width: 370px) {
+  .lead .action,
+  .closing .action {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lead > *,
+  .pin,
+  .hero .chip {
+    animation: arrive var(--entrance) var(--ease) backwards;
+  }
+  .public details[open] p {
+    animation: arrive var(--story) var(--ease) backwards;
+  }
+  .lead h1,
+  .pin {
+    animation-delay: var(--beat);
+  }
+  .lead .copy,
+  .reward {
+    animation-delay: calc(2 * var(--beat));
+  }
+  .lead .row,
+  .pull {
+    animation-delay: calc(3 * var(--beat));
+  }
+  .lead .caption,
+  .merge {
+    animation-delay: calc(4 * var(--beat));
+  }
+  .hero .signal {
+    stroke-dasharray: 12 88;
+    animation: route 2s var(--ease) 1 backwards;
+  }
+  .hero .pulse {
+    animation: pulse 1.4s ease-out 2;
+  }
+  .draw {
+    animation: draw var(--entrance) var(--ease);
+  }
+  @supports (animation-timeline: view()) {
+    .closing {
+      view-timeline-name: --closing;
+    }
+    .closing .circuit {
+      animation: arrive linear both;
+      animation-timeline: --closing;
+      animation-range: entry 0% entry 90%;
+    }
+    .closing .signal {
+      animation: route linear both;
+      animation-timeline: --closing;
+      animation-range: entry 0% entry 100%;
+    }
+    .enter,
+    .route-map li {
+      animation: arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .rail li:before {
+      animation: highlight linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 52%;
+    }
+    @media (min-width: 901px) {
+      .instrument {
+        animation: drift linear both;
+        animation-timeline: view();
+        animation-range: exit 0% exit 100%;
+      }
+    }
+  }
+}
+.pulse {
+  opacity: 0.15;
+}
+.signal {
+  stroke-dasharray: 12 88;
+  stroke-dashoffset: -64;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.5;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes route {
+  from {
+    stroke-dashoffset: 12;
+  }
+  to {
+    stroke-dashoffset: -88;
+  }
+}
+@keyframes pulse {
+  0% {
+    opacity: 0.6;
+    r: 5px;
+  }
+  100% {
+    opacity: 0;
+    r: 22px;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes highlight {
+  from {
+    background: var(--input);
+  }
+  to {
+    background: var(--primary);
+    box-shadow: 0 0 0 6px var(--active);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateY(38px);
+  }
+}
+@media (max-width: 600px) {
+  .hero .pulse {
+    animation-iteration-count: 1;
+  }
+  .hero .signal:nth-child(even) {
+    animation-duration: 1.4s;
+  }
+}
+.hero[data-offscreen] :is(.lead > *, .pin, .chip, .signal, .pulse) {
+  animation-play-state: paused;
+}
