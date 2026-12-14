@@ -84,8 +84,8 @@
   --color-ring: var(--ring);
   --color-muted: var(--muted);
   --color-secondary: var(--secondary);
-  --font-sans: "Segoe UI", Arial, sans-serif;
-  --font-mono: Consolas, monospace;
+  --font-sans: var(--geist), Arial, sans-serif;
+  --font-mono: var(--jetbrains), monospace;
 }
 @layer base {
   * {
@@ -94,6 +94,7 @@
   body {
     background: var(--background);
     color: var(--foreground);
+    font-family: var(--font-sans);
     font-size: 14px;
     line-height: 1.5;
     overflow-wrap: anywhere;

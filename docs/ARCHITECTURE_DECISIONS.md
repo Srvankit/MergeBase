@@ -1,6 +1,14 @@
 # Frontend architecture decisions
 
-## F01 additions pending review
+## F02 public site
+
+- Choose locally packaged Fontsource variable fonts over remote CSS or build-time font downloads. Pin them through the lockfile and retain their OFL notices. The Latin subset limits transfer size and leaves other scripts to fallbacks.
+- Use CSS and inline SVG for the technical illustrations. Native view timelines allow progressive scroll effects without a JavaScript scroll loop. Unsupported engines see static diagrams.
+- Use Motion for React only in the landing feature. LazyMotion defers its layout features. CSS handles the first viewport independently. No separate animation engine is needed.
+- Reuse the preview contract, shared controls and domain presentation components. The production homepage offers in-page demonstrations while internal design references remain development-only. Avoid speculative production addresses in metadata.
+- Local Chrome measurements are lab observations. Recheck on throttled hardware and collect field percentiles after deployment before drawing conclusions about production performance.
+
+## F01 decisions
 
 - Adopt next-themes for early initialization and persistence. A client-only effect would change colours after first paint. Limit hydration suppression to the document element.
 - Compose native controls with Radix primitives for overlays, menus, tabs and toast. This adds runtime dependencies but delegates keyboard and focus behaviour to maintained primitives. Keep styling and public APIs local.
