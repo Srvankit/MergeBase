@@ -1,5 +1,13 @@
 # Frontend architecture decisions
 
+## F03 marketplace
+
+- Use one route with typed parameters so back, forward and shared links reproduce browsing criteria. Native history updates notify subscribers synchronously to keep controlled inputs aligned with the URL.
+- Use the existing mock-provider pattern and precompute searchable text and facet values once. A 120-entry local read model needs neither a remote cache nor a global state framework. Render only the current page.
+- Model the four listing kinds separately. Saved and recent are collections across kinds. Keep simulated time fixed for deterministic tests. Do not derive a reward from an issue or request.
+- Use local storage only for non-sensitive collection IDs and view preference. Defer history reordering within Recent until the summary closes. This keeps the trigger mounted while the dialog has focus.
+- Enable explicit TypeScript import extensions under noEmit for shared source modules executed by the existing Node 24 test runner.
+
 ## F02 public site
 
 - Choose locally packaged Fontsource variable fonts over remote CSS or build-time font downloads. Pin them through the lockfile and retain their OFL notices. The Latin subset limits transfer size and leaves other scripts to fallbacks.

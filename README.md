@@ -2,6 +2,8 @@
 
 Learn. Contribute. Earn.
 
+Open the [marketplace](http://127.0.0.1:3000/marketplace) to browse fictional opportunities. See [Marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for sample URLs and local persistence. Run `.\scripts\web.ps1 test:market` with Chrome installed and the development server on port 3000.
+
 MergeBase is a planned open-source developer economy platform. F02 adds the [public homepage](http://127.0.0.1:3000/) with interactive sample opportunities. No external accounts, payments or backend are connected.
 
 With the dev server on port 3000 and Chrome installed, run `.\scripts\web.ps1 test:landing` in a second terminal from the repository root. This checks the homepage across eight widths, themes, motion preferences, keyboard interactions, anchors and selected accessibility rules. Screenshots are written to the ignored frontend/coverage folder.

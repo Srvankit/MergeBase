@@ -1,5 +1,11 @@
 # Frontend ownership
 
+## Marketplace
+
+The public /marketplace page shares Shell and loads the marketplace client behind a skeleton. See [Marketplace frontend](MARKETPLACE_FRONTEND.md) for the URL schema and component map. The browser URL is the committed query. A useSyncExternalStore subscription reads location.search on history writes and popstate. Only the typed search draft and unsubmitted reward bounds are transient. The controller discards obsolete service responses. The library adapter persists only IDs and the view preference.
+
+The public Discover and Bounties links select marketplace categories. Landing page CTAs open the catalog. Quick preview retains the original in-page demo. Other navigation targets return to landing sections. Design system routes remain internal.
+
 The root layout sets metadata and theme support. The homepage owns the public Shell with its optional auth slot. Application accepts caller-selected navigation, account actions, commands and notifications. Role configuration is presentation only. Enforce authorization independently in future services.
 
 Development routes call notFound outside development. The preview feature supplies typed sample reads and isolated interactive examples. Keep feature fixtures out of shared components. UI primitives use native controls and Radix through local shadcn-style wrappers. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component map and testing expectations.

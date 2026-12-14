@@ -19,7 +19,12 @@ export function Intro({
 export function Calls() {
   return (
     <div className="row">
-      <a className="action" data-look="primary" data-size="lg" href="#discover">
+      <a
+        className="action"
+        data-look="primary"
+        data-size="lg"
+        href="/marketplace"
+      >
         Explore Opportunities <ArrowRight aria-hidden />
       </a>
       <a

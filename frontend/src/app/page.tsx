@@ -45,7 +45,10 @@ export default async function Home() {
               </p>
               <Calls />
               <p className="caption">
-                {stage.title} · Sample opportunities only
+                {stage.title} · Sample opportunities only ·{" "}
+                <a className="underline" href="#discover">
+                  Quick preview
+                </a>
               </p>
             </div>
             <HeroArt {...data} />

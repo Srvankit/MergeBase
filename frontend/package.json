@@ -12,8 +12,9 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/money.mjs tests/smoke.mjs",
+    "test": "node --test tests/money.mjs tests/smoke.mjs tests/marketplace.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:market": "node tests/market-browser.mjs",
     "test:landing": "node tests/landing.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

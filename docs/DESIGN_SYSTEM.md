@@ -1,4 +1,8 @@
-# MergeBase interface guide · F02
+# MergeBase interface guide · F03
+
+## Marketplace components
+
+OpportunityCard uses category-specific metadata, shared money, deadline and tag primitives, a separate bookmark control and a title-triggered summary. The shared Dialog accepts an optional onOpenChange callback. Filters reuse native checkboxes and disclosure controls in a desktop sidebar and mobile sheet. Use the marketplace styles for these compositions. Keep layout interpolation tied to view changes, with stable record keys and reduced motion. See [marketplace frontend](MARKETPLACE_FRONTEND.md).
 
 ## Approved direction after F01
 

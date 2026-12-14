@@ -31,6 +31,8 @@ try {
     });
   const top = () => page.evaluate(() => scrollTo(0, 0));
   async function scan(label) {
+    if (!(await page.evaluate(() => Boolean(window.axe))))
+      await page.addScriptTag({ content: axe.source });
     const issues = await page.evaluate(async () =>
       (
         await window.axe.run(document, {
@@ -104,10 +106,13 @@ try {
       .evaluate((el) => getComputedStyle(el).animationName),
     "none",
   );
-  await page.addScriptTag({ content: axe.source });
   await shot("landing-desktop", true);
   await scan("dark");
   await role("link", "Explore Opportunities").first().click();
+  await page.waitForURL("**/marketplace");
+  await page.locator(".market h1").waitFor();
+  await page.goBack();
+  await role("link", "Quick preview").click();
   await page.waitForURL("**/#discover");
   await page.getByLabel("Technology filter").selectOption("Python");
   await page.getByText(/Requested · No paid claim/).waitFor();
