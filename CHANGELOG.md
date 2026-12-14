@@ -1,5 +1,12 @@
 # Changelog
 
+## F03 · 2026-12-15 · Engineering finalized
+
+- Added a public marketplace with 120 deterministic sample opportunities, category counts, search, multi-select filters, stable sorting, paging and shareable URLs.
+- Added grid and compact views, local bookmarks, recent previews, accessible summary dialogs and responsive filters.
+- Routed public discovery links to the catalog while keeping the landing demo. Added provider, query, persistence and browser regression tests.
+- Reused the numeric ID comparator across sorts and added regression coverage for summary IDs across pages and reloaded collections. Deferred the recommendations carousel to F06.
+
 ## F02 · 2026-12-14 · Engineering finalized
 
 - Replaced the milestone splash screen with a public landing page, responsive navigation, original SVG diagrams and interactive samples for opportunities, contribution activity, competition modes and practice.

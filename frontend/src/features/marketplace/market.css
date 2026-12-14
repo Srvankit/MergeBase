@@ -1,0 +1,465 @@
+.market {
+  --content: 1380px;
+  padding-bottom: 4rem;
+  min-height: 80svh;
+  animation: reveal var(--slow) var(--ease);
+}
+.public:has(.market) {
+  --content: 1380px;
+}
+.market-intro {
+  position: relative;
+  padding: 44px 0 28px;
+  isolation: isolate;
+}
+.market-intro h1 {
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  font-weight: 580;
+  letter-spacing: -0.048em;
+  line-height: 1.12;
+  margin: 12px 0;
+}
+.market-intro > .meta {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.market-graph {
+  width: 28%;
+  max-width: 355px;
+  position: absolute;
+  top: 26px;
+  right: 0;
+  color: var(--primary);
+  opacity: 0.65;
+  z-index: -1;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 32%,
+    black 85%,
+    transparent
+  );
+}
+.market-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  max-width: 790px;
+  padding: 4px 12px 4px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--surface);
+  color: var(--secondary-text);
+}
+.market-search input {
+  min-width: 0;
+  flex: 1;
+  height: 42px;
+  outline: none;
+  color: var(--foreground);
+  font-size: 16px;
+}
+.market-search input::placeholder {
+  color: var(--muted-text);
+}
+.market-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.market-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--active);
+}
+.categories {
+  display: flex;
+  gap: clamp(4px, 1.2vw, 22px);
+  border-bottom: 1px solid var(--border);
+}
+.categories button,
+.source,
+.metadata,
+.metadata > span,
+.trust {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.categories button {
+  position: relative;
+  min-height: 48px;
+  padding: 0 7px;
+  color: var(--secondary-text);
+  font-weight: 500;
+  transition: color var(--fast);
+}
+.categories button:nth-child(5) {
+  margin-left: auto;
+}
+.categories button[aria-current],
+.categories button:hover,
+.market [aria-pressed="true"],
+.opportunity h3 button:hover {
+  color: var(--primary);
+}
+.categories button[aria-current]:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--primary);
+  animation: underline-market var(--normal) var(--ease);
+}
+@keyframes underline-market {
+  from {
+    transform: scaleX(0.3);
+  }
+}
+.categories button span {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font: 12px var(--font-mono);
+  background: var(--elevated);
+}
+.categories button[aria-current] span,
+.market [aria-pressed="true"] {
+  background: var(--active);
+}
+.market-layout {
+  display: grid;
+  grid-template-columns: 225px minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  margin-top: 24px;
+}
+.facets details {
+  border-bottom: 1px solid var(--border);
+}
+.facets summary {
+  list-style: none;
+}
+.facets summary svg {
+  transition: transform var(--normal);
+}
+.facets details[open] svg {
+  transform: rotate(180deg);
+}
+.facet-options {
+  padding: 4px 4px 12px;
+  max-height: 246px;
+  overflow: auto;
+  animation: reveal var(--normal) var(--ease);
+}
+.facet-options label {
+  cursor: pointer;
+  min-height: 34px;
+  font-size: 13px;
+}
+.facet-options label:hover span,
+.facet-options label:has(:checked) span {
+  color: var(--foreground);
+}
+.facet-options input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.market .chip-filter {
+  animation: reveal var(--normal) var(--ease);
+  transition: transform var(--fast);
+}
+.market .chip-filter:active {
+  transform: scale(0.95);
+}
+.results {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.opportunity {
+  background: var(--surface);
+  padding: 18px 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  transition:
+    background var(--normal),
+    border-color var(--normal);
+  animation: reveal var(--normal) var(--ease);
+}
+.opportunity:hover,
+.opportunity:focus-within {
+  border-color: var(--input);
+}
+.opportunity:has([data-state="open"]) {
+  border-color: var(--primary);
+}
+.opportunity[data-saved="true"] {
+  background:
+    linear-gradient(130deg, var(--surface) 70%, var(--active)), var(--surface);
+}
+.source {
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: center;
+}
+.source .meta {
+  font-size: 12px;
+  letter-spacing: -0.015em;
+}
+.trust {
+  gap: 3px;
+  color: var(--secondary-text);
+  min-height: 28px;
+  font-size: 12px;
+}
+.trust svg {
+  color: var(--primary);
+}
+.trust:has(.lucide-shield-question-mark) svg {
+  color: var(--secondary-text);
+}
+.monogram {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  background: var(--active);
+  color: var(--primary);
+  font-weight: 650;
+  border-radius: 6px;
+}
+.bookmark {
+  color: var(--secondary-text);
+  margin-top: -4px;
+  flex: none;
+}
+.bookmark[aria-pressed="true"] svg {
+  animation: bookmark var(--slow) var(--ease);
+}
+@keyframes bookmark {
+  50% {
+    transform: scale(1.25);
+  }
+}
+.opportunity h3 {
+  font-size: 18px;
+  font-weight: 570;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+.opportunity h3 button {
+  letter-spacing: inherit;
+  transition: color var(--fast);
+}
+.opportunity p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.opportunity .value {
+  order: 0;
+}
+.opportunity mark {
+  color: var(--foreground);
+  background: var(--selection);
+}
+.metadata {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  flex-wrap: wrap;
+  gap: 7px 13px;
+  color: var(--secondary-text);
+  font-size: 12px;
+}
+.metadata > span {
+  gap: 5px;
+}
+.metadata svg {
+  height: 14px;
+  width: 14px;
+}
+.metadata .text-primary:before {
+  content: "";
+  height: 6px;
+  width: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: bookmark var(--slow) var(--ease);
+}
+.results.list-mode {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.list-mode .opportunity {
+  padding-block: 12px;
+  gap: 8px;
+}
+.market [aria-current="page"].action {
+  animation: reveal var(--normal) var(--ease);
+}
+.market-notice:not(:empty) {
+  position: fixed;
+  z-index: var(--floating);
+  bottom: 18px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 12px 18px;
+  background: var(--elevated);
+  box-shadow: var(--shadow);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  pointer-events: none;
+  animation: notification 3s both;
+}
+@keyframes notification {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-notice:not(:empty) {
+    position: static;
+    margin-top: 10px;
+  }
+}
+@media (min-width: 768px) {
+  .list-mode .opportunity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .list-mode .opportunity > * {
+    grid-column: 1/-1;
+  }
+  .list-mode .opportunity h3 {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .list-mode .opportunity .value {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .list-mode .opportunity > p {
+    font-size: 13px;
+  }
+  .list-mode .metadata {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 1150px) {
+  .market-graph {
+    width: 22%;
+    top: 36px;
+  }
+  .market-layout {
+    gap: 20px;
+  }
+  .opportunity {
+    padding: 14px;
+  }
+  .categories {
+    gap: 4px;
+  }
+}
+@media (max-width: 1023px) {
+  .market-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-graph {
+    display: none;
+  }
+  .categories button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 850px) {
+  .categories {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .categories button:nth-child(5) {
+    margin-left: 0;
+  }
+  .categories button {
+    justify-content: center;
+    gap: 4px;
+  }
+}
+@media (max-width: 740px) {
+  .results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-intro {
+    padding: 28px 0 16px;
+  }
+  .market-search input {
+    font-size: 14px;
+  }
+  .categories button {
+    font-size: 12px;
+    padding: 0;
+    min-height: 40px;
+  }
+  .categories svg {
+    display: none;
+  }
+  .categories button span {
+    font-size: 11px;
+    padding: 1px 3px;
+  }
+  .market-layout {
+    margin-top: 16px;
+  }
+  .facet-options label {
+    min-height: 42px;
+  }
+  .market .action {
+    padding-inline: 9px;
+  }
+  .market .field {
+    font-size: 13px;
+    max-width: 158px;
+  }
+  .market [aria-label="Result pages"] {
+    gap: 2px;
+  }
+  .market [aria-label="Result pages"] button {
+    min-width: 30px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 374px) {
+  .categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.sheet:has(> .facets) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+}
+.sheet > .facets {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.sheet .facet-options {
+  max-height: 264px;
+}
+.sheet:has(> .facets) {
+  animation: filters-in var(--slow) var(--ease);
+}
+@keyframes filters-in {
+  from {
+    transform: translateX(-20px);
+    opacity: 0.65;
+  }
+}

@@ -1,5 +1,9 @@
 # Visual direction for F01 and beyond
 
+## F03 marketplace
+
+Use compact search, a small branch diagram and counts derived from matching examples. Prioritize repository identity, title, availability and reward. Reserve the accent amount for confirmed sample funding. Label requests as unfunded and practice as unpaid. Keep simulated trust labels and the fixed UTC snapshot visible. Preserve the same information when switching between grid and list. Keep mobile drawer actions outside the scrolling options so they cannot obscure touch targets.
+
 ## Approved visual direction for future milestones
 
 MergeBase should feel like a premium developer technology platform. Use sophisticated visual storytelling and rich interaction to make the journey from discovery to contribution tangible.

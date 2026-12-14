@@ -1,4 +1,23 @@
-# Development status · 2026-12-14
+# Development status · 2026-12-15
+
+## F03 complete · Engineering finalized
+
+The public `/marketplace` route supports Funded, Discover, Requested and Practice, plus local Saved and Recent collections. The mock provider supplies 120 fictional opportunities across ten projects at a fixed 14 December snapshot. Search, filters, sorting, paging and view selection use shareable URLs. Bookmarks, recent previews and the preferred layout stay in the browser. Landing and shell links now reach the marketplace.
+
+### Verification
+
+- Prettier, ESLint, strict TypeScript, production build, ten Node tests and the shell, landing and marketplace Chrome suites passed. The marketplace suite covers navigation, persistence, recovery states, keyboard interactions, reduced motion and both themes at eight widths from 320 to 1920 CSS pixels. Selected axe scans reported no violations.
+- Verified summary IDs across sorted pages and reloaded collections. Sorting now reuses one numeric ID comparator. No service contract or dependency changes were required during finalization.
+- Production ignored the development error flag. Twelve screenshots and a short production interaction recording are available locally under `frontend/coverage/` and excluded from Git.
+- A local Node sample averaged 0.33 ms per mock lookup over 200 calls across four queries. This excludes rendering, network and backend costs.
+
+### Review boundaries
+
+The product owner accepted F03 for engineering finalization. Physical devices, other browser engines, screen reader testing and production performance remain open. The catalog uses USD fixtures and simulated trust and funding. Collections are device-local. No account sync or live integrations exist. See [marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for contracts and migration limits.
+
+F03 is finalized locally on `feature/f03-marketplace`. The recommendations carousel is deferred to F06. Push, merge and F04 require separate authorization.
+
+## Earlier milestones
 
 ## F02 complete · Engineering finalized
 
