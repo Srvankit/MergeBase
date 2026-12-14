@@ -39,6 +39,10 @@ test("production homepage renders branding and the mock milestone", async (t) =>
     }
   }
   assert.equal(response?.status, 200);
+  for (const route of ["/design-system", "/design-system/application"]) {
+    assert.equal((await fetch(new URL(route, response.url))).status, 404);
+  }
+  assert.equal((await fetch(new URL("/mark.svg", response.url))).status, 200);
   const html = (await response.text())
     .split("<body")[1]
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")

@@ -1,8 +1,12 @@
 # Visual direction for F01 and beyond
 
-## PREMIUM DESIGN DIRECTION
+## Approved visual direction for future milestones
 
-MergeBase must eventually have a distinctive, exceptional, startup-grade visual identity.
+MergeBase should feel like a premium developer technology platform. Use sophisticated visual storytelling and rich interaction to make the journey from discovery to contribution tangible.
+
+On public marketing pages, cinematic sequences can connect a repository issue, a proposed fix and a reviewed contribution. Use advanced animation where it helps tell that story. Keep navigation and essential content available immediately, including with reduced motion.
+
+In application interfaces, prioritize usability, performance and accessibility. Refine the small interactions developers repeat, such as moving keyboard focus, filtering a table and checking submission status. Keep feedback immediate and preserve the reader's position.
 
 Visual references:
 
@@ -10,6 +14,8 @@ Visual references:
 - Vercel: minimalism and visual hierarchy.
 - GitHub: developer familiarity and technical usability.
 - Stripe: financial clarity and professional presentation.
+- Raycast and Resend: responsive controls and thoughtful developer-focused details.
+- High-quality Awwwards-style technology sites: cinematic pacing and interactive storytelling on public pages.
 
 Use these as inspiration, not as designs to copy.
 
@@ -43,10 +49,7 @@ Muted text:       #71717A
 Border:           #27272A
 ```
 
-Typography:
-
-- Primary: Geist or compatible modern sans-serif.
-- Technical content: JetBrains Mono or compatible monospace.
+Segoe UI and Consolas are provisional F01 fonts. During F02, upgrade to Geist for interface text and JetBrains Mono for technical content, or suitable premium alternatives. Check legibility, layout stability and tabular figures across themes and screen sizes.
 
 Use accessible foreground/background combinations. Do not assume every proposed colour pairing satisfies contrast requirements.
 
@@ -65,4 +68,6 @@ Use accessible foreground/background combinations. Do not assume every proposed 
 - Template-like landing pages.
 - Fake testimonials or fabricated platform statistics.
 
-Do not build the complete design system or landing page during F00.
+## F01 implementation
+
+Use [the design system guide](DESIGN_SYSTEM.md) for the implemented palette, component choices, breakpoints and spacing. The original values above are provisional references. Use semantic tokens for all component states. The provisional three-branch mark and its monochrome variant share one SVG path. Keep product pages separate from development previews.
