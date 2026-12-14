@@ -1,5 +1,21 @@
 # Changelog
 
+## F04 · 2026-12-15 · Engineering finalized
+
+- Set the bounty title range to 10–150 characters and FIFO offers to 24 hours. Corrected expiry projections and duplicate draft recovery. Added seven Node tests for workflow boundaries and recovery.
+
+- Linked marketplace cards and previews to dedicated bounty, issue, request and practice pages. Added structured specifications, repository context and independent lifecycle summaries.
+- Added development-only simulated participation, slot limits, waiting lists and explicit offer acceptance and expiry.
+- Added a nine-step bounty studio, local draft management, provider consent scenarios and idempotent sandbox receipts. Only confirmed funding activates a mock bounty.
+- Added simulated community proposals, shared catalog projections and workflow regression tests. No new dependencies or external integrations.
+
+## F03 · 2026-12-15 · Engineering finalized
+
+- Added a public marketplace with 120 deterministic sample opportunities, category counts, search, multi-select filters, stable sorting, paging and shareable URLs.
+- Added grid and compact views, local bookmarks, recent previews, accessible summary dialogs and responsive filters.
+- Routed public discovery links to the catalog while keeping the landing demo. Added provider, query, persistence and browser regression tests.
+- Reused the numeric ID comparator across sorts and added regression coverage for summary IDs across pages and reloaded collections. Deferred the recommendations carousel to F06.
+
 ## F02 · 2026-12-14 · Engineering finalized
 
 - Replaced the milestone splash screen with a public landing page, responsive navigation, original SVG diagrams and interactive samples for opportunities, contribution activity, competition modes and practice.

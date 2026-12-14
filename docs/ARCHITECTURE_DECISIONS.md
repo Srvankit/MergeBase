@@ -1,5 +1,13 @@
 # Frontend architecture decisions
 
+## F03 marketplace
+
+- Use one route with typed parameters so back, forward and shared links reproduce browsing criteria. Native history updates notify subscribers synchronously to keep controlled inputs aligned with the URL.
+- Use the existing mock-provider pattern and precompute searchable text and facet values once. A 120-entry local read model needs neither a remote cache nor a global state framework. Render only the current page.
+- Model the four listing kinds separately. Saved and recent are collections across kinds. Keep simulated time fixed for deterministic tests. Do not derive a reward from an issue or request.
+- Use local storage only for non-sensitive collection IDs and view preference. Defer history reordering within Recent until the summary closes. This keeps the trigger mounted while the dialog has focus.
+- Enable explicit TypeScript import extensions under noEmit for shared source modules executed by the existing Node 24 test runner.
+
 ## F02 public site
 
 - Choose locally packaged Fontsource variable fonts over remote CSS or build-time font downloads. Pin them through the lockfile and retain their OFL notices. The Latin subset limits transfer size and leaves other scripts to fallbacks.
@@ -33,3 +41,10 @@ Use static server components and system fonts to avoid runtime JavaScript for in
 Use ESLint 10 with direct Next core web vitals, React Hooks and TypeScript rules. The preset pulled three plugins with incompatible peer ranges and ESLint 9 was deprecated. Core syntax selectors check React attribute names, image alternatives, document language and click handlers on div and span elements. These checks require explicit attributes and cannot assess rendered semantics or keyboard behaviour. Revisit full JSX accessibility and import plugin coverage when compatible.
 
 Use the Node test runner and loopback HTTP instead of a browser automation dependency. This verifies compiled HTML but leaves visual layout, keyboard behaviour and browser compatibility for later review.
+
+## F04 decisions
+
+- Reuse the F03 inventory and apply a bounded local log of simulated commands. Rebuild the marketplace index only on catalog replacement. Roll back in-memory changes on write failure.
+- Maintain one immutable reviewed specification per activated mock bounty. Use the draft UUID as the local idempotency key. Block additional attempts on the same issue while confirmation remains uncertain.
+- Use the existing decimal parser and integer basis points. Workflow policy v2 enforces 10–150 title characters and FIFO offers lasting 24 hours or until the bounty deadline. Specification v1 and local storage v1 are independently versioned. See [unresolved decisions](BUSINESS_RULES.md#unresolved-decisions).
+- Development participant controls are gated by build mode. Anonymous sandbox proposals and creation contain no credentials. Client state has no security authority.

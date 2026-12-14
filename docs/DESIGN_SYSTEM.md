@@ -1,4 +1,8 @@
-# MergeBase interface guide · F02
+# MergeBase interface guide · F03
+
+## Marketplace components
+
+OpportunityCard uses category-specific metadata, shared money, deadline and tag primitives, a separate bookmark control and a title-triggered summary. The shared Dialog accepts an optional onOpenChange callback. Filters reuse native checkboxes and disclosure controls in a desktop sidebar and mobile sheet. Use the marketplace styles for these compositions. Keep layout interpolation tied to view changes, with stable record keys and reduced motion. See [marketplace frontend](MARKETPLACE_FRONTEND.md).
 
 ## Approved direction after F01
 
@@ -47,3 +51,7 @@ Use 4px increments. Row wraps related controls, stack spaces vertical groups, ti
 Use /design-system and /design-system/application in development. Samples are fictional. Test keyboard traversal, Escape and restored focus, narrow layouts, both themes, legible amounts, wrapping and error announcements. Motion uses 120ms feedback, 180ms overlays and 240ms layout transitions. Reduced motion disables animations and transitions. Use the shared easing and avoid new animation dependencies.
 
 See README for test commands and DEVELOPMENT_STATUS.md for coverage. Chrome and axe cover a subset of accessibility. Repeat with screen readers, other engines, zoom and physical touch devices before release. The brand awaits approval and the examples have no persistence beyond theme preference. Add new primitives and their state examples together, keeping product data outside the library.
+
+## F04 workflow components
+
+Use the shared Shell, Badge, Button, Dialog and AlertDialog with Specification, Repo, Diagram, Participation, Editor and Price. The technical branch diagram supplements text counts. Keep currency and reward static while the breakdown changes. Step progress exposes numeric semantics. Field errors reference inputs and the error summary restores focus. Respect reduced motion for every transition.

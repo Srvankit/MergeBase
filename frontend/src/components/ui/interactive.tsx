@@ -19,9 +19,10 @@ export function Dialog({
   title,
   children,
   sheet = false,
-}: Overlay & { sheet?: boolean }) {
+  onOpenChange,
+}: Overlay & { sheet?: boolean; onOpenChange?: (open: boolean) => void }) {
   return (
-    <D.Root>
+    <D.Root onOpenChange={onOpenChange}>
       <D.Trigger asChild>{trigger}</D.Trigger>
       <D.Portal>
         <D.Overlay className={shade} />

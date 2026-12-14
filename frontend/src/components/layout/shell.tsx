@@ -6,6 +6,11 @@ import { Dialog, DialogClose, Popover } from "@/components/ui/interactive";
 import { Button, IconButton } from "@/components/ui/core";
 import { brand } from "@/config/brand";
 import { navigation, footerLinks } from "@/config/public";
+function destination(id: string) {
+  if (id === "discover") return "/marketplace?category=discover";
+  if (id === "bounties") return "/marketplace?category=funded";
+  return "/#" + id;
+}
 function Nav({ mobile = false }: { mobile?: boolean }) {
   return (
     <nav
@@ -17,7 +22,7 @@ function Nav({ mobile = false }: { mobile?: boolean }) {
           <a
             key={id}
             className="item secondary hover:text-foreground"
-            href={"#" + id}
+            href={destination(id)}
           >
             {text}
           </a>
@@ -35,7 +40,7 @@ function Nav({ mobile = false }: { mobile?: boolean }) {
 }
 function Start() {
   return (
-    <a href="#discover" className="action" data-look="primary">
+    <a href="/marketplace" className="action" data-look="primary">
       Get started <ArrowUpRight aria-hidden />
     </a>
   );
@@ -90,7 +95,7 @@ export function Shell({
                 <ThemePicker />
                 {account}
                 <DialogClose asChild>
-                  <a className="action" data-look="primary" href="#discover">
+                  <a className="action" data-look="primary" href="/marketplace">
                     Get started
                   </a>
                 </DialogClose>
@@ -121,7 +126,7 @@ export function Shell({
                 <a
                   className="secondary block py-2 hover:text-primary"
                   key={id}
-                  href={"#" + id}
+                  href={destination(id)}
                 >
                   {label}
                 </a>

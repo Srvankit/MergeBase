@@ -2,7 +2,7 @@
 
 ## FRONTEND DEVELOPMENT ROADMAP
 
-Approved sequence. F02 engineering is finalized. F03 requires separate authorization.
+Approved sequence. F04 engineering is finalized locally. F05 requires separate authorization.
 
 F00 — Project initialization and engineering standards.
 
@@ -16,7 +16,7 @@ F04 — Bounty details and creation workflows.
 
 F05 — Authentication and onboarding interfaces.
 
-F06 — Hunter dashboard.
+F06 — Hunter dashboard. Include the opportunity recommendations carousel deferred from F03 as a future enhancement.
 
 F07 — Funder dashboard.
 

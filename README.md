@@ -2,6 +2,8 @@
 
 Learn. Contribute. Earn.
 
+Open the [marketplace](http://127.0.0.1:3000/marketplace) to browse fictional opportunities. See [Marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for sample URLs and local persistence. Run `.\scripts\web.ps1 test:market` with Chrome installed and the development server on port 3000.
+
 MergeBase is a planned open-source developer economy platform. F02 adds the [public homepage](http://127.0.0.1:3000/) with interactive sample opportunities. No external accounts, payments or backend are connected.
 
 With the dev server on port 3000 and Chrome installed, run `.\scripts\web.ps1 test:landing` in a second terminal from the repository root. This checks the homepage across eight widths, themes, motion preferences, keyboard interactions, anchors and selected accessibility rules. Screenshots are written to the ignored frontend/coverage folder.
@@ -55,3 +57,7 @@ Use pnpm format to apply Prettier. Build before testing. The Node smoke test sta
 - docs contains [product scope](docs/PRODUCT_OVERVIEW.md), [invariants](docs/BUSINESS_RULES.md), [architecture](docs/ARCHITECTURE.md), [frontend conventions](docs/FRONTEND_ARCHITECTURE.md), [contracts](docs/API_CONTRACTS.md), [design guidance](docs/DESIGN_GUIDELINES.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [decisions](docs/ARCHITECTURE_DECISIONS.md).
 - scripts holds the PowerShell helper. backend, infrastructure and .github reserve future locations.
 - Read AGENTS.md and DEVELOPMENT_STATUS.md before changes. See CHANGELOG.md for milestone history.
+
+## F04 sandbox
+
+With the local development server running, open [bounty details](http://127.0.0.1:3000/bounties/funded-1), [bounty studio](http://127.0.0.1:3000/bounties/create) or [community requests](http://127.0.0.1:3000/requests/create). Use fictional content only. Run `.\scripts\web.ps1 test:workflows` from the root. Screenshots go to the ignored frontend/coverage directory. Set RECORD=1 for optional Chrome screencast frames. See [workflow notes](docs/BOUNTY_CREATION_WORKFLOW.md).

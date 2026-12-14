@@ -1,5 +1,9 @@
 # Visual direction for F01 and beyond
 
+## F03 marketplace
+
+Use compact search, a small branch diagram and counts derived from matching examples. Prioritize repository identity, title, availability and reward. Reserve the accent amount for confirmed sample funding. Label requests as unfunded and practice as unpaid. Keep simulated trust labels and the fixed UTC snapshot visible. Preserve the same information when switching between grid and list. Keep mobile drawer actions outside the scrolling options so they cannot obscure touch targets.
+
 ## Approved visual direction for future milestones
 
 MergeBase should feel like a premium developer technology platform. Use sophisticated visual storytelling and rich interaction to make the journey from discovery to contribution tangible.
@@ -77,3 +81,7 @@ Use accessible foreground/background combinations. Do not assume every proposed 
 ## F01 implementation
 
 Use [the design system guide](DESIGN_SYSTEM.md) for the implemented palette, component choices, breakpoints and spacing. The original values above are provisional references. Use semantic tokens for all component states. The provisional three-branch mark and its monochrome variant share one SVG path. Keep product pages separate from development previews.
+
+## F04 financial and workflow presentation
+
+Use the emerald branch motif for competition, a restrained dotted surface for context and tabular amounts for reward and cost. Keep simulation labels in view and describe pending, failed and unknown outcomes plainly. Separate requested money from confirmed funding, review and settlement. Prioritize actions after the mobile title. Avoid countdown pressure, animated counters and persistent background effects.
