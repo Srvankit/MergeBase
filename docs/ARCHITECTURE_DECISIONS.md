@@ -1,6 +1,14 @@
-# Accepted F00 decisions
+# Frontend architecture decisions
 
-## Package boundary
+## F01 additions pending review
+
+- Adopt next-themes for early initialization and persistence. A client-only effect would change colours after first paint. Limit hydration suppression to the document element.
+- Compose native controls with Radix primitives for overlays, menus, tabs and toast. This adds runtime dependencies but delegates keyboard and focus behaviour to maintained primitives. Keep styling and public APIs local.
+- Use a development environment guard for both preview pages and test real production HTTP responses. Navigation hiding alone is insufficient.
+- Use Playwright Core with local Chrome and axe-core as development dependencies. This avoids a browser download, with reduced portability and coverage limited to Chrome.
+- Use integer decomposition and Intl currency precision for display. No financial calculations or conversions occur in components.
+
+## F00 package boundary
 
 Keep the lockfile and scripts under frontend. A root workspace manager adds little until another JavaScript package exists. This leaves the future Java build independent and requires running pnpm from frontend.
 

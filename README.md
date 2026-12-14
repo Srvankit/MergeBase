@@ -2,7 +2,13 @@
 
 Learn. Contribute. Earn.
 
-MergeBase is a planned open-source developer economy platform. F00 displays a development preview with local data. No external accounts, payments or backend are connected.
+MergeBase is a planned open-source developer economy platform. F01 provides a design system and local previews. No external accounts, payments or backend are connected.
+
+## Design system
+
+With the development server running, open the [component library](http://127.0.0.1:3000/design-system) or [simulated workspace](http://127.0.0.1:3000/design-system/application). Both return 404 in production. See the [interface guide](docs/DESIGN_SYSTEM.md) before building pages.
+
+For browser checks, leave the development server running on port 3000. In another PowerShell window run `.\scripts\web.ps1 test:browser` from the root or `pnpm test:browser` inside frontend. Installed Google Chrome is required. Five local PNG captures go to frontend/coverage. The browser suite is separate from the production smoke and currency tests.
 
 ## Run locally
 
