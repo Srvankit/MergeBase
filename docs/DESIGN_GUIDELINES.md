@@ -81,3 +81,7 @@ Use accessible foreground/background combinations. Do not assume every proposed 
 ## F01 implementation
 
 Use [the design system guide](DESIGN_SYSTEM.md) for the implemented palette, component choices, breakpoints and spacing. The original values above are provisional references. Use semantic tokens for all component states. The provisional three-branch mark and its monochrome variant share one SVG path. Keep product pages separate from development previews.
+
+## F04 financial and workflow presentation
+
+Use the emerald branch motif for competition, a restrained dotted surface for context and tabular amounts for reward and cost. Keep simulation labels in view and describe pending, failed and unknown outcomes plainly. Separate requested money from confirmed funding, review and settlement. Prioritize actions after the mobile title. Avoid countdown pressure, animated counters and persistent background effects.

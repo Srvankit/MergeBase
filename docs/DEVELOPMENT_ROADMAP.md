@@ -2,7 +2,7 @@
 
 ## FRONTEND DEVELOPMENT ROADMAP
 
-Approved sequence. F03 engineering is finalized. F04 requires separate authorization.
+Approved sequence. F04 engineering is finalized locally. F05 requires separate authorization.
 
 F00 — Project initialization and engineering standards.
 

@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+
 import { LazyMotion, MotionConfig } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -211,6 +213,17 @@ export function Market() {
           All rewards and verification are simulated.
         </p>
         <SearchBar query={query} change={change} />
+        <div className="row text-sm mt-3">
+          <Link className="text-primary py-2" href="/bounties/create">
+            + Create bounty
+          </Link>
+          <Link className="py-2" href="/requests/create">
+            Request funding
+          </Link>
+          <Link className="py-2" href="/bounties/drafts">
+            Drafts
+          </Link>
+        </div>
       </div>
       {failed ? (
         <Feedback state="retry" retry={recover}>

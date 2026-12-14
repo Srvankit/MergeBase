@@ -26,7 +26,8 @@ export const modes = {
   "exclusive-assignment": "Exclusive Assignment",
   "limited-competition": "Limited Competition",
 };
-export type Availability = "Available" | "Limited" | "Full" | "Queue";
+export type Availability =
+  "Available" | "Limited" | "Full" | "Queue" | "Expired";
 type Base = {
   readonly id: string;
   title: string;
@@ -52,6 +53,7 @@ export type Funded = Base &
     funding: FundingTransaction["state"];
     consent: "Verified";
     deadline: UtcTimestamp;
+    simulatedAt?: UtcTimestamp;
     availability: Availability;
     participants: number;
     capacity: number | null;

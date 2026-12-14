@@ -1,4 +1,5 @@
 import { inventory, asOf } from "../../mocks/marketplace.ts";
+import { workflows } from "./mock-workflows.ts";
 import {
   categories,
   keys,
@@ -33,7 +34,11 @@ function attributes(o: Opportunity): Options {
     mode: paid ? [modes[paid.bounty.mode]] : [],
     availability: paid ? [paid.availability] : [],
     deadline: paid
-      ? ranges.filter((_, i) => days(paid.deadline, asOf) <= [2, 7, 30][i]!)
+      ? ranges.filter(
+          (_, i) =>
+            paid.bounty.state === "active" &&
+            days(paid.deadline, paid.simulatedAt ?? asOf) <= [2, 7, 30][i]!,
+        )
       : [],
     fresh:
       o.kind === "discover"
@@ -43,7 +48,7 @@ function attributes(o: Opportunity): Options {
         : [],
   };
 }
-const records = inventory.map((item) => {
+function indexItem(item: Opportunity) {
   const values = attributes(item);
   const text = [
     item.title,
@@ -57,14 +62,21 @@ const records = inventory.map((item) => {
     .join(" ")
     .toLowerCase();
   return { item, values, text };
-});
+}
+let indexed = inventory;
+let records = inventory.map(indexItem);
 function mapFields<T>(fn: (k: Field) => T) {
   return Object.fromEntries(keys.map((k) => [k, fn(k)])) as Record<Field, T>;
 }
 const options = mapFields((key) =>
   key === "difficulty"
     ? [...levels]
-    : [...new Set(records.flatMap((r) => r.values[key]))],
+    : [
+        ...new Set([
+          ...records.flatMap((r) => r.values[key]),
+          ...(key === "availability" ? ["Expired"] : []),
+        ]),
+      ],
 );
 function belongs(o: Opportunity, category: Category, library: Library) {
   return category === "saved" || category === "recent"
@@ -75,6 +87,11 @@ function amount(o: Opportunity) {
   return o.kind === "funded" ? o.bounty.reward.minorUnits : 0;
 }
 function browse(q: Query, library: Library): Results {
+  const catalog = workflows.catalog();
+  if (catalog !== indexed) {
+    records = catalog.map(indexItem);
+    indexed = catalog;
+  }
   const terms = q.q.toLowerCase().split(" ").filter(Boolean);
   const candidates = records.filter((r) =>
     terms.every((t) => r.text.includes(t)),
@@ -153,6 +170,6 @@ export const mockMarketplace: MarketplaceService = {
     return browse(query, library);
   },
   async summary(id) {
-    return inventory.find((o) => o.id === id);
+    return workflows.catalog().find((o) => o.id === id);
   },
 };

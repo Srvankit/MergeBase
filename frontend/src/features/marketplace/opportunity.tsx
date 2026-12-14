@@ -1,4 +1,5 @@
 import * as m from "motion/react-m";
+import { detailPath } from "@/services/contracts/workflows";
 import { memo, type ReactNode } from "react";
 import {
   BadgeCheck,
@@ -127,7 +128,7 @@ function Metadata({
           </span>
           <span title={utc(o.deadline) + " UTC"}>
             <Clock3 />
-            {deadline(o.deadline, asOf)}
+            {deadline(o.deadline, o.simulatedAt ?? asOf)}
           </span>
           <span>@{o.maintainer}</span>
         </>
@@ -225,9 +226,9 @@ function Summary({ item: o, asOf }: { item: Opportunity; asOf: UtcTimestamp }) {
           {o.objective} Educational credit stays separate from paid history.
         </p>
       )}
-      <p className="caption">
-        Full details planned for F04. No actions on real repositories.
-      </p>
+      <a className="action" data-look="primary" href={detailPath(o)}>
+        View full details →
+      </a>
     </div>
   );
 }
@@ -303,6 +304,9 @@ export const OpportunityCard = memo(function OpportunityCard({
       </div>
       <div className="metadata">
         <Metadata item={o} asOf={asOf} />
+        <a className="text-primary py-2 font-medium" href={detailPath(o)}>
+          Details →
+        </a>
       </div>
     </m.article>
   );
