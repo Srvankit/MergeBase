@@ -14,12 +14,16 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/money.mjs tests/smoke.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:landing": "node tests/landing.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
     "next": "16.5.1",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.4",

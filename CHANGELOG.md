@@ -1,5 +1,12 @@
 # Changelog
 
+## F02 · 2026-12-14 · Engineering finalized
+
+- Replaced the milestone splash screen with a public landing page, responsive navigation, original SVG diagrams and interactive samples for opportunities, contribution activity, competition modes and practice.
+- Bundled Geist and JetBrains Mono locally. Added reduced-motion-aware transitions, scroll timelines and deferred Motion features.
+- Added homepage metadata, indexing restrictions for internal previews and a Chrome landing-page regression suite. No live product workflows were enabled.
+- Paused hero animations outside the viewport and verified their lifecycle in Chrome. Final formatting, lint, type checking, production build, Node and browser suites passed.
+
 ## F01 · 2026-12-14 · Engineering accepted
 
 - Added a provisional SVG identity, persistent themes, semantic tokens, typed primitives and domain presentation components.

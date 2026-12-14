@@ -1,14 +1,18 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import axe from "axe-core";
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: ["--disable-gpu"],
+});
 try {
   const page = await browser.newPage({
     baseURL: "http://127.0.0.1:3000",
     reducedMotion: "reduce",
     colorScheme: "light",
   });
-  page.setDefaultTimeout(12000);
+  page.setDefaultTimeout(30000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (msg) => {

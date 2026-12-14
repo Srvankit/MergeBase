@@ -6,7 +6,11 @@ Development routes call notFound outside development. The preview feature suppli
 
 App Router owns pages and metadata. Prefer server rendering. Add small client islands for interactions. Use @/ for src imports. The layout shell owns shared framing. Reserve components/ui for shadcn primitives and components/shared for reusable compositions. Keep business decisions in features.
 
-The home page calls features/preview.getPreview. Its default dependency implements PreviewService with a fixture from mocks. Introduce an HTTP provider under services/providers and map wire fields in services/adapters when the API exists. Replace the feature default and test both providers against the same contract. No request library is needed for static data.
+The static homepage composes features/landing. Its data module reads the typed sample provider alongside the existing preview milestone service. The fixtures live in mocks/preview.ts. Public navigation and footer links live in config/public.ts. Keep future API adapters behind service contracts.
+
+Landing content and workflow steps live in content.ts. Server components in art, heading and story render the illustrations, headings and narratives. The interactive module owns local filter, competition and lesson state. The motion boundary passes server-rendered children through to the page. Its dynamic import defers layout features until a preview approaches the viewport. No live requests, accounts, claims or money operations are involved.
+
+The home route supplies title, description and Open Graph text without assuming a deployment origin. Both design-system pages inherit noindex and nofollow and keep the production 404 guard. Recheck the public anchors and production restrictions when adding routes.
 
 Use types/domain.ts for draft read models, config for branding and environment, styles/globals.css for tokens and lib for small cross-feature utilities. Reserve hooks for shared client behaviour, constants for stable shared values and public for static assets. Keep numerical policy in versioned configuration. Add loading, empty, error and success handling when a provider introduces those outcomes.
 

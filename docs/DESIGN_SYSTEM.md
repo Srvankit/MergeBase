@@ -1,4 +1,4 @@
-# MergeBase interface guide · F01
+# MergeBase interface guide · F02
 
 ## Approved direction after F01
 
@@ -24,7 +24,13 @@ Contrast adjustments from the provisional palette include dark secondary #aaaab4
 
 Use display sparingly, page-title for h1, section-title for h2 and card-title for h3. Use body-text for prose, secondary for supporting information, small and label for controls, caption for hints, meta and code for technical text. Amount and table numerals are tabular.
 
-F01 uses provisional local Segoe UI and Consolas with sans-serif and monospace fallbacks. During F02, upgrade the shared font tokens to Geist and JetBrains Mono or suitable premium alternatives. Check fallback metrics, navigation wrapping, code alignment and financial columns before adopting the new faces.
+F02 replaces the provisional system fonts with Geist and JetBrains Mono. The root layout registers the Latin variable WOFF2 files with next/font/local. The CSS variables --geist and --jetbrains feed --font-sans and --font-mono. Both font packages carry the SIL Open Font License 1.1. The sans face preloads. The mono face loads on demand. Additional scripts may use system fallbacks.
+
+## Public motion
+
+Use features/landing/landing.css for public timing and layouts. The hero entrance takes 680ms with 110ms stagger increments. Connection signals and node pulses finish after a short sequence. The closing illustration, section entrances, connector lines and career chart use CSS view timelines where supported. Desktop parallax is limited to the illustration. Static content remains readable without these effects. Reduced motion turns off CSS animation and Motion respects the user preference.
+
+Use Motion, Slide and Indicator from the landing feature for interactive panel transitions and selection movement. Keep public animations out of shared form controls. Navigation and the FAQ use native anchors and details. Public navigation points to explanatory sections. Product authentication is unavailable.
 
 Use 4px increments. Row wraps related controls, stack spaces vertical groups, tiles creates adaptive columns and wrap caps content at 1200px. Panel padding is 20px and control radius 8px. Follow Tailwind defaults at sm 640, md 768, lg 1024 and xl 1280. The workspace rail changes from a drawer to 248px or 64px at md. Public destinations expand at lg. Headers use 64px or 72px minimum height. Keep tables in their focusable scroll region. Allow labels and toolbars to wrap. Reserve elevation for overlays. Sticky, modal and floating layers use 10, 40 and 50.
 

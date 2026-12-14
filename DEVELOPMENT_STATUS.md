@@ -1,5 +1,35 @@
 # Development status · 2026-12-14
 
+## F02 complete · Engineering finalized
+
+The static homepage and public shell include a contribution circuit, opportunity explorer, workflow, participation diagrams, role narratives, developer journey, sample passport, sandbox lifecycle, practice examples, roadmap and FAQ. Geist and JetBrains Mono are bundled locally. Product examples use fixtures. No live integration, financial operation, account, recruitment or marketplace route was added.
+
+### Verification
+
+- Prettier, ESLint, strict TypeScript, peer compatibility, production build and both Node tests passed. Production smoke checks include the homepage, icon and 404 responses for internal previews.
+- Both Chrome suites passed sequentially. The landing checks cover theme switching, keyboard tabs, category and technology selection, competition, practice, FAQ, CTA and mobile navigation, animation initialization, reduced motion, anchor targets and console errors. Both themes had zero horizontal document overflow at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels.
+- Selected axe rules reported zero violations in dark and light desktop and dark mobile landing scans. Inspected desktop and mobile hero, explorer, features and journey screenshots. This does not establish WCAG conformance. Other browser engines, screen readers and physical mobile devices remain unverified.
+- Chrome capture and action timeouts occurred during memory pressure. Both test runners now use headless Chrome with GPU acceleration disabled and a 30-second action timeout. Assertions remain in place. Local screenshots and the 4.67-second hero-motion.mp4 capture are under frontend/coverage and excluded from Git.
+
+### Performance observations
+
+Pre-finalization local production sample in Chrome 159 on Windows, loopback HTTP, fresh browser contexts, software rendering, no network or CPU throttling. PerformanceObserver measured largest contentful paint and accumulated layout shifts without recent input. Event Timing covered category switches, competition changes and an FAQ click.
+
+| Viewport | LCP | Layout shift sum | Longest observed interaction event |
+| --- | --- | --- | --- |
+| 1440 × 960 | 404 ms | 0.0021 | 48 ms |
+| 390 × 844 | 160 ms | 0.0071 | 32 ms |
+
+Earlier hardware-default runs varied, including a desktop LCP of 3232 ms and event durations of 272 ms desktop and 472 ms mobile. The final build defers Motion layout features and shortens mobile animations. Rendering mode also changed, so improvements cannot be attributed to code alone. Event durations are a diagnostic proxy. Field INP and sustained Core Web Vitals targets remain unverified.
+
+### Finalization
+
+Reviewed the F02 changes on feature/f02-landing-page. All three direct additions are used. The shared circuit, calls to action and domain components are reused. No peer conflicts were reported. The hero pauses its finite entrance effects off-screen via IntersectionObserver, with cleanup on unmount. Scroll-linked graphics use native view timelines. Chrome verified a stationary off-screen pulse, completion after return and reduced motion. No continuous animation loop or scroll polling was introduced.
+
+The final run passed formatting, lint, strict type checking, production build, two Node tests and both Chrome suites. Git exclusions cover local captures, build output, caches and private environment files.
+
+Visual review was limited to Chrome and selected captures. Exact rendering on other GPUs, fallback glyphs beyond the Latin font subset and scroll effects on browsers without view timelines remain limitations. Screen-reader and physical-device checks and production performance percentiles remain outstanding. F03 requires separate authorization.
+
 ## F01 complete · Engineering accepted
 
 On feature/f01-design-system from 4032b89. The provisional brand, themes, tokens, component library, public and workspace shells, preview routes and [usage guide](docs/DESIGN_SYSTEM.md) are implemented. All examples use local samples. No backend, authentication, payment or marketplace workflows are active.
