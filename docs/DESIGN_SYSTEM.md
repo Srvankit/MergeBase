@@ -1,0 +1,43 @@
+# MergeBase interface guide · F01
+
+## Approved direction after F01
+
+Future public pages may use cinematic, animation-rich storytelling and interactive demonstrations. Keep the story readable with motion disabled and keep primary actions accessible throughout. Scope advanced effects to the marketing experience so their runtime cost stays out of shared application controls.
+
+Product interfaces should prioritize usability, performance and accessibility. Use refined micro-interactions to communicate focus, progress and changes of state. Preserve keyboard control and avoid delaying input or shifting content. See [Design guidelines](DESIGN_GUIDELINES.md) for the approved references.
+
+## Start with a user task
+
+Choose Public Shell for open content or Application for a workspace. Keep a single clear page heading. Put important actions beside it and align dense information in rows. Reserve emerald for actions, focus and selected items. Pair every state with text. Keep verification, practice, reputation and funding distinct. No status label grants eligibility.
+
+The provisional Logo draws three paths meeting at one stem. The geometry lives in config/brand.ts and feeds the SVG icon route and the currentColor wordmark. Use compact for navigation, icon when the surrounding context provides identity, and mono for single-ink surfaces. Leave clear space around the mark and retain its aspect ratio.
+
+## Tokens and appearance
+
+Edit src/styles/globals.css for tokens and controls.css for shared interaction styles. Use Tailwind semantic utilities or the corresponding custom properties. Map background to the canvas, surface to panels, elevated to overlays and secondary actions, and muted to inset areas. Use border for decoration and input for control boundaries. Use primary-foreground on primary, danger-foreground on danger, and the status colours for text on neutral surfaces. Ring, hover, active, selection, overlay and disabled have separate roles.
+
+Dark is the first visit default. Themes uses next-themes to set data-theme on html before hydration. The mergebase-theme local storage entry holds dark, light or system. System follows media query changes. Only the root attribute mismatch is suppressed. The picker reserves its dimensions and reads the selected state after hydration. Do not branch server markup on browser preferences. Storage restrictions can prevent persistence.
+
+Contrast adjustments from the provisional palette include dark secondary #aaaab4, muted #9999a4, input #74747e and border #2b2b30. Dark success, warning, error and information use #4ade80, #fbbf24, #ff8585 and #75afff. Light muted is #60606a, input #85858f and border #dedee4. Light statuses use #126732, #92400e, #b91c1c and #1d4ed8. Destructive fills use #b91c1c with white text. Recheck contrast on new backgrounds.
+
+## Hierarchy and layout
+
+Use display sparingly, page-title for h1, section-title for h2 and card-title for h3. Use body-text for prose, secondary for supporting information, small and label for controls, caption for hints, meta and code for technical text. Amount and table numerals are tabular.
+
+F01 uses provisional local Segoe UI and Consolas with sans-serif and monospace fallbacks. During F02, upgrade the shared font tokens to Geist and JetBrains Mono or suitable premium alternatives. Check fallback metrics, navigation wrapping, code alignment and financial columns before adopting the new faces.
+
+Use 4px increments. Row wraps related controls, stack spaces vertical groups, tiles creates adaptive columns and wrap caps content at 1200px. Panel padding is 20px and control radius 8px. Follow Tailwind defaults at sm 640, md 768, lg 1024 and xl 1280. The workspace rail changes from a drawer to 248px or 64px at md. Public destinations expand at lg. Headers use 64px or 72px minimum height. Keep tables in their focusable scroll region. Allow labels and toolbars to wrap. Reserve elevation for overlays. Sticky, modal and floating layers use 10, 40 and 50.
+
+## Component map
+
+- ui/core provides Button with size, variant, loading and disabled props, IconButton with required label, ButtonGroup, LinkAction, Card, Badge, Avatar and AvatarGroup, Separator, Skeleton, Progress, Breadcrumb, ScrollArea, Table, Pagination, Alert, Feedback and LoadingIndicator. Use an anchor for navigation. Supply a retry handler only for recoverable errors.
+- ui/forms provides Field, Label, Input, Textarea, Select, Checkbox, RadioGroup, Switch, SearchInput and PasswordInput. Spread Field's render argument on the real input so label, hint and validation stay connected. Keep validation policy in the feature.
+- ui/interactive provides Dialog including sheet mode, AlertDialog, Dropdown, Popover, Tooltip, Tabs, Accordion, CommandPalette and Toast. Supply one focusable trigger and a concise title. Commands filter by text and use Tab and Enter. Keep destructive confirmation explicit. Never put essential instructions only in a tooltip.
+- shared/domain provides BountyCard, reward and currency, funding, mode, difficulty, claim and deadline labels, tags, repository identity, trust, metadata, activity and issue reference, developer identity, level, verified contribution, achievement, transaction status, sandbox and payment presentation. Supply actual state from services. A missing reputation level renders Unrated. formatMoney uses integer decomposition and en-US formatting with currency-specific precision. Deadlines show UTC.
+- shared/dashboard provides PageHeader, SectionHeader, MetricCard, FilterToolbar, SearchFilters and DataTable. Supply stable row keys, named columns and a caption. Expose empty, loading, denied, success and retry states where meaningful.
+
+## Verification and limits
+
+Use /design-system and /design-system/application in development. Samples are fictional. Test keyboard traversal, Escape and restored focus, narrow layouts, both themes, legible amounts, wrapping and error announcements. Motion uses 120ms feedback, 180ms overlays and 240ms layout transitions. Reduced motion disables animations and transitions. Use the shared easing and avoid new animation dependencies.
+
+See README for test commands and DEVELOPMENT_STATUS.md for coverage. Chrome and axe cover a subset of accessibility. Repeat with screen readers, other engines, zoom and physical touch devices before release. The brand awaits approval and the examples have no persistence beyond theme preference. Add new primitives and their state examples together, keeping product data outside the library.
