@@ -1,0 +1,49 @@
+# MergeBase
+
+Learn. Contribute. Earn.
+
+MergeBase is a planned open-source developer economy platform. F00 displays a development preview with local data. No external accounts, payments or backend are connected.
+
+## Run locally
+
+Use Node.js 24, pnpm 11.25.0 and Git. From the repository root in PowerShell with Node and pnpm on PATH run
+
+```powershell
+Set-Location frontend
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm dev
+```
+
+Open http://127.0.0.1:3000. No environment file is required. See frontend/.env.example for optional display configuration.
+
+On the original Windows workstation, the bundled Codex runtime is available outside PATH. From the **repository root** use these equivalents
+
+```powershell
+.\scripts\web.ps1 install --frozen-lockfile --ignore-scripts
+.\scripts\web.ps1 dev
+```
+
+The Windows helper uses Node from `bin/node.exe` and pnpm from `node_modules/pnpm/bin/pnpm.cjs` under `$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node`. Codex updates or cache cleanup can replace, move or remove these files. The helper temporarily prepends the bundled bin directory to PATH and restores the previous location and PATH on return. Missing files cause exit code 1. On another machine or after cache removal, use the standard frontend commands above with the specified versions. Stop the server with Ctrl+C.
+
+Keep dependency scripts disabled for this lockfile. Recheck install hooks, peer compatibility, the build and smoke test when changing dependencies or target platforms.
+
+## Validate
+
+Run inside frontend, or substitute .\scripts\web.ps1 for pnpm from the root.
+
+```powershell
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test
+```
+
+Use pnpm format to apply Prettier. Build before testing. The Node smoke test starts the compiled Next.js server on a free loopback port, checks the rendered homepage and shuts it down.
+
+## Repository
+
+- frontend contains @mergebase/web using Next.js App Router, React, strict TypeScript, Tailwind CSS, shadcn/ui configuration and Lucide React.
+- docs contains [product scope](docs/PRODUCT_OVERVIEW.md), [invariants](docs/BUSINESS_RULES.md), [architecture](docs/ARCHITECTURE.md), [frontend conventions](docs/FRONTEND_ARCHITECTURE.md), [contracts](docs/API_CONTRACTS.md), [design guidance](docs/DESIGN_GUIDELINES.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [decisions](docs/ARCHITECTURE_DECISIONS.md).
+- scripts holds the PowerShell helper. backend, infrastructure and .github reserve future locations.
+- Read AGENTS.md and DEVELOPMENT_STATUS.md before changes. See CHANGELOG.md for milestone history.
