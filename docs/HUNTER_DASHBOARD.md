@@ -44,3 +44,9 @@ See [submission workflow](CONTRIBUTION_SUBMISSION_WORKFLOW.md) and [analytics](D
 The default revision keeps the current PR and creates another simulated commit only after confirmation. Review the attempt IDs, commit suffix and verification IDs in submission detail. The ledger explains that authorization and pending payout can refer to the same payment. See the [independent calculation](DASHBOARD_ANALYTICS_ARCHITECTURE.md) and [revision model](CONTRIBUTION_SUBMISSION_WORKFLOW.md).
 
 The simulation shows the provisional inactivity warning threshold. No scheduled notifications or automatic outcomes run. The 72-hour review default does not determine review timeout consequences. Browser-local state is not a production security boundary. The guard for unavailable records renders in the client and cannot guarantee HTTP 404 status.
+
+## F07 Funder dashboard
+
+The Funder view reads sponsored contribution states from the same participation records. It cannot edit protected work or read private Hunter history. The shared payment predicates also apply to [Funder reports](FUNDING_ANALYTICS_ARCHITECTURE.md).
+
+F07 verified an Ada-funded issue claimed by Lin, followed by a submission and same-PR revision. The Funder projection showed one participant and two attempts. Legacy F06 personal history remains unattributed pending F14 reconciliation.

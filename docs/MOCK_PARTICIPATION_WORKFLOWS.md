@@ -19,3 +19,7 @@ The guest development selector is backed by the central identity provider. Signe
 The provider reconstructs queue and claim timestamps from the existing deterministic clock and returns account-filtered membership copies. Acceptance preserves the queue entry identity. Release does not erase prior submission attempts. Existing FIFO, capacity, v1 acknowledgement, funding and consent guards apply. The development-only vacancy simulation remains on the bounty detail. See [submission and revision](CONTRIBUTION_SUBMISSION_WORKFLOW.md).
 
 The seven-day provisional inactivity period includes a warning threshold 24 hours before expiry. This is separate from FIFO offer expiry. The provisional 72-hour review window does not expire a timely submission. Revision checks retain specification v1 and bind the next attempt to its predecessor. See [business policy](BUSINESS_RULES.md#f06-contribution-safeguards).
+
+## F07 Funder dashboard
+
+Sponsored listings expose participant labels, timestamps, specification versions, attempts and queue counts through portfolio(). Private account identifiers and submission bodies stay outside the projection. Existing queue ordering, competition and review controls remain with their original workflows.

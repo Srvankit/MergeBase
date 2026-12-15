@@ -63,3 +63,11 @@ Reuse the existing event log for submissions to prevent a second claim dataset. 
 ### F06 audit decisions
 
 Separate PR identity from a revision and its checks. Preserve earlier different-PR events on replay and keep the current URL as the editor default. Centralize cumulative payout values in the projection and identify duplicate financial records before summation. Treat the 24-hour inactivity warning and 72-hour review period as policy defaults independent of future scheduling.
+
+## F07 Funder dashboard
+
+Derive the [funding ledger](FUNDING_ANALYTICS_ARCHITECTURE.md) from existing receipts and shared contribution records to avoid divergent balances. F06 archive entries lack funder attribution, so separate examples demonstrate closed projects. Replace fixture attribution and local timestamps with authoritative backend records before production.
+
+### F07 audit decision
+
+Persist the provider response timestamp with each new simulated funding event. Keep absent legacy dates unknown. Do not backfill using a draft date, current clock or receipt visit. Historical sponsor matching is deferred to F14 and requires explicit associations before joining archived Hunter contributions to funders.

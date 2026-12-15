@@ -31,3 +31,13 @@ HunterService.read returns work, catalog, library, recommendation reasons, activ
 ### F06 revision commands
 
 A same-PR update includes previous (attempt ID) and updatedFrom (prior simulated commit ID). A replacement PR uses previous alone. The provider derives pullId, revisionId, attempt id and verificationId during validated event replay. No caller-supplied account or privileged result is accepted. See [revision identities](CONTRIBUTION_SUBMISSION_WORKFLOW.md#revision-identities).
+
+## F07 Funder dashboard
+
+WorkflowService.portfolio() returns owned receipts and sponsored listings with pseudonymous contribution history. FunderService.read() joins these with requests, drafts, preferences and examples into a Snapshot. Project references optional Payment and ReturnRecord data. Entry is a derived transaction. period(), remove() and preview() revalidate identity and storage before mutation. No payout, refund or winner command is exposed.
+
+### F07 adapter boundary
+
+FunderService is the UI port. Portfolio and Snapshot compose existing records. Project is an account-specific view over a source, specification and optional funded opportunity. Entry is a display row, including derived fee rows. ReturnRecord projects a refund reference, amount, status and event time. None is a second writable repository, issue, bounty, claim, submission, funding transaction, settlement or refund.
+
+A REST adapter should resolve ownership server-side, return authorized DTOs keyed by immutable resource and event IDs, normalize UTC event times and integer money, and map them into these views. Keep private evidence out of participant results. The server must validate permissions and concurrency for every write. Preview markers confer no payment authority.

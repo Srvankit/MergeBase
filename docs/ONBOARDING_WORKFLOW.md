@@ -38,3 +38,7 @@ Earnings are private. Notification, profile visibility and recruitment discovery
 ## F06 workspace entry
 
 Completing setup with Hunter active exposes the dashboard through /workspace. Technology, difficulty and interests influence discovery only. New registrations start with empty work and earnings. Switching roles does not add any capability.
+
+## F07 Funder dashboard
+
+Select Funder during setup or activate it in the workspace when enabled. Open Funder dashboard leads to /workspace/funder. Changing roles invalidates the previous board's service context.

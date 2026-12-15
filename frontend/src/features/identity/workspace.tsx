@@ -19,6 +19,10 @@ export function Workspace() {
     p = a.profile,
     active = p.active!,
     info = roleInfo[active];
+  const dashboard =
+    active === "Hunter" || active === "Funder"
+      ? "/workspace/" + active.toLowerCase()
+      : undefined;
   const suggested = new URLSearchParams({
     category:
       active === "Learner"
@@ -55,7 +59,7 @@ export function Workspace() {
         {
           label: active + " dashboard",
           icon: "other",
-          href: active === "Hunter" ? "/workspace/hunter" : undefined,
+          href: dashboard,
         },
       ]}
       commands={[
@@ -75,18 +79,14 @@ export function Workspace() {
               {p.name} · {info.intro}
             </p>
             <div className="row">
-              {active === "Hunter" && (
-                <Link
-                  className="action"
-                  data-look="primary"
-                  href="/workspace/hunter"
-                >
-                  Open Hunter dashboard →
+              {dashboard && (
+                <Link className="action" data-look="primary" href={dashboard}>
+                  Open {active} dashboard →
                 </Link>
               )}
               <Link
                 className="action"
-                data-look={active === "Hunter" ? "secondary" : "primary"}
+                data-look={dashboard ? "secondary" : "primary"}
                 href={info.path}
               >
                 {info.action} →
@@ -99,8 +99,7 @@ export function Workspace() {
               Goal · {p.objectives[0]}. Based on{" "}
               {preferred ?? "marketplace categories"}
               {active === "Hunter" && difficulty ? " · " + difficulty : ""} and
-              your active role.{" "}
-              {active !== "Hunter" && "Full dashboard coming later."}
+              your active role. {!dashboard && "Full dashboard coming later."}
             </small>
           </div>
           <Circuit compact />

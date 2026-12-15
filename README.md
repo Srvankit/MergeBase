@@ -69,3 +69,7 @@ Open [demo sign in](http://127.0.0.1:3000/auth/sign-in) or [local registration](
 ## F06 Hunter workspace
 
 Run `.\scripts\web.ps1 dev`, open [sign-in](http://127.0.0.1:3000/auth/sign-in) and select Ada. Complete onboarding with Hunter as the active role and open [the dashboard](http://127.0.0.1:3000/workspace/hunter). All records and financial figures are simulated. Use `.\scripts\web.ps1 test:hunter` against the local development server. See the [walkthrough](docs/HUNTER_DASHBOARD.md).
+
+## F07 Funder workspace
+
+Start `.\scripts\web.ps1 dev`, select Ada and activate Funder in [Workspace](http://127.0.0.1:3000/workspace). See the [route map and simulated financial workflows](docs/FUNDER_DASHBOARD.md). Run `.\scripts\web.ps1 test:funder` with Chrome and the dev server on port 3000. Local review gallery at `frontend/coverage/f07-review.html` is ignored by Git.

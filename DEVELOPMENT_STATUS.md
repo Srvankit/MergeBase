@@ -1,5 +1,19 @@
 # Development status · 2026-12-15
 
+## F07 · Funder dashboard · Engineering finalized locally
+
+Started on clean feature/f07-funder-dashboard at ab31df0. Verified F06 2a590db, F05 19415ab and F04 19efbcf as ancestors. Local F07 commit only. No merge, push or F08 work.
+
+See [dashboard and routes](docs/FUNDER_DASHBOARD.md), [analytics and fixture arithmetic](docs/FUNDING_ANALYTICS_ARCHITECTURE.md) and [workflow boundaries](docs/FUNDER_FINANCIAL_WORKFLOWS.md). Ada's demonstration portfolio has nine confirmed transactions totaling USD 6,545 including 595 fees. A fresh Studio account has no invented funding.
+
+### F07 checks
+
+- Prettier, ESLint, strict TypeScript, pnpm peers check and production build passed. 113 Node tests passed with zero failures or skips. The six unchanged Node files at 2a590db run 49 pre-Hunter and 33 Hunter tests. F06 status records 24 implementation and nine finalization cases in the single F06 commit. F07 added 25 implementation and six audit cases for transaction rounding, conservation, replay, legacy dates, self-claims and cross-account contributions. Production homepage, Hunter and Funder smoke checks passed.
+- All seven F01–F07 Chrome suites passed. F07 ran 20 selected axe scans without reported violations and checked 18 states at each of 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Includes light and dark checks, reduced motion and keyboard chart interaction. Git whitespace and artifact exclusions checked.
+- Local headless Chrome production run on loopback at 1440 × 1000 with GPU disabled, reduced motion and Ada seeded. Direct dashboard load events measured 439.9, 60.3 and 40.0 ms in one browser context. First visible panel observed at 617.7, 123.3 and 103.2 ms respectively. No running animation over 1 ms at those samples. Report print emulation generated a nonempty PDF in memory. These samples do not establish field performance.
+- Local ignored frontend/coverage/f07-review.html contains 31 decoded screenshots and eight loadable CDP recordings encoded with FFmpeg. Recording cadence varies. Chrome print emulation showed readable totals without horizontal overflow at 750 px. Other engines, physical devices, screen readers, printer pagination and production load remain unverified.
+- Local simulation only. New F04 receipts preserve their simulated response time. Undated legacy receipts stay outside dated reporting. F14 must reconcile sponsor attribution. Browser storage cannot enforce real access or concurrency. Fee returns, dispute enforcement, cancellation exceptions, ties and review timeout consequences remain undecided. F08 requires explicit authorization.
+
 ## F06 · Hunter dashboard · Engineering finalized locally
 
 Started from a clean feature/f06-hunter-dashboard at a596826 with F05 19415ab and F04 19efbcf verified as ancestors. Local F06 commit only. No merge, push or F07 work.

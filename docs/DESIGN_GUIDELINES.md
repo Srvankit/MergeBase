@@ -93,3 +93,7 @@ Keep simulation labels visible before interaction. Reserve the large technical b
 ## Hunter workspace
 
 Lead with current tasks and accountable amounts. Always label simulations and distinguish advertised reward, settled USD and unresolved payments. Avoid fabricated progress or reputation. Use one-shot reveals and restrained state transitions. The recommendation carousel advances only on demand. Keep numerical text, axes and status labels available with motion disabled.
+
+## F07 Funder dashboard
+
+Show currency, reporting interval and confirmation state alongside financial metrics. Separate gross from its components and downstream events. Provide a keyboard path through chart values. Keep entrance and allocation animations finite and respect reduced motion.

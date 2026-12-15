@@ -65,12 +65,6 @@ export function totals(
       return value;
     }, 0);
   }
-  const paid = (p: Payment) =>
-    !p.disputed && p.state === "settled" && p.payout === "Completed";
-  const waiting = (p: Payment) =>
-    !p.disputed &&
-    p.payout !== "Failed" &&
-    (p.state === "candidate" || p.state === "authorized");
   const completed = payments.filter(paid);
   let cumulative = 0;
   const series = completed.map((p) => ({
@@ -174,3 +168,9 @@ export function recommend(catalog: Opportunity[], p: Progress, work: Work[]) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 6);
 }
+export const paid = (p: Payment) =>
+  !p.disputed && p.state === "settled" && p.payout === "Completed";
+export const waiting = (p: Payment) =>
+  !p.disputed &&
+  p.payout !== "Failed" &&
+  (p.state === "candidate" || p.state === "authorized");
