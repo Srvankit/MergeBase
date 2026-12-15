@@ -1,3 +1,4 @@
+import { identity } from "../identity/session";
 import { useState } from "react";
 import { Button } from "@/components/ui/core";
 import { Dialog } from "@/components/ui/interactive";
@@ -84,23 +85,24 @@ export function Participation({
           A merge still requires acceptance and settlement checks.
         </p>
       </details>
-      {process.env.NODE_ENV === "development" && (
-        <label>
-          Development participant · fictional
-          <select
-            value={actor}
-            onChange={(e) => {
-              select(e.target.value as Actor);
-              setAck(false);
-              setMessage("");
-            }}
-          >
-            {personas.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
-      )}
+      {process.env.NODE_ENV === "development" &&
+        identity.current().state === "out" && (
+          <label>
+            Development participant · fictional
+            <select
+              value={actor}
+              onChange={(e) => {
+                select(e.target.value as Actor);
+                setAck(false);
+                setMessage("");
+              }}
+            >
+              {personas.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+        )}
       <p className="cut" role="status">
         {result.reason}
       </p>
@@ -149,25 +151,27 @@ export function Participation({
           <span role="status">{message}</span>
         </div>
       </Dialog>
-      {queue.length > 0 && scenario === "normal" && (
-        <div className="stack cut enter">
-          <b>Waiting queue · {queue.length}</b>
-          {queue.map((s, i) => (
-            <p key={s.actor}>
-              {i + 1}. {s.actor} · {s.state}
-            </p>
-          ))}
-          {queue[0]?.state === "waiting" ? (
-            <Button variant="outline" onClick={() => perform("offer")}>
-              {labels.offer}
-            </Button>
-          ) : (
-            <Button variant="outline" onClick={() => perform("expire")}>
-              {labels.expire}
-            </Button>
-          )}
-        </div>
-      )}
+      {identity.scope().participate &&
+        queue.length > 0 &&
+        scenario === "normal" && (
+          <div className="stack cut enter">
+            <b>Waiting queue · {queue.length}</b>
+            {queue.map((s, i) => (
+              <p key={s.actor}>
+                {i + 1}. {s.actor} · {s.state}
+              </p>
+            ))}
+            {queue[0]?.state === "waiting" ? (
+              <Button variant="outline" onClick={() => perform("offer")}>
+                {labels.offer}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => perform("expire")}>
+                {labels.expire}
+              </Button>
+            )}
+          </div>
+        )}
       {message && (
         <span className="meta" role="status">
           {message}

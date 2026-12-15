@@ -52,3 +52,7 @@ Headless Chrome ran with GPU acceleration disabled. Safari, Firefox, assistive t
 ## F04 integration
 
 The F03 scope above is historical. Each card and preview now links to [details](BOUNTY_DETAIL_FRONTEND.md). Detail visits also record recent IDs. The v1 saved cap is now 240 to accommodate the original catalog plus simulated additions. Local IDs use the same kind-number grammar with a separate range above 1000. Requests and activated bounties are indexed by the shared provider. Existing search order may place them beyond page one. Search by title or proposal text. The local event log survives a page reload. Concurrent tabs are not synchronized.
+
+## F05 identity integration
+
+Public discovery, detail links, query canonicalization and explicit view overrides remain intact. Guest data keeps its original key. Each fixture has a separate saved, recent and display-mode record. Sign-out never imports or deletes collections. Workspace suggestions select a supported technology and, for Hunters, preferred difficulty. See [local isolation](IDENTITY_AND_ACCESS_ARCHITECTURE.md).

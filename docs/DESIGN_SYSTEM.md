@@ -34,7 +34,7 @@ F02 replaces the provisional system fonts with Geist and JetBrains Mono. The roo
 
 Use features/landing/landing.css for public timing and layouts. The hero entrance takes 680ms with 110ms stagger increments. Connection signals and node pulses finish after a short sequence. The closing illustration, section entrances, connector lines and career chart use CSS view timelines where supported. Desktop parallax is limited to the illustration. Static content remains readable without these effects. Reduced motion turns off CSS animation and Motion respects the user preference.
 
-Use Motion, Slide and Indicator from the landing feature for interactive panel transitions and selection movement. Keep public animations out of shared form controls. Navigation and the FAQ use native anchors and details. Public navigation points to explanatory sections. Product authentication is unavailable.
+Use Motion, Slide and Indicator from the landing feature for interactive panel transitions and selection movement. Keep public animations out of shared form controls. Navigation and the FAQ use native anchors and details. Public navigation points to explanatory sections. Only the local F05 demonstration is available.
 
 Use 4px increments. Row wraps related controls, stack spaces vertical groups, tiles creates adaptive columns and wrap caps content at 1200px. Panel padding is 20px and control radius 8px. Follow Tailwind defaults at sm 640, md 768, lg 1024 and xl 1280. The workspace rail changes from a drawer to 248px or 64px at md. Public destinations expand at lg. Headers use 64px or 72px minimum height. Keep tables in their focusable scroll region. Allow labels and toolbars to wrap. Reserve elevation for overlays. Sticky, modal and floating layers use 10, 40 and 50.
 
@@ -55,3 +55,7 @@ See README for test commands and DEVELOPMENT_STATUS.md for coverage. Chrome and 
 ## F04 workflow components
 
 Use the shared Shell, Badge, Button, Dialog and AlertDialog with Specification, Repo, Diagram, Participation, Editor and Price. The technical branch diagram supplements text counts. Keep currency and reward static while the breakdown changes. Step progress exposes numeric semantics. Field errors reference inputs and the error summary restores focus. Respect reduced motion for every transition.
+
+## F05 identity components
+
+Use Frame and Hero for local demo entry. Circuit and RoleArt are decorative SVGs backed by descriptive text. Profile and Preview separate self-reported details from verification. AccountMenu reuses Avatar, shared initials and the accessible Dropdown in both shells. Roles and skills use pressed buttons. Preferences reuses ThemePicker and the marketplace adapter. Use descriptive stage headings, labelled progress, inline field errors and reduced-motion fallbacks.

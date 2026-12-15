@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { identity } from "../identity/session";
 import { marketplace } from "./service";
 import { parseQuery, serialize, updateQuery } from "./query";
 import { localLibrary, recordView, toggleSaved } from "./library";
@@ -37,6 +38,7 @@ export function useMarket() {
     () => parseQuery(raw, marketplace.options, development),
     [raw],
   );
+  const [currentSession] = useState(() => identity.capture());
   const [library, store] = useState<Library>();
   const [response, setResponse] = useState<{
     data?: Results;
@@ -50,7 +52,7 @@ export function useMarket() {
     return () => clearTimeout(timer);
   }, [notice]);
   useEffect(() => {
-    Promise.resolve(localLibrary.read()).then(store);
+    void Promise.resolve().then(() => store(localLibrary.read()));
   }, []);
   useEffect(() => {
     if (!library || raw !== snapshot()) return;
@@ -84,15 +86,18 @@ export function useMarket() {
     );
     if (next !== window.location.search.slice(1)) writeQuery(next);
   };
-  function persist(next: Library, message: string) {
-    store(next);
-    announce(
-      message +
-        (localLibrary.write(next)
-          ? ""
-          : " Storage unavailable. Changes last only for this session."),
-    );
-  }
+  const persist = useCallback(
+    (next: Library, message: string) => {
+      store(next);
+      announce(
+        message +
+          (currentSession() && localLibrary.write(next)
+            ? ""
+            : " Storage unavailable. Changes last only for this session."),
+      );
+    },
+    [currentSession],
+  );
   const save = useCallback(
     (id: string) => {
       if (library)
@@ -103,13 +108,13 @@ export function useMarket() {
             : "Saved on this device.",
         );
     },
-    [library],
+    [library, persist],
   );
   const preview = useCallback(
     (id: string) => {
       if (library) persist(recordView(library, id), "");
     },
-    [library],
+    [library, persist],
   );
   function switchView(view: Library["view"]) {
     if (library) {

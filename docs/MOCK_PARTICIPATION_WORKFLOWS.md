@@ -9,3 +9,7 @@ For a queue, join as Ada and optionally switch to Lin to join second. Leave remo
 Waiting lists use FIFO ordering and 24-hour offers capped by bounty expiry. An expired offer cannot be accepted. Reaching the bounty deadline closes the outstanding queue and marks the listing expired. The local simulator replays events against current policy. Its per-bounty clock advances only through explicit demonstration actions. Claim limits are provisionally 1/2/3/5/8, inactivity seven days and review 72 hours. The simulator does not run an inactivity scheduler, calculate reputation, decide ties, review submissions or perform settlement. A future backend must enforce capacity atomically, maintain trusted time, preserve eligible pre-deadline work and resolve disputes and consent withdrawal independently.
 
 A merged contribution can become a candidate only under the applicable acceptance rules. Submission order cannot authorize a reward. All state is illustrative and device-local.
+
+## F05 participant binding
+
+The guest development selector is backed by the central identity provider. Signed-in identities cannot select another participant. The service checks the current actor and fixed demo capability before mutation. Membership and tier limits use owner and actor together. Other queue entries use anonymous labels. Public counts still span owners. Production rejects participation commands and preserves legacy development seats on unrelated writes. Neither GitHub preview nor role switching changes eligibility.

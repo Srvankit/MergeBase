@@ -1,0 +1,34 @@
+# Identity and access architecture · F05
+
+## Boundaries
+
+The identity contract extends the typed User ID and GitHubAccount models. IdentityService supplies snapshots, subscriptions, registration, fixture start, profile and progress persistence, completion, active role changes, GitHub preview, expiration, restore and sign-out. IdentityError distinguishes input, access, conflict and storage failures. The React binding uses useSyncExternalStore with a loading server snapshot. No global state library was added.
+
+The provider reconstructs immutable user IDs, account status, available roles, grants and verification from fixtures. Editable fields use an allowlisted schema. Ordinary interests are Hunter, Funder, Maintainer, Learner and Company. The active role must belong to the selection. No privileged role, payment authority, reputation score or repository control is derived from profile data.
+
+The access function distinguishes public, session, completed and capability-dependent content. The workspace requires completion and the workspace capability. Incomplete and restricted sessions receive guidance. The public landing page, marketplace and detail routes remain accessible. F04 retains its signed-out sandbox. Signed-in creation requires a completed demo with the proposal capability.
+
+Ada and Lin carry fixture participation capability. Studio is unverified. A restricted fixture and arbitrary F04 participant selection are development-only. The latter is available only when signed out. The provider checks the current identity against the requested actor on each mutation. Production rejects participation and hides scenario controls. Simulated GitHub connection and role switching have no effect on claim eligibility.
+
+## Local isolation and compatibility
+
+| Key | Contents |
+| --- | --- |
+| mergebase.session.v1 | Fixture key or expiration marker. Absent on sign-out. |
+| mergebase.identity.v1.<fixture> | Validated progress, self-reported profile, preferences, workspace role and connection preview |
+| mergebase.marketplace.v1 | Existing guest saved IDs, recent IDs and display mode |
+| mergebase.marketplace.v1.<fixture> | Independent account collections and mode |
+| mergebase.workflows.v1 | Existing event log and drafts with optional owner tags |
+| mergebase-theme | Existing device-wide appearance |
+
+An untagged F04 record remains guest-owned. No automatic guest import takes place. Drafts, receipts and claim history filter by immutable fixture scope. The guest participant named Ada differs from the signed-in Ada scope. Identity changes cannot replace someone else's draft or receipt. Queue entries from other scopes use generic labels. Published specifications omit private draft IDs. Public opportunities, capacity, one-active-bounty checks and pending or unknown funding safeguards remain shared in the same local catalog. The 20-draft cap is per browser store. Production writes retain existing development seat events without applying them. A snapshot comparison rejects stale workflow writes but cannot guarantee isolation across simultaneous transactions.
+
+The identity service advances an in-memory generation on start, restore, sign-out and expiration. Deferred onboarding and draft saves check this generation and the stored account key before writing. An account switch and return in the same page invalidates earlier callbacks. Expired or invalid sessions cannot inherit guest drafts or receipts. Session changes in other tabs trigger reload. Storage checks catch a changed account before reload but cannot make a read and write atomic or detect every intermediate change in another tab.
+
+## Future integration and limitations
+
+Anyone with browser access can choose demo profiles or inspect and change local data. Storage checks support the walkthrough only. Invalid or outdated state can require restarting setup. No encryption, account synchronization, device revocation, server authority or trusted clock exists.
+
+Spring Boot must independently establish identity, issue and revoke secure sessions, validate OAuth outcomes, bind immutable GitHub identifiers, verify organization and repository authority, enforce object ownership, check role grants, authorize every mutation and serialize capacity and funding operations. Replace synchronous mocks with asynchronous transport and validated responses. No real endpoints, OAuth permissions or recovery policies have been approved here.
+
+Open product decisions include production session lifetime, recovery policy, account linking, guest-data migration, username uniqueness, data retention, profile visibility, server-side permissions and verification policies. Financial and competition decisions remain in [business rules](BUSINESS_RULES.md#unresolved-decisions).
