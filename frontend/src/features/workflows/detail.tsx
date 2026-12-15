@@ -1,4 +1,5 @@
 "use client";
+import { identity, useIdentity } from "../identity/session";
 import { useEffect, useState } from "react";
 import { Bookmark, Copy, Activity, ArrowUpRight } from "lucide-react";
 import { Badge, Button } from "@/components/ui/core";
@@ -85,17 +86,19 @@ export function Detail({
   id: string;
   kind: Opportunity["kind"];
 }) {
+  const [currentSession] = useState(() => identity.capture());
   const [library, setLibrary] = useState<Library>(),
-    [actor, select] = useState<Actor>("Ada"),
     [notice, setNotice] = useState(""),
     [scenario, setScenario] = useState<Scenario>("normal");
+  useIdentity();
+  const { actor } = identity.scope();
   const [, update] = useState(0);
   const o = service.catalog().find((x) => x.id === id && x.kind === kind);
   useEffect(() => {
     const demo = new URLSearchParams(location.search).get("demo");
     const l = localLibrary.read();
     const next = o ? recordView(l, id) : l;
-    if (o && l.recent[0] !== id) localLibrary.write(next);
+    if (o && l.recent[0] !== id && currentSession()) localLibrary.write(next);
     void Promise.resolve().then(() => {
       setLibrary(next);
       if (
@@ -104,7 +107,7 @@ export function Detail({
       )
         setScenario(demo);
     });
-  }, [id, o]);
+  }, [id, o, currentSession]);
   if (!library) return <p role="status">Loading opportunity…</p>;
   if (!o)
     return (
@@ -141,7 +144,7 @@ export function Detail({
               const next = toggleSaved(library, id);
               setLibrary(next);
               setNotice(
-                localLibrary.write(next)
+                currentSession() && localLibrary.write(next)
                   ? saved
                     ? "Bookmark removed"
                     : "Saved locally"
@@ -284,7 +287,7 @@ export function Detail({
               <Participation
                 o={o}
                 actor={actor}
-                select={select}
+                select={identity.scenario}
                 scenario={scenario}
                 refresh={() => update((x) => x + 1)}
               />

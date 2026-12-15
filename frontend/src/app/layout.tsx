@@ -1,6 +1,7 @@
 import "@/styles/globals.css";
 import localFont from "next/font/local";
 import { brand } from "@/config/brand";
+import { SessionSync } from "@/features/identity/account";
 import { Themes } from "@/components/layout/theme";
 const sans = localFont({
   src: "../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
@@ -26,7 +27,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       suppressHydrationWarning
     >
       <body>
-        <Themes>{children}</Themes>
+        <Themes>
+          <SessionSync />
+          {children}
+        </Themes>
       </body>
     </html>
   );

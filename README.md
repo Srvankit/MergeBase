@@ -61,3 +61,7 @@ Use pnpm format to apply Prettier. Build before testing. The Node smoke test sta
 ## F04 sandbox
 
 With the local development server running, open [bounty details](http://127.0.0.1:3000/bounties/funded-1), [bounty studio](http://127.0.0.1:3000/bounties/create) or [community requests](http://127.0.0.1:3000/requests/create). Use fictional content only. Run `.\scripts\web.ps1 test:workflows` from the root. Screenshots go to the ignored frontend/coverage directory. Set RECORD=1 for optional Chrome screencast frames. See [workflow notes](docs/BOUNTY_CREATION_WORKFLOW.md).
+
+## F05 identity preview
+
+Open [demo sign in](http://127.0.0.1:3000/auth/sign-in) or [local registration](http://127.0.0.1:3000/auth/sign-up). Use fictional details only. There are no real credentials, accounts or external OAuth requests. Complete setup to open the [workspace](http://127.0.0.1:3000/workspace). Guest data stays separate. The development server must be running for `.\scripts\web.ps1 test:identity`. See [authentication](docs/AUTHENTICATION_FRONTEND.md) and [local isolation](docs/IDENTITY_AND_ACCESS_ARCHITECTURE.md).

@@ -47,6 +47,7 @@ type Props = {
   trail: string[];
   commands: Command[];
   account: Command[];
+  accountMenu?: ReactNode;
   identity: string;
   notifications: ReactNode;
 };
@@ -55,6 +56,7 @@ export function Application({
   children,
   commands,
   account,
+  accountMenu,
   identity,
   trail,
   notifications,
@@ -166,14 +168,16 @@ export function Application({
               {notifications}
             </Popover>
             <ThemePicker />
-            <Dropdown
-              trigger={
-                <IconButton label={identity}>
-                  <UserRound />
-                </IconButton>
-              }
-              items={account}
-            />
+            {accountMenu ?? (
+              <Dropdown
+                trigger={
+                  <IconButton label={identity}>
+                    <UserRound />
+                  </IconButton>
+                }
+                items={account}
+              />
+            )}
           </div>
         </header>
         <main className="wrap py-8">{children}</main>

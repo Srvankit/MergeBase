@@ -17,3 +17,7 @@ Responsive layout moves participation below the title on narrow screens. Transfo
 ## Finalization
 
 The local provider retains the latest claim state, including release and expiry. The same simulated clock feeds the detail deadline and marketplace projection. FIFO offers close after 24 hours or at bounty expiry, whichever comes first. Titles are validated at 10–150 characters during creation. See [business rules](BUSINESS_RULES.md#f04-workflow-policy) for remaining decisions.
+
+## F05 integration
+
+Details remain public. Identity-scoped bookmark and recent records use the marketplace adapter. Claim history and queue membership use the bound demo scope. Public specifications exclude private draft metadata. The development guest picker is hidden during demo sessions and in production.

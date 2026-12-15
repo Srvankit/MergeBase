@@ -1,3 +1,5 @@
+import { identity } from "../../services/providers/mock-identity.ts";
+import type { Scope } from "../../services/contracts/identity";
 import type {
   Library,
   LibraryService,
@@ -39,20 +41,35 @@ export function toggleSaved(library: Library, id: string): Library {
       : [id, ...library.saved],
   };
 }
-export const localLibrary: LibraryService = {
-  read() {
-    try {
-      return parseLibrary(localStorage.getItem(storageKey));
-    } catch {
-      return emptyLibrary;
-    }
-  },
-  write(value) {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(value));
-      return true;
-    } catch {
-      return false;
-    }
-  },
-};
+export function libraryKey(owner: Scope["owner"]) {
+  return owner === "guest" ? storageKey : storageKey + "." + owner;
+}
+export function createLibrary(
+  storage: () => Pick<Storage, "getItem" | "setItem">,
+  service: typeof identity,
+): LibraryService {
+  function key() {
+    const s = service.current();
+    if ((s.state !== "out" && !("account" in s)) || !service.capture()())
+      throw Error("Session unavailable");
+    return libraryKey(service.scope().owner);
+  }
+  return {
+    read() {
+      try {
+        return parseLibrary(storage().getItem(key()));
+      } catch {
+        return emptyLibrary;
+      }
+    },
+    write(value) {
+      try {
+        storage().setItem(key(), JSON.stringify(value));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+export const localLibrary = createLibrary(() => localStorage, identity);

@@ -157,8 +157,14 @@ try {
   await role("link", "See How It Works").last().click();
   await page.waitForURL("**/#workflow");
   await page.locator("header").getByRole("button", { name: "Sign in" }).click();
-  await page.getByText("Sign in · Coming soon").waitFor();
-  await key("Escape");
+  await page.waitForURL("**/auth/sign-in**");
+  await page.getByRole("heading", { name: "Welcome back." }).waitFor();
+  await page.goBack();
+  await page.waitForURL("**/#workflow");
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Sign in" })
+    .waitFor();
   await top();
   await role("button", "light theme").first().click();
   await page.locator("html[data-theme=light]").waitFor();

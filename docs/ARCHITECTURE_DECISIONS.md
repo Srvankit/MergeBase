@@ -48,3 +48,10 @@ Use the Node test runner and loopback HTTP instead of a browser automation depen
 - Maintain one immutable reviewed specification per activated mock bounty. Use the draft UUID as the local idempotency key. Block additional attempts on the same issue while confirmation remains uncertain.
 - Use the existing decimal parser and integer basis points. Workflow policy v2 enforces 10–150 title characters and FIFO offers lasting 24 hours or until the bounty deadline. Specification v1 and local storage v1 are independently versioned. See [unresolved decisions](BUSINESS_RULES.md#unresolved-decisions).
 - Development participant controls are gated by build mode. Anonymous sandbox proposals and creation contain no credentials. Client state has no security authority.
+
+## F05 decisions
+
+- Use fixture-derived immutable identity and capabilities with a typed external store. The selected role changes the workspace presentation only.
+- Keep one device theme and separate account marketplace collections. Preserve untagged workflow records as guest data. Add owner metadata to the existing log so published capacity, issue uniqueness and pending funding checks stay shared.
+- Use explicit internal return routes. Fall back to the workspace for other destinations. Do not create real credentials, OAuth exchanges or session tokens.
+- Keep the local registration slot, profile length limits and simulated expiration controls as presentation choices. Server authorization and production identity policy remain future work.
