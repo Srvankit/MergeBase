@@ -1,0 +1,529 @@
+.hunter {
+  --line: 1px solid var(--border);
+  --wash: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  --glow: color-mix(in srgb, var(--primary) 38%, var(--border));
+}
+.hunter aside {
+  background: linear-gradient(155deg, var(--wash), var(--surface) 27%);
+  padding-bottom: 24px;
+}
+.hunter nav {
+  gap: 3px;
+}
+.hunter nav .item {
+  width: 100%;
+}
+.nav-section small,
+.board .micro {
+  font: 500 11px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--secondary-text);
+}
+.nav-section small {
+  display: block;
+  margin: 21px 12px 8px;
+}
+.hunter nav .item {
+  color: var(--secondary-text);
+  font-weight: 500;
+  transition: background var(--normal);
+}
+.hunter nav .item[aria-current],
+.dialog .item[aria-current] {
+  color: var(--primary);
+  background: var(--active);
+  box-shadow: inset 2px 0 var(--primary);
+  animation: arrive 0.24s var(--ease);
+}
+.board {
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  animation: arrive 0.35s var(--ease);
+}
+.board :where(h1, h2, h3, strong, b) {
+  font-weight: 580;
+  color: var(--foreground);
+  line-height: 1.28;
+}
+.board h1 {
+  font-size: clamp(25px, 2.6vw, 36px);
+  letter-spacing: -0.045em;
+  margin-top: 6px;
+}
+.board h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.board h3 {
+  font-size: 15px;
+}
+.board :where(p, small, time, summary) {
+  color: var(--secondary-text);
+}
+.board :where(small, time) {
+  font-size: 12px;
+}
+.board :where(svg) {
+  display: inline-block;
+  vertical-align: middle;
+}
+.board small svg,
+.board p svg {
+  margin-right: 6px;
+}
+.board .micro i {
+  display: inline-block;
+  background: var(--primary);
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 4px var(--active);
+  border-radius: 100%;
+  margin: 0 6px 1px 4px;
+}
+.board .between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.board .between > * {
+  min-width: 0;
+}
+.board .notice:empty {
+  display: none;
+}
+.board .notice,
+.board [role="alert"] {
+  border-left: 3px solid var(--primary);
+  padding: 12px;
+  background: var(--active);
+  animation: arrive 0.2s;
+}
+.board [role="alert"] {
+  border-color: var(--error);
+  color: var(--error);
+}
+.board :where(a:not(.action), button:not(.action)) {
+  color: var(--primary);
+  font-weight: 530;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.board :where(button:not(.action)) {
+  min-height: 38px;
+}
+.board :where(a, button):not(.action):hover {
+  color: var(--foreground);
+}
+.board :where(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  color: var(--foreground);
+  min-width: 0;
+  max-width: 100%;
+}
+.board .row :where(input, select) {
+  width: auto;
+  flex: 1 1 145px;
+}
+.board input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: var(--primary);
+}
+.board label {
+  display: block;
+  min-width: 0;
+}
+.board label :where(textarea, input[type="url"], select) {
+  display: block;
+  margin-top: 6px;
+}
+.board .metrics,
+.board .pane {
+  border: var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  min-width: 0;
+}
+.board .metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 20px 0;
+  background: linear-gradient(110deg, var(--wash), var(--surface) 55%);
+}
+.board .metrics > a {
+  display: grid;
+  align-content: start;
+  padding: 0 clamp(14px, 2vw, 26px);
+  gap: 5px;
+  border-right: var(--line);
+  animation: arrive 0.32s both;
+}
+.board .metrics > a:nth-child(2) {
+  animation-delay: 40ms;
+}
+.board .metrics > a:nth-child(3) {
+  animation-delay: 80ms;
+}
+.board .metrics > a:last-child {
+  animation-delay: 120ms;
+  border: 0;
+}
+.board .metrics > a:hover {
+  transform: translateY(-2px);
+}
+.board .metrics span {
+  display: flex;
+  gap: 8px;
+  color: var(--secondary-text);
+  align-items: center;
+  font-size: 13px;
+}
+.board .metrics svg,
+.board .event svg {
+  color: var(--primary);
+  flex: none;
+}
+.board .metrics strong,
+.board .figure {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.board .figure {
+  font-size: clamp(26px, 3vw, 38px);
+  animation: arrive 0.24s;
+}
+.board .bento,
+.board .deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 18px;
+}
+.board .pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+  padding: clamp(16px, 1.7vw, 24px);
+  animation: arrive 0.28s var(--ease);
+}
+.board .pane > * {
+  min-width: 0;
+}
+.board .pane > .between:first-child {
+  margin-bottom: 3px;
+}
+.board .radar {
+  background: radial-gradient(
+    ellipse at 75% 35%,
+    var(--wash),
+    var(--surface) 73%
+  );
+}
+.radar > svg {
+  max-height: 125px;
+  margin: auto 0;
+  animation: trace 0.8s var(--ease);
+}
+.board .badge {
+  background: var(--active);
+  border: 1px solid var(--glow);
+  border-radius: 6px;
+  color: var(--primary);
+  padding: 4px 8px;
+  font: 500 12px var(--font-mono);
+  width: fit-content;
+  max-width: 100%;
+}
+.board .review-pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: var(--columns);
+}
+.board .review-pair .entry {
+  align-content: start;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--elevated);
+  border: var(--line);
+}
+.board .review-pair .entry:last-child {
+  background: var(--wash);
+  border-color: var(--glow);
+}
+.board .segments {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  background: var(--background);
+  border: var(--line);
+  border-radius: 10px;
+  color: var(--secondary-text);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.board .segments button {
+  min-width: 34px;
+  min-height: 32px;
+  padding: 4px 9px;
+  color: var(--secondary-text);
+  border-radius: 7px;
+}
+.board .segments button:is(:hover, [aria-pressed="true"]) {
+  color: var(--foreground);
+  background: var(--elevated);
+  box-shadow: 0 1px 4px #0001;
+}
+.board .chart {
+  position: relative;
+  gap: 7px;
+  background: linear-gradient(160deg, var(--surface) 58%, var(--wash));
+}
+.board .plot {
+  height: 152px;
+  margin: 24px 12px 12px 44px;
+  position: relative;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0 1px,
+    transparent 1px 25%
+  );
+  border-bottom: var(--line);
+}
+.board .plot svg {
+  width: 100%;
+  height: 100%;
+  animation: trace 0.55s var(--ease);
+}
+.board .plot small {
+  position: absolute;
+  left: -48px;
+  transform: translateY(-50%);
+  font: 11px var(--font-mono);
+}
+.board .plot .dot {
+  position: absolute;
+  min-height: 24px;
+  width: 24px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+.board .plot .dot:after {
+  content: "";
+  border-radius: 100%;
+  width: 9px;
+  height: 9px;
+  background: var(--primary);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.board .plot .dot[data-selected="true"]:after {
+  box-shadow: 0 0 0 6px var(--selection);
+}
+.board output {
+  position: absolute;
+  top: 35%;
+  right: 12px;
+  padding: 8px;
+  background: var(--elevated);
+  box-shadow: var(--shadow);
+  font: 12px var(--font-mono);
+  border-radius: 8px;
+  pointer-events: none;
+  animation: arrive 0.2s;
+}
+.board summary {
+  font-size: 13px;
+}
+.board .inspector {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.board table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+}
+.board :where(td, th) {
+  padding-block: 7px;
+  border-bottom: var(--line);
+}
+.board .deck {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  animation: arrive 0.28s;
+}
+.board .suggestion,
+.board .entry,
+.board .quiet,
+.board .ledger div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.board .suggestion {
+  padding: 16px;
+  background: linear-gradient(145deg, var(--elevated), var(--surface));
+  border: var(--line);
+  border-radius: 12px;
+  gap: 14px;
+  grid-template-rows: auto 1fr auto auto;
+}
+.board .suggestion:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+.board .suggestion b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.board .suggestion p {
+  font-size: 13px;
+}
+.board .entry,
+.board .event,
+.board .ledger {
+  border-top: var(--line);
+  padding-top: 14px;
+  animation: arrive 0.25s;
+}
+.board .event {
+  display: flex;
+  gap: 14px;
+}
+.board .event p {
+  font-size: 13px;
+}
+.board .quiet {
+  padding: 24px 0;
+  color: var(--secondary-text);
+  animation: arrive 0.35s;
+}
+.quiet svg {
+  color: var(--primary);
+}
+.board .skill {
+  text-align: left;
+}
+.board .bar {
+  font-size: 13px;
+  color: var(--secondary-text);
+}
+.board .bar > div + div {
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 8px;
+  background: var(--border);
+  overflow: hidden;
+}
+.board .bar > div + div div {
+  height: 100%;
+  background: var(--primary);
+  animation: trace 0.5s;
+}
+.board .heat {
+  overflow-x: auto;
+  padding: 4px;
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.board .heat button {
+  min-height: 24px;
+  border-radius: 4px;
+  background: var(--elevated);
+  border: var(--line);
+}
+.board .heat [data-level="1"] {
+  background: var(--glow);
+}
+.board .heat [data-level="2"] {
+  background: color-mix(in srgb, var(--primary) 65%, var(--surface));
+}
+.board .heat [data-level="3"] {
+  background: var(--primary);
+}
+.heat [aria-pressed="true"] {
+  outline: 2px solid var(--foreground);
+  transform: scale(0.92);
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    transform: translateY(5px);
+  }
+}
+@keyframes trace {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (max-width: 1120px) {
+  .board .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
+  }
+  .board .deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .board .deck > :nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .board .deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .deck > :nth-child(2) {
+    display: none;
+  }
+  .board .metrics strong {
+    font-size: 19px;
+  }
+  .board .metrics span {
+    font-size: 12px;
+  }
+  .board .metrics > a {
+    padding: 0 10px;
+  }
+  .board .heat {
+    gap: 2px;
+  }
+  .board .heat button {
+    min-height: 26px;
+  }
+  .board .plot {
+    height: 125px;
+  }
+  .board .action {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hunter *,
+  .hunter *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

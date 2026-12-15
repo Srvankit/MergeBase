@@ -295,6 +295,7 @@ export function createIdentity(
       const a = snapshot.account;
       return {
         owner: a.key,
+        hunter: a.profile.active === "Hunter",
         actor:
           a.key === "ada"
             ? "Ada"

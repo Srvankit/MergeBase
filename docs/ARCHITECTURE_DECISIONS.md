@@ -55,3 +55,11 @@ Use the Node test runner and loopback HTTP instead of a browser automation depen
 - Keep one device theme and separate account marketplace collections. Preserve untagged workflow records as guest data. Add owner metadata to the existing log so published capacity, issue uniqueness and pending funding checks stay shared.
 - Use explicit internal return routes. Fall back to the workspace for other destinations. Do not create real credentials, OAuth exchanges or session tokens.
 - Keep the local registration slot, profile length limits and simulated expiration controls as presentation choices. Server authorization and production identity policy remain future work.
+
+## F06 decisions
+
+Reuse the existing event log for submissions to prevent a second claim dataset. Rebuild typed verification and history during replay. Use a read-only Ada archive with distinct historical IDs for financial examples. Native SVG and CSS avoid another chart dependency. The catch-all route validates path depth and IDs against the current account. See [analytics](DASHBOARD_ANALYTICS_ARCHITECTURE.md) and [workflow limitations](CONTRIBUTION_SUBMISSION_WORKFLOW.md).
+
+### F06 audit decisions
+
+Separate PR identity from a revision and its checks. Preserve earlier different-PR events on replay and keep the current URL as the editor default. Centralize cumulative payout values in the projection and identify duplicate financial records before summation. Treat the 24-hour inactivity warning and 72-hour review period as policy defaults independent of future scheduling.

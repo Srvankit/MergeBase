@@ -1,5 +1,14 @@
 # Changelog
 
+## F06 · Hunter dashboard · Locally finalized · 2026-12-15
+
+- Preserved PR identity across simulated commits and retained independent attempt and verification history. Added duplicate, stale and unauthorized revision guards.
+- Reconciled Ada’s USD fixtures, excluded duplicate and disputed amounts, clarified overlapping payout categories and shared the cumulative series between chart and table. Documented provisional review and inactivity timing.
+
+- Added Hunter navigation, contribution management, claim and queue views, submission checks and revision history on the shared identity and workflow services.
+- Added simulated settlement analytics, an accessible cumulative chart, UTC activity calendar, history, skills, reputation preview and the deferred discovery carousel.
+- Added 24 Node tests, a Hunter Chrome regression suite and production smoke coverage. Preserved existing assertions and dependencies.
+
 ## F05 · Locally finalized · 2026-12-15
 
 - Bound delayed saves to the initiating session, blocked stale cross-tab writes and isolated expired sessions from guest collections and drafts. Removed owner tags from queue responses and tightened HTTPS profile validation.

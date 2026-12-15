@@ -103,6 +103,8 @@ export type Eligibility = {
 };
 export type Scenario = "normal" | "expired" | "cancelled" | "dispute";
 export interface WorkflowService {
+  memberships(): import("./hunter").Participation[];
+  submit(input: import("./hunter").Input): string;
   catalog(): Opportunity[];
   sources(): Source[];
   consent(source: Source): Consent;

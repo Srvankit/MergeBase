@@ -18,6 +18,7 @@ export const policy = {
   version: 2,
   limits: [1, 2, 3, 5, 8],
   idleDays: 7,
+  idleWarningHours: 24,
   reviewHours: 72,
   offerHours: 24,
   minSlots: 2,

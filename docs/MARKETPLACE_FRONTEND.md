@@ -56,3 +56,7 @@ The F03 scope above is historical. Each card and preview now links to [details](
 ## F05 identity integration
 
 Public discovery, detail links, query canonicalization and explicit view overrides remain intact. Guest data keeps its original key. Each fixture has a separate saved, recent and display-mode record. Sign-out never imports or deletes collections. Workspace suggestions select a supported technology and, for Hunters, preferred difficulty. See [local isolation](IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F06 discovery integration
+
+The deferred carousel now appears in the Hunter overview. Ranking uses the current funded catalog, preferences and participation. Recommendations explain their basis and link to existing details. Saved and recently viewed lists read and mutate the same scoped library. No guest migration occurs. See [Hunter dashboard](HUNTER_DASHBOARD.md).

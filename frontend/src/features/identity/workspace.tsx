@@ -52,7 +52,11 @@ export function Workspace() {
         { label: "Marketplace", icon: "discover", href: "/marketplace" },
         { label: info.action, icon: "work", href: info.path },
         { label: "Preferences", icon: "settings", href: "#preferences" },
-        { label: active + " dashboard", icon: "other" },
+        {
+          label: active + " dashboard",
+          icon: "other",
+          href: active === "Hunter" ? "/workspace/hunter" : undefined,
+        },
       ]}
       commands={[
         { label: info.action, run: () => location.assign(info.path) },
@@ -71,7 +75,20 @@ export function Workspace() {
               {p.name} · {info.intro}
             </p>
             <div className="row">
-              <Link className="action" data-look="primary" href={info.path}>
+              {active === "Hunter" && (
+                <Link
+                  className="action"
+                  data-look="primary"
+                  href="/workspace/hunter"
+                >
+                  Open Hunter dashboard →
+                </Link>
+              )}
+              <Link
+                className="action"
+                data-look={active === "Hunter" ? "secondary" : "primary"}
+                href={info.path}
+              >
                 {info.action} →
               </Link>
               <Link href={"/marketplace?" + suggested}>
@@ -82,7 +99,8 @@ export function Workspace() {
               Goal · {p.objectives[0]}. Based on{" "}
               {preferred ?? "marketplace categories"}
               {active === "Hunter" && difficulty ? " · " + difficulty : ""} and
-              your active role. Full dashboard coming later.
+              your active role.{" "}
+              {active !== "Hunter" && "Full dashboard coming later."}
             </small>
           </div>
           <Circuit compact />

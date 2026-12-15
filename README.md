@@ -65,3 +65,7 @@ With the local development server running, open [bounty details](http://127.0.0.
 ## F05 identity preview
 
 Open [demo sign in](http://127.0.0.1:3000/auth/sign-in) or [local registration](http://127.0.0.1:3000/auth/sign-up). Use fictional details only. There are no real credentials, accounts or external OAuth requests. Complete setup to open the [workspace](http://127.0.0.1:3000/workspace). Guest data stays separate. The development server must be running for `.\scripts\web.ps1 test:identity`. See [authentication](docs/AUTHENTICATION_FRONTEND.md) and [local isolation](docs/IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F06 Hunter workspace
+
+Run `.\scripts\web.ps1 dev`, open [sign-in](http://127.0.0.1:3000/auth/sign-in) and select Ada. Complete onboarding with Hunter as the active role and open [the dashboard](http://127.0.0.1:3000/workspace/hunter). All records and financial figures are simulated. Use `.\scripts\web.ps1 test:hunter` against the local development server. See the [walkthrough](docs/HUNTER_DASHBOARD.md).
