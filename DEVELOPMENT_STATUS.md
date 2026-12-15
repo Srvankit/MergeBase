@@ -1,5 +1,27 @@
 # Development status · 2026-12-15
 
+## F06 · Hunter dashboard · Engineering finalized locally
+
+Started from a clean feature/f06-hunter-dashboard at a596826 with F05 19415ab and F04 19efbcf verified as ancestors. Local F06 commit only. No merge, push or F07 work.
+
+See [Hunter routes and walkthrough](docs/HUNTER_DASHBOARD.md), [submission workflow](docs/CONTRIBUTION_SUBMISSION_WORKFLOW.md) and [analytics definitions](docs/DASHBOARD_ANALYTICS_ARCHITECTURE.md). The F03 recommendation carousel is implemented. The F05 application entry remains available for role switching and settings.
+
+### F06 validation
+
+- Formatting, ESLint, strict TypeScript, peer compatibility, production build and 82 Node tests passed. F05 commit 19415ab contains 26 earlier tests and 23 identity tests. Its last five cover deferred saves, cross-tab changes, library isolation, subscription cleanup and profile URLs. F06 added 24 implementation tests and nine audit cases covering revisions, authorization, reconciliation, UTC boundaries, isolation and fixture checks.
+- All six F01–F06 Chrome suites and the production Hunter smoke check passed. Fourteen selected axe scans passed. Responsive checks covered 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Initial overlapping payout targets and small-screen table overflow were resolved.
+- Local production compilation took 9.9 seconds. A single headless Chrome navigation on loopback with GPU disabled recorded 38.2 ms in production at 1440 × 1000. Navigation timing is not a measure of interaction readiness or field performance.
+- Open frontend/coverage/f06-review.html locally to review the captures. The ignored frontend/coverage folder contains 23 f06-*.png screenshots and seven f06-*.mp4 recordings. Recordings use sampled browser frames, shortened long gaps and normalized frame size.
+
+### F06 final audit
+
+- Reconciled 11 completed simulated USD payments across 15 accepted contributions. Settled totals are $3,505 all time, $2,485 over 30 days and $950 over seven. The $620 awaiting settlement includes one $380 authorized record pending payout. See the [independent calculations](docs/DASHBOARD_ANALYTICS_ARCHITECTURE.md).
+- Revisions now default to the existing PR and create distinct simulated commit, submission and verification IDs. The previous attempt and specification remain intact. The audit added duplicate aggregation guards, one shared cumulative series and the provisional 24-hour inactivity warning threshold.
+
+### F06 limits
+
+The dashboard is browser-local and simulated. Ada has a separate closed archive. Live claims and submission mutations require development participation. Reviews, verification and settlement decisions use fixtures. There is no background scheduler, production authorization, trusted event ordering or transactional storage. Other engines, physical devices, screen readers, full WCAG review, production-scale performance, real integrations and product-owner visual acceptance remain outstanding.
+
 ## F05 · Engineering finalization
 
 The clean starting branch `feature/f05-auth-onboarding` at `42b8cc8` includes F04 commit `19efbcf`. F05 is finalized locally. No merge, push or F06 work. F06 includes the deferred marketplace recommendations carousel.

@@ -34,3 +34,7 @@ Browser-local identity and authorization checks are not production security boun
 Automated checks cover Chrome with GPU disabled and selected axe scans. Other engines, real mobile devices, assistive technology, complete WCAG conformance and production performance under load remain unverified.
 
 See [onboarding](ONBOARDING_WORKFLOW.md) and [identity boundaries](IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F06 navigation
+
+The return allowlist includes canonical Hunter pages and constrained attempt paths. A signed-out direct visit uses the existing sign-in gate. Other active roles return to role selection. See [Hunter access](HUNTER_DASHBOARD.md).

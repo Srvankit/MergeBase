@@ -1,6 +1,14 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
+  Bookmark,
+  Wallet,
+  History,
+  Layers,
+  ListOrdered,
+  Send,
+  Receipt,
+  Award,
   Bell,
   Menu,
   PanelLeft,
@@ -24,6 +32,14 @@ import {
 } from "@/components/ui/interactive";
 import { Breadcrumb, IconButton } from "@/components/ui/core";
 const icons = {
+  saved: Bookmark,
+  earnings: Wallet,
+  history: History,
+  claims: Layers,
+  queues: ListOrdered,
+  submissions: Send,
+  settlements: Receipt,
+  reputation: Award,
   overview: LayoutGrid,
   discover: Compass,
   work: GitPullRequest,
@@ -34,6 +50,8 @@ export type NavigationItem = {
   label: string;
   icon: keyof typeof icons;
   href?: string;
+  group?: string;
+  active?: boolean;
 };
 export type NavigationByRole = Partial<
   Record<
@@ -65,7 +83,7 @@ export function Application({
   function links(collapsed = false, mobile = false) {
     return (
       <nav aria-label="Workspace" className="grid gap-2">
-        {navigation.map(({ label, href, icon }) => {
+        {navigation.map(({ label, href, icon, group, active }) => {
           const Icon = icons[icon];
           const content = (
             <>
@@ -77,6 +95,7 @@ export function Application({
             <a
               key={label}
               href={href}
+              aria-current={active ? "page" : undefined}
               aria-label={label}
               title={label}
               className="item"
@@ -84,7 +103,7 @@ export function Application({
               {content}
             </a>
           );
-          return href ? (
+          const item = href ? (
             mobile ? (
               <DialogClose key={label} asChild>
                 {anchor}
@@ -104,6 +123,14 @@ export function Application({
               {content}
               {!collapsed && <span className="ml-auto text-xs">Soon</span>}
             </span>
+          );
+          return group && !collapsed ? (
+            <div className="nav-section" key={label}>
+              <small>{group}</small>
+              {item}
+            </div>
+          ) : (
+            item
           );
         })}
       </nav>

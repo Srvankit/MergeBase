@@ -1,0 +1,49 @@
+import { GitBranch, ArrowUpRight } from "lucide-react";
+import type {
+  Snapshot,
+  HunterService,
+  Work,
+} from "@/services/contracts/hunter";
+import type { Account } from "@/services/contracts/identity";
+import { formatMoney } from "@/lib/money";
+import { usd } from "../workflows/policy";
+export const base = "/workspace/hunter";
+export type Props = {
+  data: Snapshot;
+  service: HunterService;
+  account: Account;
+  run: (fn: () => void, message?: string) => void;
+};
+export const money = (amount: number) => formatMoney(usd(amount)) + " USD";
+export const reward = (w: Work) =>
+  formatMoney(w.opportunity.bounty.reward) +
+  " " +
+  w.opportunity.bounty.reward.currency;
+export function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="quiet">
+      <GitBranch aria-hidden />
+      {children}
+      <a href="/marketplace?category=funded">
+        Discover opportunities <ArrowUpRight size={14} />
+      </a>
+    </div>
+  );
+}
+export function Head({
+  title,
+  href,
+  children,
+}: {
+  title: string;
+  href?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="between">
+      <h2>{title}</h2>
+      {children}
+      {href && <a href={base + href}>View all ↗</a>}
+    </div>
+  );
+}

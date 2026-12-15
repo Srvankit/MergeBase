@@ -17,7 +17,7 @@ Mandatory requirements for future implementation. All provisional numbers requir
 11. Repository opt-out and consent withdrawal must be respected.
 12. Bounty, claim, submission, funding, settlement, refund and dispute lifecycles must remain independent.
 13. Reputation-based active claim limits are provisionally 1, 2, 3, 5 and 8.
-14. Default claim inactivity expiration is provisionally seven days.
+14. Default claim inactivity expiration is provisionally seven days with a warning 24 hours beforehand.
 15. Default review window is provisionally 72 hours.
 16. Default bounty duration is provisionally 14 days.
 17. Limited Competition defaults to three claimants with a provisional maximum of five.
@@ -42,7 +42,16 @@ Workflow policy version 2 is centralized in frontend/src/features/workflows/poli
 - The provisional USD reward range is $25–$5,000. Add a 10% funder fee, rounded half up to the nearest cent using integer arithmetic. Duration is 3–90 days with a 14-day default.
 - Consent must still be granted at activation. Acknowledgement must match the current specification version. A failed, pending or unknown response cannot activate a bounty.
 
+## F06 contribution safeguards
+
+- Preserve timely eligible submissions when later review extends beyond the bounty deadline. Neither passing checks nor a merge authorizes payment.
+- Revisions preserve the original specification and prior attempts. Only the owning participant may respond to requested changes. Verification, review, merge, acceptance and settlement remain separate.
+- Policy v2 includes the provisional 72-hour review window and seven-day inactivity period with a 24-hour warning. The warning threshold is displayed for active work without a submission. No automated reminders, review decisions, inactivity jobs, winner selection or settlements run in this simulation.
+- Existing grant, consent and revocation safeguards still apply. The timing defaults do not decide the outcome of an overdue review or a dispute.
+
 ## Unresolved decisions
+
+- Winner-selection tie-break, review timeout consequences, post-deadline revisions, reverted pull requests, exceptional author associations, dispute resolution, final settlement eligibility and production inactivity scheduling.
 
 - Production account retention, migration and conflict rules for drafts and collections. Twenty local drafts and one local request per issue are provisional browser simulation limits. Specification list and text caps remain demo constraints.
 - Production reputation tier mappings, reliability sample thresholds, claim renewal rules and handling of material amendments after participation.

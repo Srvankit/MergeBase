@@ -21,3 +21,7 @@ The local provider retains the latest claim state, including release and expiry.
 ## F05 integration
 
 Details remain public. Identity-scoped bookmark and recent records use the marketplace adapter. Claim history and queue membership use the bound demo scope. Public specifications exclude private draft metadata. The development guest picker is hidden during demo sessions and in production.
+
+## F06 synchronization
+
+Development claim and queue changes feed the Hunter workspace through WorkflowService. The current claim’s latest submission projects independently in the lifecycle readout. Technical verification and fictional merge events do not change funding, settlement or consent.
