@@ -18,6 +18,7 @@ export const policy = {
   version: 2,
   limits: [1, 2, 3, 5, 8],
   idleDays: 7,
+  idleWarningHours: 24,
   reviewHours: 72,
   offerHours: 24,
   minSlots: 2,
@@ -37,6 +38,8 @@ export const policy = {
 };
 export const usd = (minorUnits: number) =>
   ({ minorUnits, currency: "USD" }) as Money;
+export const platformFee = (reward: number) =>
+  Number((BigInt(reward) * BigInt(policy.feeBps) + 5000n) / 10000n);
 export function quote(value: string) {
   const reward = toMinor(value);
   if (
@@ -45,7 +48,7 @@ export function quote(value: string) {
     reward > policy.maxReward
   )
     return;
-  const fee = Number((BigInt(reward) * BigInt(policy.feeBps) + 5000n) / 10000n);
+  const fee = platformFee(reward);
   return { reward, fee, total: reward + fee };
 }
 export const blank = (id: string): Draft => ({

@@ -59,3 +59,11 @@ Use the shared Shell, Badge, Button, Dialog and AlertDialog with Specification, 
 ## F05 identity components
 
 Use Frame and Hero for local demo entry. Circuit and RoleArt are decorative SVGs backed by descriptive text. Profile and Preview separate self-reported details from verification. AccountMenu reuses Avatar, shared initials and the accessible Dropdown in both shells. Roles and skills use pressed buttons. Preferences reuses ThemePicker and the marketplace adapter. Use descriptive stage headings, labelled progress, inline field errors and reduced-motion fallbacks.
+
+## Hunter components
+
+Application navigation supports optional section labels and active links. The Hunter feature composes Head, Empty, Records, Actions, Results, Chart, Calendar, Timeline, Reputation and Recommendations. Scoped surfaces use existing tokens and typography. The earnings chart includes an accessible slider and payout table. Technology bars expose counts. Calendar buttons provide UTC dates and a textual breakdown.
+
+## F07 Funder dashboard
+
+Funder reuses the Application sidebar, account menu, shared chart, metric bars and workspace typography. Pair the allocation arc with visible reward and fee figures. Keep simulated status visible on receipts and printed reports in both themes.

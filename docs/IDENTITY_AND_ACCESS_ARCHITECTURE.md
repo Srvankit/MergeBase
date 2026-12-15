@@ -32,3 +32,15 @@ Anyone with browser access can choose demo profiles or inspect and change local 
 Spring Boot must independently establish identity, issue and revoke secure sessions, validate OAuth outcomes, bind immutable GitHub identifiers, verify organization and repository authority, enforce object ownership, check role grants, authorize every mutation and serialize capacity and funding operations. Replace synchronous mocks with asynchronous transport and validated responses. No real endpoints, OAuth permissions or recovery policies have been approved here.
 
 Open product decisions include production session lifetime, recovery policy, account linking, guest-data migration, username uniqueness, data retention, profile visibility, server-side permissions and verification policies. Financial and competition decisions remain in [business rules](BUSINESS_RULES.md#unresolved-decisions).
+
+## F06 Hunter scope
+
+Hunter routes require a completed active Hunter session with workspace access. Participation requires the independent fixture capability and development gate. A captured session guards every Hunter operation. The selected period is stored per fixture. Session or role changes cannot give access to another profile’s submissions or financial history. Browser data remains untrusted.
+
+The F06 audit exercises delayed revision confirmation during account changes and expiry. The captured session, current Hunter context, independent participant grant, seat ownership and latest revision are rechecked. The client cannot supply another owner as authority. Local checks remain simulation aids, not production security boundaries.
+
+## F07 Funder dashboard
+
+The Funder workspace requires an active Funder profile with workspace and proposal grants. Check the captured session again at the service boundary. Preferences use mergebase.funder.v1.{fixture}. Only Ada has example sponsorships. Other accounts see their own activity.
+
+Switching to Hunter cannot authorize claims, queue entry or submissions against that identity's own confirmed F04 receipt. Authority follows the account across roles. Browser-local identity and storage checks only simulate access controls.

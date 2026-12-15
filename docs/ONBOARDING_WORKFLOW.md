@@ -34,3 +34,11 @@ The twelve-skill cap, one local registration slot per browser and field limits a
 Changes debounce for 320 ms. Pending saves are discarded on account transition, expiry or logout. Navigation saves immediately. Invalid profiles are rejected. Refresh can lose an unfinished edit during the debounce window. The service resumes at the earliest missing prerequisite when possible. Malformed profiles fall back to a clean fixture. Review acknowledgement is required before a normal session reaches completion. Completing setup grants no new capabilities.
 
 Earnings are private. Notification, profile visibility and recruitment discovery toggles default off, store preferences only and cause no external activity. Theme is device-wide through next-themes. Layout and bookmarks use the scoped F03 adapter. Role changes preserve the immutable user ID. Full settings, dashboards, learning and recruitment remain future work.
+
+## F06 workspace entry
+
+Completing setup with Hunter active exposes the dashboard through /workspace. Technology, difficulty and interests influence discovery only. New registrations start with empty work and earnings. Switching roles does not add any capability.
+
+## F07 Funder dashboard
+
+Select Funder during setup or activate it in the workspace when enabled. Open Funder dashboard leads to /workspace/funder. Changing roles invalidates the previous board's service context.

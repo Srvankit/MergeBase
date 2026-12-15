@@ -29,3 +29,9 @@ On reload the saved attempt resolves to its original receipt. A failed attempt p
 ## F05 ownership
 
 Existing drafts and receipts without an owner remain guest-owned. Account drafts and receipts use the stable fixture scope. A completed eligible demo can create a proposal. No role selection bypasses approval, review, duplicate or funding checks. The shared local store keeps its browser-wide draft cap. Conflicting snapshot writes require reload. See [ownership and limitations](IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F07 Funder dashboard
+
+The Funder board links to the existing issue and draft entry points. Eligible community requests still require complete review, permission and confirmed funding. Confirmed owners can open management from the result. Draft deletion is confirmed and scoped to the owner.
+
+New F04 simulation events persist respondedAt in UTC milliseconds. Confirmed expenditure uses that response time. Repeated funding with the same owner, draft and specification returns a snapshot of the original receipt. Legacy timestamps remain unavailable. No separate initiation or issuance event exists.

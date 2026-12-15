@@ -1,3 +1,5 @@
+import type { Input, Participation } from "../contracts/hunter";
+import { attempt } from "../../features/hunter/verification.ts";
 import { identity } from "./mock-identity.ts";
 import type { Scope } from "../contracts/identity";
 import { inventory, asOf } from "../../mocks/marketplace.ts";
@@ -13,7 +15,6 @@ import {
   type Draft,
   type RequestInput,
   type Saved,
-  type Seat,
   type Receipt,
   type Action,
   type Actor,
@@ -50,7 +51,14 @@ const validOwner = (entry: Owned<object>) =>
   entry.owner === undefined ||
   ["guest", "ada", "lin", "studio"].includes(entry.owner);
 type Event =
-  | { type: "fund"; draft: Draft; outcome: Outcome; version: number }
+  | { type: "submit"; input: Input }
+  | {
+      type: "fund";
+      respondedAt?: number;
+      draft: Draft;
+      outcome: Outcome;
+      version: number;
+    }
   | { type: "request"; input: RequestInput }
   | { type: "seat"; id: string; actor: Actor; action: Action; version: number };
 function reject(
@@ -74,7 +82,7 @@ export function createWorkflows(
   const events: Owned<Event>[] = [];
   let items = inventory,
     drafts: Owned<Saved>[] = [],
-    seats: Owned<Seat>[] = [];
+    seats: Owned<Participation>[] = [];
 
   const released = new Map<string, number>(),
     clock = new Map<string, number>();
@@ -125,6 +133,16 @@ export function createWorkflows(
               : "Available",
       };
     });
+  }
+  // Guard new commands only. Replaying existing evidence must preserve review rights.
+  function selfFunded(id: string) {
+    const who = owner();
+    return (
+      who !== "guest" &&
+      receipts.some(
+        (r) => owned(r, who) && r.id === id && r.state === "confirmed",
+      )
+    );
   }
   function eligibility(
     id: string,
@@ -232,6 +250,7 @@ export function createWorkflows(
         released.set(id, (released.get(id) ?? 0) + 1);
       }
       head.state = "offered";
+      head.offered = now(id);
       head.until = Math.min(
         now(id) + policy.offerHours * hour,
         Date.parse(o.deadline),
@@ -241,8 +260,12 @@ export function createWorkflows(
       if (!head || head.state !== "offered") reject("No offer to expire.");
       clock.set(id, head.until);
       head.state = "expired";
+      head.ended = now(id);
       if (now(id) >= Date.parse(o.deadline))
-        for (const other of q) other.state = "expired";
+        for (const other of q) {
+          other.state = "expired";
+          other.ended = now(id);
+        }
     } else {
       const result = eligibility(id, actor, "normal", who);
       if (
@@ -254,12 +277,16 @@ export function createWorkflows(
       if (action === "leave" || action === "withdraw") {
         if (!current) reject("No membership.");
         current.state = "released";
+        current.ended = now(id);
       } else if (action === "join")
         seats.push({
           id,
           actor,
           owner: who,
           state: "waiting",
+          claim: "c" + (events.length + 1),
+          entered: now(id),
+          attempts: [],
           version: 0,
           until: 0,
         });
@@ -268,7 +295,11 @@ export function createWorkflows(
         if (current && current.until <= now(id)) reject("Offer expired.");
         if (o.capacity !== null && o.participants >= o.capacity)
           reject("No free slot.");
-        const active: Owned<Seat> = {
+        const active: Owned<Participation> = {
+          claim: current?.claim ?? "c" + (events.length + 1),
+          entered: current?.entered ?? now(id),
+          claimed: now(id),
+          attempts: [],
           owner: who,
           id,
           actor,
@@ -316,9 +347,28 @@ export function createWorkflows(
         "storage",
       );
     if (event.type === "seat") seat(event);
-    else if (event.type === "fund") {
+    else if (event.type === "submit") {
+      const p = seats.find(
+        (x) => x.claim === event.input.claim && x.owner === event.owner,
+      );
+      const o = p && funded(p.id);
+      if (
+        !development ||
+        !p ||
+        !o ||
+        !["ada", "lin"].includes(event.owner ?? "") ||
+        p.actor !== (event.owner === "ada" ? "Ada" : "Lin") ||
+        consent(o) !== "Granted"
+      )
+        reject("Submission unavailable.");
+      p.attempts.push(attempt(o, p, event.input, now(p.id)));
+    } else if (event.type === "fund") {
       const { draft: d, outcome, version } = event;
       if (
+        (event.respondedAt !== undefined &&
+          (!Number.isSafeInteger(event.respondedAt) ||
+            event.respondedAt < 0 ||
+            event.respondedAt > initial)) ||
         !validShape(d) ||
         !outcomes.includes(outcome) ||
         version !== 1 ||
@@ -339,6 +389,7 @@ export function createWorkflows(
         id,
         state: outcome,
         reference: "SIM-" + d.id,
+        respondedAt: event.respondedAt,
       });
       if (outcome === "confirmed") {
         const capacity =
@@ -470,7 +521,8 @@ export function createWorkflows(
         for (const e of data.events.slice(0, policy.maxEvents)) {
           try {
             // Preserve legacy development seats across production draft writes.
-            if (!development && e?.type === "seat") events.push(e);
+            if (!development && (e?.type === "seat" || e?.type === "submit"))
+              events.push(e);
             else apply(e);
           } catch {
             /* Ignore invalid local events. */
@@ -512,6 +564,72 @@ export function createWorkflows(
     }
   }
   return {
+    portfolio() {
+      const scope = context?.();
+      if (!scope?.funder || !scope.write || scope.owner === "guest")
+        reject("Active Funder workspace required.");
+      const mine = receipts.filter((r) => owned(r, scope.owner));
+      const ids = new Set(
+        mine.filter((r) => r.state === "confirmed").map((r) => r.id),
+      );
+      if (scope.owner === "ada")
+        for (const id of ["funded-1", "funded-3", "funded-5"]) ids.add(id);
+      const sponsored = items
+        .filter((o): o is Funded => o.kind === "funded" && ids.has(o.id))
+        .map((opportunity) => {
+          const people = seats
+            .filter((s) => s.id === opportunity.id)
+            .map((s, i) => ({
+              label: "Participant " + (i + 1),
+              state: s.state,
+              entered: s.entered,
+              version: s.version,
+              attempts: s.attempts.map((a, j) => ({
+                id: `${opportunity.id}-p${i + 1}-r${j + 1}`,
+                at: a.at,
+                state: a.state,
+                review: a.review,
+                merged: a.merged,
+                verification: a.checks.result,
+                revision: !!a.previous,
+              })),
+            }));
+          return { opportunity, people, queue: queue(opportunity.id).length };
+        });
+      return structuredClone({
+        receipts: mine.map(({ reference, id, draft, state, respondedAt }) => ({
+          respondedAt,
+          reference,
+          id,
+          draft,
+          state,
+        })),
+        sponsored,
+      });
+    },
+    memberships() {
+      const scope = context?.();
+      return structuredClone(
+        seats
+          .filter((p) => owned(p, owner()) && p.actor === scope?.actor)
+          .map((p) => {
+            const copy = { ...p };
+            delete copy.owner;
+            return copy;
+          }),
+      );
+    },
+    submit(input) {
+      const scope = context?.();
+      if (!scope?.hunter || !scope.participate)
+        reject("Hunter access required.");
+      const seat = seats.find(
+        (p) => p.claim === input.claim && owned(p, scope.owner),
+      );
+      if (!seat || selfFunded(seat.id)) reject("Submission unavailable.");
+      commit({ type: "submit", input });
+      return seats.find((p) => p.claim === input.claim)!.attempts.at(-1)!.id;
+    },
     catalog: () => items,
     sources: () => sources,
     consent,
@@ -524,7 +642,17 @@ export function createWorkflows(
             ? "This demonstration identity has no claim capability."
             : "A verified participant is required. Identity simulation is development only.",
         };
-      return eligibility(id, actor, scenario);
+      const result = eligibility(id, actor, scenario);
+      if (
+        selfFunded(id) &&
+        result.action !== "withdraw" &&
+        result.action !== "leave"
+      )
+        return {
+          code: "restricted",
+          reason: "You cannot participate in a bounty you funded.",
+        };
+      return result;
     },
     queue: (id) =>
       queue(id).map((s, i) =>
@@ -586,7 +714,9 @@ export function createWorkflows(
       setDrafts(drafts.filter((x) => !owned(x, owner()) || x.draft.id !== id));
     },
     receipt: (id) =>
-      receipts.find((r) => owned(r, owner()) && r.draft.id === id),
+      structuredClone(
+        receipts.find((r) => owned(r, owner()) && r.draft.id === id),
+      ),
     fund(draft, version, outcome) {
       checkWrite();
       if (drafts.some((x) => x.draft.id === draft.id && !owned(x, owner())))
@@ -600,10 +730,10 @@ export function createWorkflows(
             "This reference belongs to a different specification.",
             "duplicate",
           );
-        return previous;
+        return structuredClone(previous);
       }
-      commit({ type: "fund", draft, version, outcome });
-      return receipts.at(-1)!;
+      commit({ type: "fund", draft, version, outcome, respondedAt: initial });
+      return structuredClone(receipts.at(-1)!);
     },
     request(input) {
       commit({ type: "request", input });
@@ -613,6 +743,8 @@ export function createWorkflows(
       if (context && (!context().participate || context().actor !== actor))
         reject("Invalid participant context.");
       if (scenario !== "normal") reject("Opportunity unavailable.");
+      if (selfFunded(id) && action !== "withdraw" && action !== "leave")
+        reject("You cannot participate in a bounty you funded.");
       commit({ type: "seat", id, actor, action, version });
     },
     lifecycle(o, actor, scenario) {
@@ -632,7 +764,15 @@ export function createWorkflows(
               s.actor === (context?.().actor ?? actor),
           )?.state ?? "none",
         funding: o.funding,
-        submission: "none",
+        submission:
+          seats
+            .findLast(
+              (s) =>
+                s.id === o.id &&
+                owned(s, owner()) &&
+                s.actor === (context?.().actor ?? actor),
+            )
+            ?.attempts.at(-1)?.state ?? "none",
         settlement: "none",
         refund: "none",
         dispute: scenario === "dispute" ? "open" : "none",

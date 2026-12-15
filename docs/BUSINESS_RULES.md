@@ -17,7 +17,7 @@ Mandatory requirements for future implementation. All provisional numbers requir
 11. Repository opt-out and consent withdrawal must be respected.
 12. Bounty, claim, submission, funding, settlement, refund and dispute lifecycles must remain independent.
 13. Reputation-based active claim limits are provisionally 1, 2, 3, 5 and 8.
-14. Default claim inactivity expiration is provisionally seven days.
+14. Default claim inactivity expiration is provisionally seven days with a warning 24 hours beforehand.
 15. Default review window is provisionally 72 hours.
 16. Default bounty duration is provisionally 14 days.
 17. Limited Competition defaults to three claimants with a provisional maximum of five.
@@ -42,9 +42,26 @@ Workflow policy version 2 is centralized in frontend/src/features/workflows/poli
 - The provisional USD reward range is $25–$5,000. Add a 10% funder fee, rounded half up to the nearest cent using integer arithmetic. Duration is 3–90 days with a 14-day default.
 - Consent must still be granted at activation. Acknowledgement must match the current specification version. A failed, pending or unknown response cannot activate a bounty.
 
+## F06 contribution safeguards
+
+- Preserve timely eligible submissions when later review extends beyond the bounty deadline. Neither passing checks nor a merge authorizes payment.
+- Revisions preserve the original specification and prior attempts. Only the owning participant may respond to requested changes. Verification, review, merge, acceptance and settlement remain separate.
+- Policy v2 includes the provisional 72-hour review window and seven-day inactivity period with a 24-hour warning. The warning threshold is displayed for active work without a submission. No automated reminders, review decisions, inactivity jobs, winner selection or settlements run in this simulation.
+- Existing grant, consent and revocation safeguards still apply. The timing defaults do not decide the outcome of an overdue review or a dispute.
+
 ## Unresolved decisions
+
+- Winner-selection tie-break, review timeout consequences, post-deadline revisions, reverted pull requests, exceptional author associations, dispute resolution, final settlement eligibility and production inactivity scheduling.
 
 - Production account retention, migration and conflict rules for drafts and collections. Twenty local drafts and one local request per issue are provisional browser simulation limits. Specification list and text caps remain demo constraints.
 - Production reputation tier mappings, reliability sample thresholds, claim renewal rules and handling of material amendments after participation.
 - Winner ties, exceptional cancellation, dispute review and the treatment of earlier eligible work after consent withdrawal. No automatic winner or settlement rule is assumed.
 - Funding reconciliation for pending or unknown results, provider event ordering, idempotency scope and final commercial terms. Real operations require separate legal, security and financial approval.
+
+## F07 Funder dashboard
+
+Funder visibility grants no authority over consent, winner selection, acceptance, settlement or refunds. Confirmed expenditure includes fees and rewards once. Pending and unknown funding confer no activation rights. [Local previews](FUNDER_FINANCIAL_WORKFLOWS.md) preserve participation and financial obligations. The simulated refund cap is provisional.
+
+### Provisional dispute timing defaults
+
+Acknowledge within 24 hours. Allow 72 hours for evidence submission. Target resolution within seven business days. Allow seven days for appeal. These are provisional policy defaults. Clock triggers, business calendars, pauses, enforcement and outcomes require production decisions. Local previews start no timers and cannot reverse funding, erase eligible submissions or grant adjudication authority. The provisional 72-hour contribution review, seven-day inactivity period and 24-hour inactivity warning remain separate.

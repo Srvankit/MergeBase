@@ -31,3 +31,11 @@ The workflow provider replays local commands under current policy, validates dra
 ## F05 identity
 
 The (identity) route group owns eight routes, metadata, retry and scoped styles. The public Shell and Application share AccountMenu. SessionSync handles session changes and page restoration and unregisters both listeners on unmount. Deferred writes check session freshness independently of navigation and React cleanup. The client adapter subscribes to a single typed provider and renders a loading snapshot on the server. See [authentication routes](AUTHENTICATION_FRONTEND.md), [adaptive setup](ONBOARDING_WORKFLOW.md) and [access boundaries](IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F06 Hunter workspace
+
+One App Router catch-all renders the existing Application shell with grouped navigation, contextual actions and an active route. HunterService supplies a scoped snapshot. The dashboard refreshes it after local commands. Chart inspection, calendar selection and list filters remain local component state. The shared identity subscription, session capture and F04 event log retain ownership of session and workflow state. See [Hunter architecture](HUNTER_DASHBOARD.md).
+
+## F07 Funder dashboard
+
+The [Funder workspace](FUNDER_DASHBOARD.md) uses one optional catch-all below /workspace/funder. The board resolves allowed suffixes and account-local details, composes Application and passes a typed snapshot to project, ledger and analytics views. Pure financial projections live in features/funder/finance.ts.

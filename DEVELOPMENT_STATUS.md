@@ -1,5 +1,41 @@
 # Development status · 2026-12-15
 
+## F07 · Funder dashboard · Engineering finalized locally
+
+Started on clean feature/f07-funder-dashboard at ab31df0. Verified F06 2a590db, F05 19415ab and F04 19efbcf as ancestors. Local F07 commit only. No merge, push or F08 work.
+
+See [dashboard and routes](docs/FUNDER_DASHBOARD.md), [analytics and fixture arithmetic](docs/FUNDING_ANALYTICS_ARCHITECTURE.md) and [workflow boundaries](docs/FUNDER_FINANCIAL_WORKFLOWS.md). Ada's demonstration portfolio has nine confirmed transactions totaling USD 6,545 including 595 fees. A fresh Studio account has no invented funding.
+
+### F07 checks
+
+- Prettier, ESLint, strict TypeScript, pnpm peers check and production build passed. 113 Node tests passed with zero failures or skips. The six unchanged Node files at 2a590db run 49 pre-Hunter and 33 Hunter tests. F06 status records 24 implementation and nine finalization cases in the single F06 commit. F07 added 25 implementation and six audit cases for transaction rounding, conservation, replay, legacy dates, self-claims and cross-account contributions. Production homepage, Hunter and Funder smoke checks passed.
+- All seven F01–F07 Chrome suites passed. F07 ran 20 selected axe scans without reported violations and checked 18 states at each of 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Includes light and dark checks, reduced motion and keyboard chart interaction. Git whitespace and artifact exclusions checked.
+- Local headless Chrome production run on loopback at 1440 × 1000 with GPU disabled, reduced motion and Ada seeded. Direct dashboard load events measured 439.9, 60.3 and 40.0 ms in one browser context. First visible panel observed at 617.7, 123.3 and 103.2 ms respectively. No running animation over 1 ms at those samples. Report print emulation generated a nonempty PDF in memory. These samples do not establish field performance.
+- Local ignored frontend/coverage/f07-review.html contains 31 decoded screenshots and eight loadable CDP recordings encoded with FFmpeg. Recording cadence varies. Chrome print emulation showed readable totals without horizontal overflow at 750 px. Other engines, physical devices, screen readers, printer pagination and production load remain unverified.
+- Local simulation only. New F04 receipts preserve their simulated response time. Undated legacy receipts stay outside dated reporting. F14 must reconcile sponsor attribution. Browser storage cannot enforce real access or concurrency. Fee returns, dispute enforcement, cancellation exceptions, ties and review timeout consequences remain undecided. F08 requires explicit authorization.
+
+## F06 · Hunter dashboard · Engineering finalized locally
+
+Started from a clean feature/f06-hunter-dashboard at a596826 with F05 19415ab and F04 19efbcf verified as ancestors. Local F06 commit only. No merge, push or F07 work.
+
+See [Hunter routes and walkthrough](docs/HUNTER_DASHBOARD.md), [submission workflow](docs/CONTRIBUTION_SUBMISSION_WORKFLOW.md) and [analytics definitions](docs/DASHBOARD_ANALYTICS_ARCHITECTURE.md). The F03 recommendation carousel is implemented. The F05 application entry remains available for role switching and settings.
+
+### F06 validation
+
+- Formatting, ESLint, strict TypeScript, peer compatibility, production build and 82 Node tests passed. F05 commit 19415ab contains 26 earlier tests and 23 identity tests. Its last five cover deferred saves, cross-tab changes, library isolation, subscription cleanup and profile URLs. F06 added 24 implementation tests and nine audit cases covering revisions, authorization, reconciliation, UTC boundaries, isolation and fixture checks.
+- All six F01–F06 Chrome suites and the production Hunter smoke check passed. Fourteen selected axe scans passed. Responsive checks covered 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Initial overlapping payout targets and small-screen table overflow were resolved.
+- Local production compilation took 9.9 seconds. A single headless Chrome navigation on loopback with GPU disabled recorded 38.2 ms in production at 1440 × 1000. Navigation timing is not a measure of interaction readiness or field performance.
+- Open frontend/coverage/f06-review.html locally to review the captures. The ignored frontend/coverage folder contains 23 f06-*.png screenshots and seven f06-*.mp4 recordings. Recordings use sampled browser frames, shortened long gaps and normalized frame size.
+
+### F06 final audit
+
+- Reconciled 11 completed simulated USD payments across 15 accepted contributions. Settled totals are $3,505 all time, $2,485 over 30 days and $950 over seven. The $620 awaiting settlement includes one $380 authorized record pending payout. See the [independent calculations](docs/DASHBOARD_ANALYTICS_ARCHITECTURE.md).
+- Revisions now default to the existing PR and create distinct simulated commit, submission and verification IDs. The previous attempt and specification remain intact. The audit added duplicate aggregation guards, one shared cumulative series and the provisional 24-hour inactivity warning threshold.
+
+### F06 limits
+
+The dashboard is browser-local and simulated. Ada has a separate closed archive. Live claims and submission mutations require development participation. Reviews, verification and settlement decisions use fixtures. There is no background scheduler, production authorization, trusted event ordering or transactional storage. Other engines, physical devices, screen readers, full WCAG review, production-scale performance, real integrations and product-owner visual acceptance remain outstanding.
+
 ## F05 · Engineering finalization
 
 The clean starting branch `feature/f05-auth-onboarding` at `42b8cc8` includes F04 commit `19efbcf`. F05 is finalized locally. No merge, push or F06 work. F06 includes the deferred marketplace recommendations carousel.

@@ -54,6 +54,8 @@ export type RequestInput = {
   reward: string;
 };
 export type Receipt = {
+  /** Atomic simulated provider response. Legacy events have no recorded time. */
+  respondedAt?: number;
   draft: Draft;
   reference: string;
   state: Outcome;
@@ -103,6 +105,9 @@ export type Eligibility = {
 };
 export type Scenario = "normal" | "expired" | "cancelled" | "dispute";
 export interface WorkflowService {
+  portfolio(): import("./funder").Portfolio;
+  memberships(): import("./hunter").Participation[];
+  submit(input: import("./hunter").Input): string;
   catalog(): Opportunity[];
   sources(): Source[];
   consent(source: Source): Consent;

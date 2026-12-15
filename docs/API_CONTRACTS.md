@@ -23,3 +23,21 @@ Workflow policy v2 validates title length and current maintainer consent again b
 ## F05 identity contract
 
 IdentityService provides demo snapshots, subscription, fixture selection, registration, expiration, sign-out, allowed profile updates, setup completion, workspace switching, connection preview and workflow scope. The capture() method returns a local freshness check for deferred work. It conveys no authority. Queue responses exclude storage owner tags. IdentityError reports input, access, conflict or storage failures. Recovery is presentation only. An eventual server adapter must handle recovery initiation and validation independently, avoid account disclosure and never return credentials to this preview. No HTTP or OAuth contract is established. See [identity and access](IDENTITY_AND_ACCESS_ARCHITECTURE.md).
+
+## F06 Hunter projections
+
+HunterService.read returns work, catalog, library, recommendation reasons, activity, display period and simulation clock. preview validates input without mutation. submit returns the attempt identifier. manage performs a checked claim or queue command. remove, clearRecent and period update account preferences. WorkflowService.memberships returns scoped copies. WorkflowService.submit binds an attempt to an owned seat and repeats validation. Scope.hunter indicates current role context only. No API accepts a user ID as authority. Failures use WorkflowError. See [submission rules](CONTRIBUTION_SUBMISSION_WORKFLOW.md).
+
+### F06 revision commands
+
+A same-PR update includes previous (attempt ID) and updatedFrom (prior simulated commit ID). A replacement PR uses previous alone. The provider derives pullId, revisionId, attempt id and verificationId during validated event replay. No caller-supplied account or privileged result is accepted. See [revision identities](CONTRIBUTION_SUBMISSION_WORKFLOW.md#revision-identities).
+
+## F07 Funder dashboard
+
+WorkflowService.portfolio() returns owned receipts and sponsored listings with pseudonymous contribution history. FunderService.read() joins these with requests, drafts, preferences and examples into a Snapshot. Project references optional Payment and ReturnRecord data. Entry is a derived transaction. period(), remove() and preview() revalidate identity and storage before mutation. No payout, refund or winner command is exposed.
+
+### F07 adapter boundary
+
+FunderService is the UI port. Portfolio and Snapshot compose existing records. Project is an account-specific view over a source, specification and optional funded opportunity. Entry is a display row, including derived fee rows. ReturnRecord projects a refund reference, amount, status and event time. None is a second writable repository, issue, bounty, claim, submission, funding transaction, settlement or refund.
+
+A REST adapter should resolve ownership server-side, return authorized DTOs keyed by immutable resource and event IDs, normalize UTC event times and integer money, and map them into these views. Keep private evidence out of participant results. The server must validate permissions and concurrency for every write. Preview markers confer no payment authority.
