@@ -81,6 +81,14 @@ export function Badge({
     </span>
   );
 }
+export function initials(name: string) {
+  return name
+    .split(" ")
+    .map((s) => s[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 export function Avatar({ name }: { name: string }) {
   return (
     <span
@@ -89,12 +97,7 @@ export function Avatar({ name }: { name: string }) {
       title={name}
       className="inline-grid size-9 shrink-0 place-items-center rounded-full border-2 border-surface bg-elevated text-xs font-semibold text-primary"
     >
-      {name
-        .split(" ")
-        .map((s) => s[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()}
+      {initials(name)}
     </span>
   );
 }

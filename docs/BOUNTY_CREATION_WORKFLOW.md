@@ -25,3 +25,7 @@ Community proposals require a discovered issue, motivation and impact. A reward 
 ## Recovery and integration
 
 On reload the saved attempt resolves to its original receipt. A failed attempt permits a fresh draft with a new ID. Pending or unknown responses block another attempt on the issue. The simulator has no reconciliation service. The provider checks current consent again before activation and rejects revoked consent or stale specification acknowledgement. See [unresolved decisions](BUSINESS_RULES.md#unresolved-decisions). Real integration needs account-scoped drafts, optimistic concurrency, server validation, transactional uniqueness, provider idempotency, reconciliation of pending and unknown responses and append-only audit trails. No real payment or ledger exists.
+
+## F05 ownership
+
+Existing drafts and receipts without an owner remain guest-owned. Account drafts and receipts use the stable fixture scope. A completed eligible demo can create a proposal. No role selection bypasses approval, review, duplicate or funding checks. The shared local store keeps its browser-wide draft cap. Conflicting snapshot writes require reload. See [ownership and limitations](IDENTITY_AND_ACCESS_ARCHITECTURE.md).

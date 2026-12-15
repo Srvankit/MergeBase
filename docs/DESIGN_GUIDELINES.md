@@ -85,3 +85,7 @@ Use [the design system guide](DESIGN_SYSTEM.md) for the implemented palette, com
 ## F04 financial and workflow presentation
 
 Use the emerald branch motif for competition, a restrained dotted surface for context and tabular amounts for reward and cost. Keep simulation labels in view and describe pending, failed and unknown outcomes plainly. Separate requested money from confirmed funding, review and settlement. Prioritize actions after the mobile title. Avoid countdown pressure, animated counters and persistent background effects.
+
+## F05 demo identity
+
+Keep simulation labels visible before interaction. Reserve the large technical branch illustration for entry and completion. Step changes use short finite transitions. Skill and role selection must remain understandable without colour or motion. Never imply verified work, payment access, external identity checks or real recruiter exposure. Narrow layouts prioritize interactive fields and collapse decorative navigation.

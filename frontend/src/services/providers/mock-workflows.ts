@@ -1,3 +1,5 @@
+import { identity } from "./mock-identity.ts";
+import type { Scope } from "../contracts/identity";
 import { inventory, asOf } from "../../mocks/marketplace.ts";
 import type { Id, UtcTimestamp } from "../../types/domain";
 import type { Funded } from "../contracts/marketplace";
@@ -40,6 +42,13 @@ const fixtureConsent = (o: Source) =>
   o.kind === "funded"
     ? "Granted"
     : consents[(o.issue.number - 284) % consents.length]!;
+type Owner = Scope["owner"];
+type Owned<T> = T & { owner?: Owner };
+const owned = (entry: Owned<object>, owner: Owner) =>
+  (entry.owner ?? "guest") === owner;
+const validOwner = (entry: Owned<object>) =>
+  entry.owner === undefined ||
+  ["guest", "ada", "lin", "studio"].includes(entry.owner);
 type Event =
   | { type: "fund"; draft: Draft; outcome: Outcome; version: number }
   | { type: "request"; input: RequestInput }
@@ -54,12 +63,18 @@ export function createWorkflows(
   storage?: Pick<Storage, "getItem" | "setItem">,
   development = false,
   consent: WorkflowService["consent"] = fixtureConsent,
+  context?: () => Scope,
 ): WorkflowService {
-  const receipts: Receipt[] = [];
-  const events: Event[] = [];
+  const owner = () => context?.().owner ?? "guest";
+  const checkWrite = () => {
+    if (context && !context().write)
+      reject("Complete onboarding or sign out to use the guest sandbox.");
+  };
+  const receipts: Owned<Receipt>[] = [];
+  const events: Owned<Event>[] = [];
   let items = inventory,
-    drafts: Saved[] = [],
-    seats: Seat[] = [];
+    drafts: Owned<Saved>[] = [],
+    seats: Owned<Seat>[] = [];
 
   const released = new Map<string, number>(),
     clock = new Map<string, number>();
@@ -68,10 +83,11 @@ export function createWorkflows(
     seats.filter(
       (s) => s.id === id && (s.state === "waiting" || s.state === "offered"),
     );
-  const mine = (id: string, actor: Actor) =>
+  const mine = (id: string, actor: Actor, who: Owner) =>
     seats.find(
       (s) =>
         s.id === id &&
+        owned(s, who) &&
         s.actor === actor &&
         ["waiting", "active", "offered"].includes(s.state),
     );
@@ -114,6 +130,7 @@ export function createWorkflows(
     id: string,
     actor: Actor,
     scenario: Scenario = "normal",
+    who: Owner = owner(),
   ): Eligibility {
     const o = funded(id);
     if (
@@ -141,7 +158,7 @@ export function createWorkflows(
         code: "restricted",
         reason: "This sample account cannot participate.",
       };
-    const existing = mine(id, actor);
+    const existing = mine(id, actor, who);
     if (existing?.state === "active")
       return {
         code: "participating",
@@ -159,8 +176,9 @@ export function createWorkflows(
       };
     if (
       actor === "At limit" ||
-      seats.filter((s) => s.actor === actor && s.state === "active").length >=
-        policy.limits[actor === "Lin" ? 1 : 0]!
+      seats.filter(
+        (s) => owned(s, who) && s.actor === actor && s.state === "active",
+      ).length >= policy.limits[actor === "Lin" ? 1 : 0]!
     )
       return {
         code: "limit",
@@ -188,11 +206,11 @@ export function createWorkflows(
       action: "claim",
     };
   }
-  function seat(e: Extract<Event, { type: "seat" }>) {
-    const { id, actor, action, version } = e;
+  function seat(e: Owned<Extract<Event, { type: "seat" }>>) {
+    const { id, actor, action, version, owner: who = "guest" } = e;
     const o = funded(id),
       q = queue(id),
-      current = mine(id, actor);
+      current = mine(id, actor, who);
     if (
       !development ||
       !o ||
@@ -226,7 +244,7 @@ export function createWorkflows(
       if (now(id) >= Date.parse(o.deadline))
         for (const other of q) other.state = "expired";
     } else {
-      const result = eligibility(id, actor);
+      const result = eligibility(id, actor, "normal", who);
       if (
         !action ||
         (result.action !== action &&
@@ -237,13 +255,21 @@ export function createWorkflows(
         if (!current) reject("No membership.");
         current.state = "released";
       } else if (action === "join")
-        seats.push({ id, actor, state: "waiting", version: 0, until: 0 });
+        seats.push({
+          id,
+          actor,
+          owner: who,
+          state: "waiting",
+          version: 0,
+          until: 0,
+        });
       else {
         if (version !== 1) reject("Acknowledge the current specification.");
         if (current && current.until <= now(id)) reject("Offer expired.");
         if (o.capacity !== null && o.participants >= o.capacity)
           reject("No free slot.");
-        const active: Seat = {
+        const active: Owned<Seat> = {
+          owner: who,
           id,
           actor,
           state: "active",
@@ -282,7 +308,8 @@ export function createWorkflows(
         "Funding is unresolved for this issue. Await provider review.";
     return errors;
   }
-  function apply(event: Event) {
+  function apply(event: Owned<Event>) {
+    if (!validOwner(event)) reject("Invalid demo scope.");
     if (events.length >= policy.maxEvents)
       reject(
         "Demo history full. Export your notes before clearing site data.",
@@ -306,7 +333,13 @@ export function createWorkflows(
         (1000 +
           Number(s.id.split("-")[1]) +
           (s.kind === "requested" ? 100 : 0));
-      receipts.push({ draft: d, id, state: outcome, reference: "SIM-" + d.id });
+      receipts.push({
+        owner: event.owner,
+        draft: d,
+        id,
+        state: outcome,
+        reference: "SIM-" + d.id,
+      });
       if (outcome === "confirmed") {
         const capacity =
           d.mode === "open-race"
@@ -379,18 +412,29 @@ export function createWorkflows(
     } else reject("Invalid event.");
     events.push(event);
   }
+  // Refuse to overwrite a newer snapshot from another tab. This is only
+  // a best-effort check, not a browser transaction.
+  let lastRead: string | null = null;
   function persist() {
     if (!storage) return;
     try {
       const json = JSON.stringify({ events, drafts });
       if (json.length > policy.storageLimit)
         reject("Storage limit reached.", "storage");
+      if ((storage.getItem(storageKey) ?? null) !== lastRead)
+        reject(
+          "Sandbox changed in another tab. Reload before saving.",
+          "storage",
+        );
       storage.setItem(storageKey, json);
-    } catch {
+      lastRead = json;
+    } catch (error) {
+      if (error instanceof WorkflowError) throw error;
       reject("Local storage unavailable. Free space and retry.", "storage");
     }
   }
   function commit(event: Event) {
+    checkWrite();
     const before = items,
       oldSeats = structuredClone(seats),
       length = receipts.length,
@@ -400,9 +444,11 @@ export function createWorkflows(
       count = released.get(id) ?? 0,
       time = now(id);
     try {
-      apply(structuredClone(event));
+      apply(structuredClone({ ...event, owner: owner() }));
       if (event.type === "fund")
-        drafts = drafts.filter((x) => x.draft.id !== event.draft.id);
+        drafts = drafts.filter(
+          (x) => !owned(x, owner()) || x.draft.id !== event.draft.id,
+        );
       persist();
     } catch (error) {
       items = before;
@@ -417,12 +463,15 @@ export function createWorkflows(
   }
   try {
     const raw = storage?.getItem(storageKey);
+    lastRead = raw ?? null;
     if (raw && raw.length <= policy.storageLimit) {
       const data = JSON.parse(raw);
       if (Array.isArray(data.events))
         for (const e of data.events.slice(0, policy.maxEvents)) {
           try {
-            apply(e);
+            // Preserve legacy development seats across production draft writes.
+            if (!development && e?.type === "seat") events.push(e);
+            else apply(e);
           } catch {
             /* Ignore invalid local events. */
           }
@@ -433,6 +482,7 @@ export function createWorkflows(
           .filter(
             (x: Saved) =>
               x &&
+              validOwner(x) &&
               validShape(x.draft) &&
               Number.isInteger(x.step) &&
               x.step >= 1 &&
@@ -466,21 +516,61 @@ export function createWorkflows(
     sources: () => sources,
     consent,
     validate,
-    eligibility,
-    queue,
-    specification: (o) =>
-      receipts.find((r) => r.id === o.id && r.state === "confirmed")?.draft ??
-      sampleSpec(o),
-    drafts: () => drafts,
+    eligibility(id, actor, scenario) {
+      if (context && (!context().participate || actor !== context().actor))
+        return {
+          code: "verification",
+          reason: development
+            ? "This demonstration identity has no claim capability."
+            : "A verified participant is required. Identity simulation is development only.",
+        };
+      return eligibility(id, actor, scenario);
+    },
+    queue: (id) =>
+      queue(id).map((s, i) =>
+        owned(s, owner())
+          ? {
+              id: s.id,
+              actor: s.actor,
+              state: s.state,
+              until: s.until,
+              version: s.version,
+            }
+          : {
+              id,
+              actor: "Participant " + (i + 1),
+              state: s.state,
+              until: 0,
+              version: 0,
+            },
+      ),
+    specification(o) {
+      const draft = receipts.find(
+        (r) => r.id === o.id && r.state === "confirmed",
+      )?.draft;
+      const publicSpec = sampleSpec(o);
+      if (!draft) return publicSpec;
+      // Never return the private draft identifier in a public specification.
+      return Object.fromEntries(
+        Object.keys(publicSpec).map((k) => [
+          k,
+          draft[k as keyof typeof publicSpec],
+        ]),
+      ) as typeof publicSpec;
+    },
+    drafts: () => drafts.filter((x) => owned(x, owner())),
     save(draft, step) {
+      checkWrite();
       if (
         !validShape(draft) ||
+        drafts.some((x) => x.draft.id === draft.id && !owned(x, owner())) ||
         !Number.isInteger(step) ||
         step < 1 ||
         receipts.some((r) => r.draft.id === draft.id)
       )
         reject("Cannot save this draft.", "invalid");
       const saved = {
+        owner: owner(),
         draft: structuredClone(draft),
         step: Math.min(7, step),
         saved: new Date().toISOString(),
@@ -492,13 +582,19 @@ export function createWorkflows(
       return saved;
     },
     remove(id) {
-      setDrafts(drafts.filter((x) => x.draft.id !== id));
+      checkWrite();
+      setDrafts(drafts.filter((x) => !owned(x, owner()) || x.draft.id !== id));
     },
-    receipt: (id) => receipts.find((r) => r.draft.id === id),
+    receipt: (id) =>
+      receipts.find((r) => owned(r, owner()) && r.draft.id === id),
     fund(draft, version, outcome) {
+      checkWrite();
+      if (drafts.some((x) => x.draft.id === draft.id && !owned(x, owner())))
+        reject("Unavailable draft.");
       if (version !== 1) reject("Acknowledge the current specification.");
       const previous = receipts.find((r) => r.draft.id === draft.id);
       if (previous) {
+        if (!owned(previous, owner())) reject("Unavailable receipt.");
         if (JSON.stringify(previous.draft) !== JSON.stringify(draft))
           reject(
             "This reference belongs to a different specification.",
@@ -514,6 +610,8 @@ export function createWorkflows(
       return items[0]!.id;
     },
     participate(id, actor, action, version, scenario = "normal") {
+      if (context && (!context().participate || context().actor !== actor))
+        reject("Invalid participant context.");
       if (scenario !== "normal") reject("Opportunity unavailable.");
       commit({ type: "seat", id, actor, action, version });
     },
@@ -527,8 +625,12 @@ export function createWorkflows(
               ? "cancelled"
               : o.bounty.state,
         claim:
-          seats.findLast((s) => s.id === o.id && s.actor === actor)?.state ??
-          "none",
+          seats.findLast(
+            (s) =>
+              owned(s, owner()) &&
+              s.id === o.id &&
+              s.actor === (context?.().actor ?? actor),
+          )?.state ?? "none",
         funding: o.funding,
         submission: "none",
         settlement: "none",
@@ -545,4 +647,6 @@ const browserStore = {
 export const workflows = createWorkflows(
   typeof window === "undefined" ? undefined : browserStore,
   process.env.NODE_ENV === "development",
+  undefined,
+  identity.scope,
 );

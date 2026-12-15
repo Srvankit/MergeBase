@@ -1,5 +1,15 @@
 # Changelog
 
+## F05 · Locally finalized · 2026-12-15
+
+- Bound delayed saves to the initiating session, blocked stale cross-tab writes and isolated expired sessions from guest collections and drafts. Removed owner tags from queue responses and tightened HTTPS profile validation.
+- Expanded the Node suite from 44 to 49 tests. Retained the F04 workflow regressions and the five browser suites.
+
+- Added local demo sign-in, registration, recovery, GitHub connection and verification previews without collecting credentials.
+- Added adaptive five-role onboarding, profile validation, skill selection, privacy preferences, account navigation and a workspace entry using the F01 shell.
+- Scoped marketplace collections and private workflow records by fixture. Preserved guest data and shared public capacity and funding checks.
+- Added identity regression tests and updated the landing sign-in assertion to follow the implemented route.
+
 ## F04 · 2026-12-15 · Engineering finalized
 
 - Set the bounty title range to 10–150 characters and FIFO offers to 24 hours. Corrected expiry projections and duplicate draft recovery. Added seven Node tests for workflow boundaries and recovery.

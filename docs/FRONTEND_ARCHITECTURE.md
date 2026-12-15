@@ -27,3 +27,7 @@ PREVIEW_LABEL is optional public display copy read on the server during static g
 The (workflows) route group reuses the public Shell and scopes shared CSS to the workflow composition. Client screens in features/workflows hydrate device-local data after mount. Editor and studio own transient fields. The service owns validated changes and marketplace projections. See [opportunity details](BOUNTY_DETAIL_FRONTEND.md), [creation](BOUNTY_CREATION_WORKFLOW.md) and [participation](MOCK_PARTICIPATION_WORKFLOWS.md).
 
 The workflow provider replays local commands under current policy, validates drafts, drops duplicate draft IDs and ignores invalid commands. Reload is best-effort. No browser data can authenticate an actor. Cross-tab writes can overwrite one another. Missing local IDs render an in-page state without an HTTP 404 response. Production latency and field performance remain unverified.
+
+## F05 identity
+
+The (identity) route group owns eight routes, metadata, retry and scoped styles. The public Shell and Application share AccountMenu. SessionSync handles session changes and page restoration and unregisters both listeners on unmount. Deferred writes check session freshness independently of navigation and React cleanup. The client adapter subscribes to a single typed provider and renders a loading snapshot on the server. See [authentication routes](AUTHENTICATION_FRONTEND.md), [adaptive setup](ONBOARDING_WORKFLOW.md) and [access boundaries](IDENTITY_AND_ACCESS_ARCHITECTURE.md).

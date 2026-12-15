@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMenu } from "@/features/identity/account";
 import { ArrowUpRight, Menu } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ThemePicker } from "./theme";
@@ -52,14 +53,7 @@ export function Shell({
   children: React.ReactNode;
   auth?: React.ReactNode;
 }) {
-  const account = auth ?? (
-    <Popover
-      title="Sign in · Coming soon"
-      trigger={<Button variant="ghost">Sign in</Button>}
-    >
-      Accounts are planned. Explore the preview without signing in.
-    </Popover>
-  );
+  const account = auth ?? <AccountMenu />;
   return (
     <div className="public">
       <a href="#main" className="sr-only focus:not-sr-only">

@@ -1,5 +1,22 @@
 # Development status · 2026-12-15
 
+## F05 · Engineering finalization
+
+The clean starting branch `feature/f05-auth-onboarding` at `42b8cc8` includes F04 commit `19efbcf`. F05 is finalized locally. No merge, push or F06 work. F06 includes the deferred marketplace recommendations carousel.
+
+The [identity preview](docs/AUTHENTICATION_FRONTEND.md) includes eight routes, local registration, session recovery, connection and verification previews, [adaptive onboarding](docs/ONBOARDING_WORKFLOW.md) for five roles and an F01 workspace entry. Guest collections and legacy workflow data remain guest-owned. Published listings and capacity stay shared. See [identity and access](docs/IDENTITY_AND_ACCESS_ARCHITECTURE.md) for isolation and future authorization requirements.
+
+### F05 verification
+
+- Prettier, ESLint, strict TypeScript, pnpm peer checks, production build and 49 Node tests passed. The 44-test baseline (26 earlier and 18 identity tests) gained five cases for delayed work, cross-tab session changes, library isolation, subscription cleanup and profile links. The existing draft test also covers expiry.
+- All five Chrome suites passed. The landing regression now checks sign-in navigation and return to the workflow anchor in place of the obsolete placeholder. F05 includes nine selected axe scans, keyboard selection, reload, expiry, sign-out, role switching, claim context and eight responsive widths from 320 to 1920 pixels.
+- Production smoke checks exercised restricted development controls, safe return fallback, light-theme mobile setup, workspace entry and F04 sandbox gates. No external requests occurred during the monitored production identity walkthrough.
+- Chrome with GPU disabled produced 23 PNG captures and five MP4 previews in ignored frontend/coverage. Recordings use sampled screencast frames with long gaps shortened. No new dependencies.
+
+### F05 limits
+
+All records are fictional. No real authentication, credentials, OAuth, email, authorization, verification or settlement. Profile registration uses one local studio slot. Device storage is inspectable and mutable. Concurrent changes can still race despite stale-write checks. Physical devices, other engines, screen readers, complete WCAG conformance and production performance remain unverified. Session lifetime, account linking, retention, migration and server permissions remain future decisions.
+
 ## F04 complete · Engineering finalized
 
 Local branch `feature/f04-bounty-workflows` builds on the approved F03 baseline `bd40614`. No push or F05 work.

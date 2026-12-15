@@ -1,4 +1,6 @@
 "use client";
+import { WorkflowGate } from "../identity/account";
+import { identity } from "../identity/session";
 import Link from "next/link";
 
 import { useState, useEffect, useCallback } from "react";
@@ -62,6 +64,13 @@ function Faults({ errors }: { errors: Errors }) {
   ) : null;
 }
 export function Wizard() {
+  return (
+    <WorkflowGate>
+      <WizardContent />
+    </WorkflowGate>
+  );
+}
+function WizardContent() {
   const query = useLocationQuery();
   if (!query) return <p role="status">Preparing studio…</p>;
   const id = query.get("draft"),
@@ -132,7 +141,10 @@ function Studio({
   );
   useEffect(() => {
     if (result) return;
-    const timer = setTimeout(() => save(step), 450);
+    const current = identity.capture();
+    const timer = setTimeout(() => {
+      if (current()) save(step);
+    }, 450);
     return () => clearTimeout(timer);
   }, [save, step, result]);
   function go(n: number) {
@@ -365,6 +377,13 @@ function Studio({
   );
 }
 export function Drafts() {
+  return (
+    <WorkflowGate>
+      <DraftsContent />
+    </WorkflowGate>
+  );
+}
+function DraftsContent() {
   const query = useLocationQuery(),
     [, refresh] = useState(0),
     [error, show] = useState("");
@@ -414,6 +433,13 @@ export function Drafts() {
   );
 }
 export function RequestForm() {
+  return (
+    <WorkflowGate>
+      <RequestFormContent />
+    </WorkflowGate>
+  );
+}
+function RequestFormContent() {
   const q = useLocationQuery();
   return q ? <Proposal issue={q.get("issue") ?? ""} /> : <p>Loading…</p>;
 }

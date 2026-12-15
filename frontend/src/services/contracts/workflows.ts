@@ -122,7 +122,7 @@ export interface WorkflowService {
     version: number,
     scenario?: Scenario,
   ): void;
-  queue(id: string): Seat[];
+  queue(id: string): (Omit<Seat, "actor"> & { actor: string })[];
   lifecycle(o: Funded, actor: Actor, scenario: Scenario): Lifecycle;
 }
 export class WorkflowError extends Error {
