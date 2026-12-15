@@ -294,6 +294,18 @@ function Studio({
                   : "Funding " + result.state + " · inactive"}
               </h2>
               <p>{result.reference}</p>
+              {identity.scope().funder && (
+                <a
+                  href={
+                    "/workspace/funder/" +
+                    (active
+                      ? "bounties/" + result.id
+                      : "transactions/fund-" + result.reference)
+                  }
+                >
+                  Open Funder {active ? "management" : "receipt"} →
+                </a>
+              )}
               <b>{d.title} · v1</b>
               <p>{d.solution}</p>
               {active ? (

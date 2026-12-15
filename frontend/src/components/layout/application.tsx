@@ -1,6 +1,13 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import {
+  Users,
+  Undo2,
+  ShieldCheck,
+  CircleOff,
+  Flag,
+  ChartNoAxesCombined,
+  FileText,
   Bookmark,
   Wallet,
   History,
@@ -32,6 +39,13 @@ import {
 } from "@/components/ui/interactive";
 import { Breadcrumb, IconButton } from "@/components/ui/core";
 const icons = {
+  team: Users,
+  refund: Undo2,
+  consent: ShieldCheck,
+  cancel: CircleOff,
+  dispute: Flag,
+  chart: ChartNoAxesCombined,
+  reports: FileText,
   saved: Bookmark,
   earnings: Wallet,
   history: History,

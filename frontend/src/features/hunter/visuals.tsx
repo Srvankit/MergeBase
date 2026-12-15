@@ -31,8 +31,8 @@ function Series({
   period,
   today,
 }: Pick<Props["data"], "work" | "period" | "today">) {
-  const { paid, settled, series } = totals(work, "USD", today, period);
-  const [focus, set] = useState<number>();
+  const { paid, series } = totals(work, "USD", today, period);
+
   if (!paid.length)
     return (
       <>
@@ -40,9 +40,30 @@ function Series({
         <Empty>No completed simulated payouts in this period.</Empty>
       </>
     );
+  return (
+    <CashChart series={series} period={period} today={today} label="payout" />
+  );
+}
+export function CashChart({
+  series,
+  period,
+  today,
+  label,
+}: {
+  series: {
+    p: { at: number; id: string; amount: { minorUnits: number } };
+    total: number;
+  }[];
+  period: number;
+  today: number;
+  label: string;
+}) {
+  const [focus, set] = useState<number>();
+  const settled = series.at(-1)?.total ?? 0;
+  if (!series.length) return null;
   const start = period
     ? (Math.floor(today / day) - period + 1) * day
-    : paid[0]!.at - day;
+    : series[0]!.p.at - day;
   const points = series.map(({ p, total }) => {
     return {
       p,
@@ -51,7 +72,7 @@ function Series({
       y: 100 - (100 * total) / (settled || 1),
     };
   });
-  const index = focus ?? points.length - 1;
+  const index = Math.min(focus ?? points.length - 1, points.length - 1);
   function inspect(e: React.PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (100 * (e.clientX - rect.left)) / rect.width;
@@ -68,10 +89,12 @@ function Series({
   return (
     <>
       <strong className="figure">{money(settled)}</strong>
-      <small>Cumulative · {paid.length} simulated payouts · UTC</small>
+      <small>
+        Cumulative · {series.length} simulated {label} events · UTC
+      </small>
       <div className="plot">
         <svg
-          aria-label="Cumulative settled USD by payout date, starting at zero"
+          aria-label={"Cumulative " + label + " USD by date, starting at zero"}
           role="img"
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -108,7 +131,7 @@ function Series({
           className="inspector"
           role="slider"
           tabIndex={0}
-          aria-label="Inspect cumulative simulated USD by payout"
+          aria-label={"Inspect cumulative simulated USD by " + label}
           aria-valuemin={1}
           aria-valuemax={points.length}
           aria-valuenow={index + 1}
@@ -150,12 +173,12 @@ function Series({
         </output>
       )}
       <details>
-        <summary>View payout data</summary>
+        <summary>View {label} data</summary>
         <table>
           <thead>
             <tr>
               <th>UTC</th>
-              <th>Paid USD</th>
+              <th>Amount USD</th>
               <th>Total USD</th>
             </tr>
           </thead>
@@ -242,7 +265,7 @@ export function Finance(props: Props & { ledger: boolean }) {
     </>
   );
 }
-function Bar({
+export function Bar({
   label,
   value,
   ratio,

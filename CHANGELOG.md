@@ -1,5 +1,12 @@
 # Changelog
 
+## F07 · Funder dashboard · Engineering finalized locally · 2026-12-15
+
+- Added the role-scoped dashboard, sponsorship management, contribution monitoring and links to F04 drafts and community proposal creation.
+- Added simulated receipts, confirmation tracking, settlement and refund views, expenditure charts, repository comparisons and printable reports. Cancellation and disputes are local previews only.
+- Shared Hunter chart and payment rules, extracted browser helpers and added 31 Node tests and a Funder browser suite. No dependency changes.
+- Preserved confirmation timestamps and unknown legacy dates, validated settlement evidence and chronology, isolated receipt snapshots and blocked self-claims across roles. Verified 113 Node tests and new shared Hunter–Funder work.
+
 ## F06 · Hunter dashboard · Locally finalized · 2026-12-15
 
 - Preserved PR identity across simulated commits and retained independent attempt and verification history. Added duplicate, stale and unauthorized revision guards.

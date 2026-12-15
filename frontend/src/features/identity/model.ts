@@ -157,6 +157,12 @@ export function safeReturn(raw: string | null) {
   if (!raw || raw.length > 160 || /[^a-zA-Z0-9/?=\-]/.test(raw))
     return "/workspace";
   if (
+    /^\/workspace\/funder(?:\/(?:bounties(?:\/[a-zA-Z0-9-]{1,80})?|transactions(?:\/[a-zA-Z0-9-]{1,90})?|funding|drafts|participants|consent|settlements|refunds|disputes|analytics|reports|requests|cancellation))?$/.test(
+      raw,
+    )
+  )
+    return raw;
+  if (
     /^\/workspace\/hunter(?:\/(?:claims|queues|history|saved|reputation|earnings|settlements|contributions|submissions(?:\/(?:[ch]\d+-r\d+|new))?))?$/.test(
       raw,
     )

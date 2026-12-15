@@ -29,3 +29,7 @@ The seven-day total is USD 950. The 30-day total is USD 2,485. All time is USD 3
 SIM-h12 is a USD 240 candidate. SIM-h13 is USD 380 authorized and pending payout. Together they represent USD 620 awaiting settlement. The authorized and pending figures refer to the same SIM-h13 record. SIM-h14 failed and SIM-h15 is disputed. Neither contributes to settled or awaiting amounts. SIM-h16 does not exist because the associated attempt was rejected.
 
 Aggregation suppresses duplicate claims, settlement IDs and submission references. The chart and table consume one chronological running sum from eligible completed records. Tests cover the inclusive UTC start, the instant before it, the simulation clock and future rows. Cross-currency conversion remains unsupported.
+
+## F07 Funder dashboard
+
+Hunter earnings and [Funder expenditure](FUNDING_ANALYTICS_ARCHITECTURE.md) use shared paid and waiting predicates. A confirmed funding amount can predate any acceptance. Funder payout events reference accepted attempts and never add to gross.

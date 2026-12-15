@@ -57,3 +57,11 @@ Workflow policy version 2 is centralized in frontend/src/features/workflows/poli
 - Production reputation tier mappings, reliability sample thresholds, claim renewal rules and handling of material amendments after participation.
 - Winner ties, exceptional cancellation, dispute review and the treatment of earlier eligible work after consent withdrawal. No automatic winner or settlement rule is assumed.
 - Funding reconciliation for pending or unknown results, provider event ordering, idempotency scope and final commercial terms. Real operations require separate legal, security and financial approval.
+
+## F07 Funder dashboard
+
+Funder visibility grants no authority over consent, winner selection, acceptance, settlement or refunds. Confirmed expenditure includes fees and rewards once. Pending and unknown funding confer no activation rights. [Local previews](FUNDER_FINANCIAL_WORKFLOWS.md) preserve participation and financial obligations. The simulated refund cap is provisional.
+
+### Provisional dispute timing defaults
+
+Acknowledge within 24 hours. Allow 72 hours for evidence submission. Target resolution within seven business days. Allow seven days for appeal. These are provisional policy defaults. Clock triggers, business calendars, pauses, enforcement and outcomes require production decisions. Local previews start no timers and cannot reverse funding, erase eligible submissions or grant adjudication authority. The provisional 72-hour contribution review, seven-day inactivity period and 24-hour inactivity warning remain separate.

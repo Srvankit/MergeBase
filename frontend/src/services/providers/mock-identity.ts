@@ -296,6 +296,7 @@ export function createIdentity(
       return {
         owner: a.key,
         hunter: a.profile.active === "Hunter",
+        funder: a.profile.active === "Funder" && a.grants.includes("workspace"),
         actor:
           a.key === "ada"
             ? "Ada"

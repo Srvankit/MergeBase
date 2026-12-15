@@ -63,6 +63,7 @@ export type Scope = {
   owner: Demo | "guest";
   actor: Actor;
   hunter?: boolean;
+  funder?: boolean;
   write: boolean;
   participate: boolean;
 };
