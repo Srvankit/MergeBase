@@ -53,3 +53,9 @@ The administration overview distinguishes current claims from historical financi
 ## F10 developer identity
 
 ProfileService composes current identity and validated workflow replay. The public Shell receives scoped cards and neutral navigation. Hunter pages use the existing Application shell. [Profile architecture](DEVELOPER_PROFILE_ARCHITECTURE.md) describes routing, animation and accessibility.
+
+## F11 learning and practice
+
+The learning feature composes the existing Shell and Application around public content and a role-protected workspace. Typed actions and local event replay keep the learning state independent of contribution workflows. See [learning architecture](LEARNING_CENTRE_ARCHITECTURE.md).
+
+The dashboard uses shared pure functions for the UTC calendar window and submitted-attempt statistics. Public content remains separate from the browser-local private view. Authentication redirects revalidate the active Learner before resuming an account result.

@@ -54,6 +54,28 @@ function CopyLinks({ card }: { card: PublicCard }) {
     </div>
   );
 }
+function Learning({ card }: { card: PublicCard }) {
+  const l = card.learning;
+  if (!l && !card.milestones?.length) return null;
+  return (
+    <section className="fp-panel">
+      <h2>Learning evidence</h2>
+      <small>
+        Local simulation · separate from contributions and credentials
+      </small>
+      {l && (
+        <p>
+          Content v{l.version} · Modules completed {l.modules} · Assessments
+          passed {l.passed} · Practice checks completed {l.practice} · Completed
+          paths · {l.paths.join(", ") || "None completed"}
+        </p>
+      )}
+      {!!card.milestones?.length && (
+        <p>Learning previews · {card.milestones.join(" / ")}</p>
+      )}
+    </section>
+  );
+}
 export function Profile({
   card,
   publicView = false,
@@ -92,6 +114,7 @@ export function Profile({
         <Orbit />
       </section>
       <Metrics card={card} />
+      <Learning card={card} />
       {publicView && (
         <>
           <CopyLinks card={card} />
@@ -168,6 +191,7 @@ export function Document({
         <Orbit />
       </div>
       <Metrics card={card} />
+      <Learning card={card} />
       <section className="fp-panel">
         <h2>Evidence register</h2>
         <p>
@@ -231,7 +255,7 @@ export function PublicProfile({
     function read() {
       try {
         const service = profiles(),
-          card = service.lookup(slug);
+          card = service.lookup(slug, mode === "print" || mode === "passport");
         if (
           path.length > 1 ||
           !card ||
@@ -307,7 +331,7 @@ export function PublicProfile({
               data-look="primary"
               onClick={() => {
                 try {
-                  const latest = profiles().lookup(slug);
+                  const latest = profiles().lookup(slug, true);
                   if (
                     latest?.passport &&
                     JSON.stringify(latest) === JSON.stringify(card)

@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { ChallengeBrief } from "../learning/brief";
 import { identity, useIdentity } from "../identity/session";
 import { useEffect, useState } from "react";
 import { Bookmark, Copy, Activity, ArrowUpRight } from "lucide-react";
@@ -219,6 +221,7 @@ export function Detail({
           {o.kind === "practice" && (
             <section className="well stack">
               <h2>Learning objective</h2>
+              <ChallengeBrief id={o.id} />
               <p>{o.objective}</p>
               <h3>Technical requirements</h3>
               <p>
@@ -296,7 +299,14 @@ export function Detail({
             <>
               <span className="kicker">PRACTICE · UNPAID</span>
               <strong className="figure">{o.hours}h</strong>
-              <p>Estimated effort · preview only</p>
+              <p>Estimated effort</p>
+              <Link
+                className="action"
+                data-look="primary"
+                href={"/workspace/learner/practice/" + o.id}
+              >
+                Open practice workspace
+              </Link>
             </>
           ) : (
             <>

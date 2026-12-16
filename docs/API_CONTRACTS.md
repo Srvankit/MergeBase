@@ -57,3 +57,9 @@ A confirmation requires the exact detail read and current session binding. Chall
 ## F10 developer identity
 
 ProfileService exposes lookup, owner, save and snapshot. Lookup returns null for absent and hidden identities. Only owner reads return preferences. Snapshots require current passport visibility. The internal workflow inspection callback includes the immutable subject for owned seats. Public callers never receive raw workflow or identity objects. See [visibility](PROFILE_PRIVACY_AND_VISIBILITY.md).
+
+## F11 learning and practice
+
+LearningService.read returns the current account's reconstructed learning state, shared practice saves, contribution observations and suggested opportunities. apply accepts a discriminated learning action and edition, checks the captured session and stored revision, then returns a refreshed view. LearningError signals invalid operations. ProfileService.lookup accepts a passport projection flag. Summary, milestones and passport learning disclosure use separate settings.
+
+Learning commands carry edition and resource or attempt references. Attempts and submissions keep their edition explicitly. The session supplies the owner. Replayed scores use only validated responses. A changed session or conflicting local write fails before returning a successful projection.

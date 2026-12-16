@@ -24,6 +24,7 @@ import {
   stages,
   issue,
   profileErrors,
+  sessionReturn,
   access,
 } from "./model";
 import { Frame, ConnectionPreview, Circuit } from "./frame";
@@ -646,8 +647,10 @@ export function Onboard({
             <Link className="action" data-look="primary" href="/workspace">
               Enter workspace →
             </Link>
-            {target !== "/workspace" && (
-              <Link href={target}>Continue to {target}</Link>
+            {sessionReturn(target, s) !== "/workspace" && (
+              <Link href={sessionReturn(target, s)}>
+                Continue to {sessionReturn(target, s)}
+              </Link>
             )}
             <Link href="/marketplace">Explore marketplace</Link>
           </div>

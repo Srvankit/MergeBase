@@ -22,3 +22,9 @@ The final audit replayed the shared sequence using deterministic workflow servic
 ## F10 developer identity
 
 The F10 test replays Studio funding, Ada consent, Lin’s submission, Ada’s change request and Lin’s same-PR revision. Before final acceptance no public work qualifies. After Ada accepts, the profile and published passport reference one claim with two attempts. Hunter, Funder and administrative projections keep technical acceptance separate from winner resolution. No settlement, claim limit or reputation level changes. The browser test uses locally prepared provider state and refreshes after the service decision.
+
+## F11 learning and practice
+
+The Lin fixture completed an enrolled path, simulated checks and a practice diagnostic, then switched to Hunter. Public profile and passport switches were exercised independently. Ada received her own empty record. Both the empty contribution scenario and Studio → Ada → Lin revision scenario preserved the complete workflow log and memberships. In the latter scenario one accepted claim with two attempts remained one acceptance, zero attributable payouts and no professional score. See [learning evidence](LEARNING_EVIDENCE_AND_READINESS.md).
+
+The final browser replay retained Lin's summary after a role change, kept private notes outside both PDF projections and denied Ada's direct request for Lin's result. The service replay preserved paid memberships and the workflow log byte for byte. Independent finance and administration tests cover simulated authorization, allocations and restrictions.

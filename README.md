@@ -85,3 +85,7 @@ Start the local development server with `.\scripts\web.ps1 dev`. Open http://127
 ## F10 developer identity
 
 Run `.\scripts\web.ps1 dev` and open http://127.0.0.1:3000/workspace/hunter/profile with a completed fictional Hunter profile. Open Privacy settings, choose the fields and save to publish locally. Public pages remain hidden until opt-in. Run `.\scripts\web.ps1 test:profile` with local Chrome and the server running. See [profile routes](docs/DEVELOPER_PROFILE_ARCHITECTURE.md).
+
+## F11 learning and practice
+
+Run `.\scripts\web.ps1 dev` and open [Learning Centre](http://127.0.0.1:3000/learn) or [Practice Arena](http://127.0.0.1:3000/practice). Activate Learner in /workspace for account-owned progress. Run `.\scripts\web.ps1 test:learning` against the dev server with local Chrome. See [the route map](docs/LEARNER_WORKSPACE.md). Review artifacts remain in ignored frontend/coverage/f11-review.html.

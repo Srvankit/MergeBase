@@ -1,0 +1,402 @@
+.lc,
+.lc-stack,
+.lc-grid,
+.lc-tree,
+.lc-route,
+.lc-filters,
+.lc-metrics,
+.lc-days,
+.lc-meter {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.lc {
+  --wash: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  --edge: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+  gap: 23px;
+  padding-bottom: 70px;
+}
+.lc * {
+  min-width: 0;
+}
+.lc-stack {
+  align-content: start;
+  justify-items: start;
+}
+.lc-stack > :is(div, section, fieldset, details, label, form, pre, ol) {
+  width: 100%;
+}
+.lc h1,
+.lc h2,
+.lc h3,
+.lc summary,
+.lc legend {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.lc h1 {
+  font-size: clamp(27px, 4.6cqw, 55px);
+  text-wrap: balance;
+}
+.lc h2 {
+  font-size: clamp(21px, 3cqw, 30px);
+}
+.lc h3,
+.lc legend {
+  font-size: 21px;
+}
+.lc p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--secondary-text);
+  max-width: 68ch;
+}
+.lc small,
+.lc-meter span,
+.lc nav {
+  font: 500 12px/1.6 var(--font-mono);
+  color: var(--secondary-text);
+  letter-spacing: 0.025em;
+}
+.lc small {
+  display: block;
+  text-transform: uppercase;
+}
+.lc a:not(.action) {
+  display: inline-block;
+  min-height: 28px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--primary);
+  line-height: 1.6;
+}
+.lc a:hover {
+  text-decoration-thickness: 2px;
+}
+.lc .action {
+  white-space: normal;
+  height: auto;
+  min-height: 42px;
+  max-width: 100%;
+  text-align: left;
+  line-height: 1.4;
+}
+.lc .action svg {
+  flex-shrink: 0;
+}
+.lc-box,
+.lc-hero,
+.lc-metrics {
+  border: var(--edge);
+  border-radius: 19px;
+  padding: clamp(17px, 3cqw, 36px);
+  background: var(--surface);
+}
+.lc-hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      ellipse at 85% 62%,
+      color-mix(in srgb, var(--primary) 16%, transparent),
+      transparent 55%
+    ),
+    var(--surface);
+  padding: clamp(22px, 5cqw, 72px);
+  overflow: hidden;
+}
+.lc-hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(var(--secondary-text) 0.7px, transparent 1px) 0
+    0/19px 19px;
+  opacity: 0.35;
+  mask-image: linear-gradient(110deg, transparent 31%, black);
+}
+.lc-circuit {
+  color: var(--primary);
+  max-height: 280px;
+  width: 100%;
+  filter: drop-shadow(
+    0 12px 16px color-mix(in srgb, var(--primary) 12%, transparent)
+  );
+}
+.lc-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+}
+.lc-grid article {
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.lc-grid article:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+.lc-grid article h3 a {
+  display: block;
+}
+.lc-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.lc label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.lc input:not([type="checkbox"], [type="radio"]),
+.lc select,
+.lc textarea,
+.lc pre {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  padding: 12px;
+  background: var(--surface);
+  color: inherit;
+  border: var(--edge);
+  border-radius: 9px;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.lc textarea {
+  min-height: 105px;
+}
+.lc pre {
+  background: var(--wash);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.8 var(--font-mono);
+}
+.lc-reader {
+  max-width: 810px;
+  width: 100%;
+  justify-self: center;
+  gap: 22px;
+}
+.lc-reader p {
+  font-size: 17px;
+  line-height: 1.85;
+}
+.lc-reader h2 {
+  scroll-margin: 90px;
+}
+.lc summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.lc summary small {
+  display: inline;
+  margin-right: 10px;
+}
+.lc-route li {
+  position: relative;
+  border-left: 2px solid var(--primary);
+  padding: 6px 0 6px 21px;
+}
+.lc-route li:before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 26px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 5px var(--wash);
+}
+.lc-choice,
+.lc-flow,
+.lc-tree button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: var(--edge);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+.lc-flow {
+  flex-wrap: wrap;
+  background: var(--wash);
+  font: 14px var(--font-mono);
+}
+.lc-choice input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+.lc-choice:has(:checked),
+.lc [aria-pressed="true"],
+.lc [aria-current="step"] {
+  border-color: var(--primary);
+  background: var(--wash);
+}
+.lc-tree {
+  align-content: center;
+  padding-left: 32px;
+  background: linear-gradient(var(--primary), var(--primary)) 12px center/1px
+    88% no-repeat;
+}
+.lc-tree button {
+  position: relative;
+}
+.lc-tree button:before {
+  content: "";
+  width: 20px;
+  position: absolute;
+  right: 100%;
+  height: 1px;
+  background: var(--primary);
+}
+.lc-tree button[aria-pressed="true"]:after {
+  content: " ✓";
+}
+.lc-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.lc-days button {
+  border: var(--edge);
+  min-height: 28px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.lc-days button:hover {
+  background: var(--wash);
+}
+.lc-meter {
+  gap: 6px;
+  width: 100%;
+}
+.lc progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--primary);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lc progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.lc progress::-webkit-progress-value {
+  background: var(--primary);
+}
+.lc-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 102px), 1fr));
+}
+.lc-metrics strong {
+  font-size: 29px;
+  font-weight: 550;
+}
+.lc-status {
+  font-size: 14px;
+  padding: 10px;
+  background: var(--wash);
+  border-radius: 12px;
+}
+.lc-status button {
+  text-decoration: underline;
+}
+@container (min-width:900px) {
+  .lc .lc-bento {
+    grid-template-columns: 1.35fr 1fr;
+  }
+}
+@container (min-width:680px) {
+  .lc-hero {
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .lc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:679px) {
+  .lc-circuit {
+    max-height: 155px;
+  }
+}
+@keyframes lc-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lc-wire {
+  from {
+    stroke-dashoffset: 560;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-hero,
+  .lc-box,
+  .lc-enter,
+  .lc-route li,
+  .lc details[open] > :not(summary),
+  .lc-status,
+  .lc-circuit g,
+  .lc-meter progress,
+  .lc-days [aria-pressed="true"] {
+    animation: lc-in 0.38s ease-out backwards;
+  }
+  .lc-circuit g {
+    transform-box: fill-box;
+    animation-name: lc-layer;
+  }
+  .lc-circuit g:nth-child(2),
+  .lc-route li:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .lc-circuit g:nth-child(3),
+  .lc-route li:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .lc-circuit g:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+  .lc-circuit .wire {
+    stroke-dasharray: 560;
+    animation: lc-wire 1.3s ease-out backwards;
+  }
+  .lc progress::-webkit-progress-value {
+    transition: width 0.3s ease;
+  }
+}
+@keyframes lc-layer {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-grid article:hover {
+    transform: none;
+  }
+  .lc-grid article {
+    transition: none;
+  }
+}

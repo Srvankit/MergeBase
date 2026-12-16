@@ -42,3 +42,7 @@ Completing setup with Hunter active exposes the dashboard through /workspace. Te
 ## F07 Funder dashboard
 
 Select Funder during setup or activate it in the workspace when enabled. Open Funder dashboard leads to /workspace/funder. Changing roles invalidates the previous board's service context.
+
+## F11 learning and practice
+
+Learner objectives and practice focus now inform path suggestions. Selecting Learner enables the dedicated dashboard after setup and role activation. The same account can switch to Hunter to manage learning disclosure.
