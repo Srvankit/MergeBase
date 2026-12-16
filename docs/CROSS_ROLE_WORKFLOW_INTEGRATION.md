@@ -18,3 +18,7 @@ For a conflict example, an Ada Hunter submission on funded-2 cannot be independe
 After the F08 sequence, inspect the accepted revision under /admin/contributions and /admin/winners. The claim has two attempts, one technical acceptance and no resolution. No linked settlement appears. Separately authorize SET-901 through the financial grant. Reload Lin Hunter and Studio Funder to inspect authorization without payout. No historical sponsorship is inferred. See [financial governance](FINANCIAL_GOVERNANCE_ARCHITECTURE.md).
 
 The final audit replayed the shared sequence using deterministic workflow services and seeded browser storage. The latest same-PR revision retained the earlier changes request. Hunter and Funder saw acceptance while administrative oversight kept settlement blocked. The separate SET-901 run checked cancellation, switched operator rejection, refresh and both participant projections.
+
+## F10 developer identity
+
+The F10 test replays Studio funding, Ada consent, Lin’s submission, Ada’s change request and Lin’s same-PR revision. Before final acceptance no public work qualifies. After Ada accepts, the profile and published passport reference one claim with two attempts. Hunter, Funder and administrative projections keep technical acceptance separate from winner resolution. No settlement, claim limit or reputation level changes. The browser test uses locally prepared provider state and refreshes after the service decision.

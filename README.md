@@ -81,3 +81,7 @@ Run `.\scripts\web.ps1 dev`, sign in as Ada and activate Maintainer. Open the [d
 ## F09 administration
 
 Start the local development server with `.\scripts\web.ps1 dev`. Open http://127.0.0.1:3000/admin/sign-in for the fictional operator flow. See [administration](docs/ADMINISTRATION_DASHBOARD.md). Run `.\scripts\web.ps1 test:admin` in a second terminal. Production disables operator access.
+
+## F10 developer identity
+
+Run `.\scripts\web.ps1 dev` and open http://127.0.0.1:3000/workspace/hunter/profile with a completed fictional Hunter profile. Open Privacy settings, choose the fields and save to publish locally. Public pages remain hidden until opt-in. Run `.\scripts\web.ps1 test:profile` with local Chrome and the server running. See [profile routes](docs/DEVELOPER_PROFILE_ARCHITECTURE.md).

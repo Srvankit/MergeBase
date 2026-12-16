@@ -7,6 +7,11 @@ import type {
 import { policy } from "../workflows/policy.ts";
 export const deadline = (a: Attempt) => a.at + policy.reviewHours * 3600000;
 export function eligible(i: ManagedIssue, p: Review, a: Attempt) {
+  return (
+    a.review === "Pending" && a.state === "under-review" && supported(i, p, a)
+  );
+}
+export function supported(i: ManagedIssue, p: Review, a: Attempt) {
   const c = a.checks,
     e = c.evidence,
     current = p.attempts.at(-1),
@@ -41,8 +46,6 @@ export function eligible(i: ManagedIssue, p: Review, a: Attempt) {
     a.version === p.version &&
     p.claim === a.claim &&
     p.attempts.at(-1)?.id === a.id &&
-    a.review === "Pending" &&
-    a.state === "under-review" &&
     a.at >= p.entered &&
     a.at <= i.now &&
     a.at < end &&

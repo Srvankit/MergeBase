@@ -34,6 +34,7 @@ export type Proposal = {
   status: Consent;
 };
 export type Review = {
+  subject?: string;
   claim: string;
   author: string;
   version: number;

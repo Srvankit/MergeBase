@@ -1,5 +1,12 @@
 # Changelog
 
+## F10 · Developer profiles and reputation · Engineering finalized locally · 2026-12-16
+
+- Added opt-in public profiles, contribution history, portfolio curation and a printable demonstration passport.
+- Reused shared acceptance records for UTC activity, skill associations and provisional achievement evidence. Kept claim capacity, financial completion and reputation independent.
+- Extended the Hunter reputation and Maintainer reliability previews. Added privacy, calculation, cross-role, accessibility and print regression coverage.
+- Hardened revision and settlement checks, normalized skill labels and deduplicated UTC activity. Preserved print captures and rechecked visibility before copy or print. All 302 Node tests and F01–F10 browser suites passed.
+
 ## F09 · Administration and governance · Engineering finalized locally · 2026-12-16
 
 - Added a development-only operator session, simulated MFA, fixed capabilities, scoped navigation, inspection histories and review previews.

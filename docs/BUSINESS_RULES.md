@@ -77,3 +77,7 @@ F08 acceptance requires valid provider verification and merge evidence for the s
 An operator review changes no participant rights, consent, eligibility, trust or earnings. Technical acceptance cannot resolve winners. Only a separately resolved provider example supports simulated authorization. No payout, refund, dispute outcome or retroactive policy change follows. See [financial governance](FINANCIAL_GOVERNANCE_ARCHITECTURE.md).
 
 F09 finalization keeps historical settlements separate from current technical acceptance. Financial arithmetic cannot supply missing winner evidence. The only authorizable example remains SET-901. No binding adjudication or trust progression is permitted.
+
+## F10 developer identity
+
+The F10 model remains an evidence preview. Insufficient history stays unrated. No missing weight is reassigned. Independent acceptance can establish contribution evidence without a winner or settlement. Self-reported technology, authorizations, historical earnings and raw review counts confer no levels or claim privileges. See [policy definitions](REPUTATION_ENGINE_ARCHITECTURE.md).

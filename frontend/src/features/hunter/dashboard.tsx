@@ -1,4 +1,5 @@
 "use client";
+import { Studio } from "../profile/studio";
 import { Allocation } from "../admin/allocation";
 import { useState } from "react";
 import {
@@ -34,6 +35,11 @@ const pages: Record<string, string> = {
   saved: "Saved opportunities",
   history: "Contribution history",
   reputation: "Reputation preview",
+  profile: "Developer profile",
+  passport: "Contribution Passport",
+  skills: "Skill evidence",
+  achievements: "Achievements",
+  portfolio: "Portfolio",
 };
 const icons: NavigationItem["icon"][] = [
   "overview",
@@ -46,12 +52,18 @@ const icons: NavigationItem["icon"][] = [
   "saved",
   "history",
   "reputation",
+  "team",
+  "reports",
+  "work",
+  "reputation",
+  "saved",
 ];
 const groups: Record<string, string> = {
   "": "Overview",
   claims: "Contribution",
   earnings: "Financial",
   saved: "Personal",
+  profile: "Professional identity",
 };
 export function Hunter({ path }: { path: string[] }) {
   const s = useIdentity();
@@ -85,16 +97,20 @@ function Board({ account, path }: { account: Account; path: string[] }) {
       </main>
     );
   const [page = "", id] = path;
+  const privacy = page === "profile" && id === "privacy" && path.length === 2;
   const valid =
-    Object.hasOwn(pages, page) &&
-    (path.length <= 1 || (page === "submissions" && path.length === 2));
-  const title = !valid
-    ? "Page unavailable"
-    : id === "new"
-      ? "Submit contribution"
-      : id
-        ? "Submission detail"
-        : pages[page]!;
+    privacy ||
+    (Object.hasOwn(pages, page) &&
+      (path.length <= 1 || (page === "submissions" && path.length === 2)));
+  const title = privacy
+    ? "Profile privacy"
+    : !valid
+      ? "Page unavailable"
+      : id === "new"
+        ? "Submit contribution"
+        : id
+          ? "Submission detail"
+          : pages[page]!;
   const navigation: NavigationItem[] = Object.keys(pages).map((k, i) => ({
     label: pages[k]!,
     href: k ? base + "/" + k : base,
@@ -197,8 +213,17 @@ function Board({ account, path }: { account: Account; path: string[] }) {
             </>
           ) : page === "saved" ? (
             <Collection {...props} />
+          ) : [
+              "profile",
+              "passport",
+              "skills",
+              "portfolio",
+              "achievements",
+            ].includes(page) ? (
+            <Studio page={privacy ? "privacy" : page} />
           ) : page === "reputation" ? (
             <>
+              <Studio page="reputation" />
               <Reputation {...props} />
               <Calendar {...props} />
             </>

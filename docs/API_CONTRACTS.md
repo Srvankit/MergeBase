@@ -53,3 +53,7 @@ F08 finalization adds optional ProviderEvidence on checks, required job names on
 AdminService separates begin, challenge, session and exit from read and confirm. A detail read binds its stamp to one resource and a local snapshot. A command supplies a reason and confirmation. The provider derives the actor and action. REST adapters need authoritative session, scope, revision and idempotency checks. See [audit](ADMINISTRATIVE_AUDIT_ARCHITECTURE.md).
 
 A confirmation requires the exact detail read and current session binding. Challenge replacement, expiry, stale workflow state, invalid audit history or failed persistence require a fresh read or session. See [the administrative adapter](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md).
+
+## F10 developer identity
+
+ProfileService exposes lookup, owner, save and snapshot. Lookup returns null for absent and hidden identities. Only owner reads return preferences. Snapshots require current passport visibility. The internal workflow inspection callback includes the immutable subject for owned seats. Public callers never receive raw workflow or identity objects. See [visibility](PROFILE_PRIVACY_AND_VISIBILITY.md).

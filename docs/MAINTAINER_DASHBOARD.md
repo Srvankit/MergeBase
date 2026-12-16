@@ -35,3 +35,7 @@ Application provides the shell, command palette, roles, navigation, theme and mo
 Run `.\scripts\web.ps1 test:maintainer` in a second terminal with Chrome installed and development running on port 3000. RECORD=1 enables CDP frame capture. Local evidence is under frontend/coverage/f08-review.html. Automated axe scans and width checks sample states. Manual assistive technology, motion comfort, physical devices, other engines and production-scale latency remain unverified. The local data volume is small and list filtering is synchronous.
 
 See [governance](REPOSITORY_GOVERNANCE_ARCHITECTURE.md), [review policy](CONTRIBUTION_REVIEW_WORKFLOW.md) and [cross-role walkthrough](CROSS_ROLE_WORKFLOW_INTEGRATION.md).
+
+## F10 developer identity
+
+The existing reliability route presents proposed dimension weights, the five-interaction proposal and repository governance context. Decision counts never imply a score. No trust promotion or endorsement command exists.

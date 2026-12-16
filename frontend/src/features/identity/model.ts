@@ -6,6 +6,7 @@ import {
   type Session,
   type Access,
 } from "../../services/contracts/identity.ts";
+import { validPublication } from "../../services/contracts/profile.ts";
 import { levels } from "../../services/contracts/marketplace.ts";
 export const objectives = [
   "Earn through contributions",
@@ -170,7 +171,7 @@ export function safeReturn(raw: string | null) {
   )
     return raw;
   if (
-    /^\/workspace\/hunter(?:\/(?:claims|queues|history|saved|reputation|earnings|settlements|contributions|submissions(?:\/(?:[ch]\d+-r\d+|new))?))?$/.test(
+    /^\/workspace\/hunter(?:\/(?:profile(?:\/privacy)?|passport|skills|achievements|portfolio|claims|queues|history|saved|reputation|earnings|settlements|contributions|submissions(?:\/(?:[ch]\d+-r\d+|new))?))?$/.test(
       raw,
     )
   )
@@ -251,7 +252,9 @@ export function validProgress(p: Progress): boolean {
     return false;
   const template = initial("", "");
   if (
-    Object.keys(p).length !== Object.keys(template).length ||
+    (Object.hasOwn(p, "publication") && !validPublication(p.publication!)) ||
+    Object.keys(p).length !==
+      Object.keys(template).length + Number(Object.hasOwn(p, "publication")) ||
     !Object.keys(template).every((k) => Object.hasOwn(p, k))
   )
     return false;
