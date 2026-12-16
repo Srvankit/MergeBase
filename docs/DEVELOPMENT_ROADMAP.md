@@ -2,7 +2,7 @@
 
 ## FRONTEND DEVELOPMENT ROADMAP
 
-Approved sequence. F05 engineering is finalized locally. F06 engineering is finalized locally. F07 engineering is finalized locally. F08 engineering is finalized locally. F09 requires separate authorization.
+Approved sequence. F05 engineering is finalized locally. F06 engineering is finalized locally. F07 engineering is finalized locally. F08 engineering is finalized locally. F09 implementation is under review. F10 requires separate authorization.
 
 F00 — Project initialization and engineering standards.
 

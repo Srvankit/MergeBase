@@ -4,6 +4,28 @@ import type { Id } from "../types/domain";
 import { asOf, inventory } from "./marketplace.ts";
 import { day } from "../features/marketplace/presentation.ts";
 import { sampleSpec, usd } from "../features/workflows/policy.ts";
+export const sponsoredCatalog = Object.freeze([
+  "funded-1",
+  "funded-3",
+  "funded-5",
+]);
+export function catalogProject(
+  o: Funded,
+  consent: Project["consent"],
+  spec: Project["spec"],
+): Project {
+  return {
+    id: o.id,
+    source: o,
+    spec,
+    at: Date.parse(o.created),
+    consent,
+    state: "confirmed",
+    receipt: "EX-" + o.id,
+    people: [],
+    reward: o.bounty.reward,
+  };
+}
 // Supplemental scenarios never adopt F06 history or publish new listings.
 export function examples(): Project[] {
   const clock = Date.parse(asOf);

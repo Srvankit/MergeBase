@@ -43,3 +43,7 @@ The backend must supply immutable participant, repository, pull request and revi
 A development Hunter can select the existing merged 705 scenario. The shared attempt can receive independent feedback, a same-PR revision and a new decision. Reviewer attribution and findings follow the attempt. See [review policy](CONTRIBUTION_REVIEW_WORKFLOW.md).
 
 For F08, each eligible 705 revision has its own simulated verification and merge evidence. Older submissions without provider times stay undated even if a merge flag exists. Earlier review feedback remains associated with its own attempt.
+
+## F09 administration
+
+Operations counts claims with at least one attempt and shows each revision separately. Administrators cannot author merge evidence, accept work or select a winner. See [administration](ADMINISTRATION_DASHBOARD.md).

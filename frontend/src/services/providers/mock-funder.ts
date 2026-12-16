@@ -8,7 +8,7 @@ import {
   type Project,
   type Preview,
 } from "../contracts/funder.ts";
-import { examples } from "../../mocks/funder.ts";
+import { examples, catalogProject } from "../../mocks/funder.ts";
 import { asOf } from "../../mocks/marketplace.ts";
 import { blank, quote, usd } from "../../features/workflows/policy.ts";
 import { periods } from "../../features/hunter/analytics.ts";
@@ -112,16 +112,9 @@ export function createFunder(
           const o = live.opportunity;
           if (projects.some((p) => p.id === o.id)) continue;
           projects.push({
-            id: o.id,
-            source: o,
-            spec: service.specification(o),
-            at: Date.parse(o.created),
-            consent: service.consent(o),
-            state: "confirmed",
-            receipt: "EX-" + o.id,
+            ...catalogProject(o, service.consent(o), service.specification(o)),
             live,
             people: live.people,
-            reward: o.bounty.reward,
           });
         }
         projects.push(...examples());

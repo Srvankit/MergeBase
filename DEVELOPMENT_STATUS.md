@@ -1,5 +1,19 @@
 # Development status · 2026-12-16
 
+## F09 · Administration and governance · Engineering finalized locally
+
+Started on clean feature/f09-admin-dashboard at e9e93b4. Verified ancestry through finalized F08 4a72f67, F07 27b8837, F06 2a590db, F05 19415ab and F04 19efbcf. Local F09 commit only. No push, merge or F10 work.
+
+See [dashboard and routes](docs/ADMINISTRATION_DASHBOARD.md), [capabilities](docs/ADMINISTRATIVE_ACCESS_ARCHITECTURE.md), [financial controls](docs/FINANCIAL_GOVERNANCE_ARCHITECTURE.md), [cases](docs/DISPUTE_MANAGEMENT_WORKFLOW.md) and [audit history](docs/ADMINISTRATIVE_AUDIT_ARCHITECTURE.md).
+
+- Development-only operator simulation with independent expiring MFA, fixed grants, shared workflow projections, inspection records, local notifications and read-only policy previews. Production blocks entry.
+- The shared two-attempt acceptance remains unresolved. Separate SET-901 authorization synchronizes to Lin Hunter and Studio Funder without execution. Three catalog receipts now use the F07 projection. A fresh linked dataset reconciles USD 6,655 gross to USD 6,050 rewards and USD 605 fees. No external transactions.
+- Finalized F08 ran 154 Node tests. F09 added 59 implementation tests and 20 audit tests for 233 passing, zero failed or skipped. Formatting, strict TypeScript, ESLint, pnpm peers check and production build passed. Chrome F01–F09 regressions passed. Production smoke covered homepage, Hunter, Funder, Maintainer and blocked administrative access. No dependencies added.
+- F09 Chrome ran 46 automated accessibility scans. Sampled states showed no document overflow at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Keyboard automation checked Tab, Enter, Escape and dialog focus restoration. Cancellation left the authorization log untouched. Reduced-motion sampling passed. Local development dashboard document navigation measured 368.1 ms with Chrome at 1440 × 1000, GPU disabled and reduced motion on loopback. This single sample excludes eventual rendering and cannot predict production performance.
+- Local evidence is in frontend/coverage/f09-review.html with 49 screenshots and 12 CDP recordings. Capture cadence varies. Generated media remains ignored by Git.
+- Finalization verified fresh operator metrics, independent USD reconciliation, production restrictions with persisted demo grants, stale challenge and confirmation rejection, historical evidence gaps and failed audit storage. See the linked governance documents for scopes and unresolved decisions.
+- Restricted decisions include punitive moderation, trust promotion, winner selection, adjudication, appeal outcomes, refund approval, permission changes and execution. Production authorization, durable auditing, concurrent isolation, provider verification, settlement policy, final fee treatment, historical attribution, cross-engine and assistive technology review remain outstanding.
+
 ## F08 · Maintainer dashboard · Engineering finalized locally
 
 Started on clean feature/f08-maintainer-dashboard at b6b285e. Verified F07 27b8837, F06 2a590db, F05 19415ab and F04 19efbcf as ancestors. Local F08 commit only. No push, merge or F09 work.

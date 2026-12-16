@@ -27,3 +27,7 @@ Preserve unknown, unverified and verified catalog labels. T0 public discovery, T
 Direct and service-level access use the same authorized repository projection. Lin has one repository and Studio has zero even after connection. Authorization fixtures are immutable. Public catalog snapshots are protected from mutation and retain stable identities for marketplace indexing. Decisions require the original captured role, session and unchanged workflow log. Switching away and back invalidates an open confirmation. Browser-local checks remain vulnerable to storage tampering and concurrent writers.
 
 Changing deliverables, criteria, testing, documentation, exclusions, competition or solution after submitted consent blocks activation. The exact-match guard is conservative while the material-change and resubmission rules remain open. Active funds and unresolved funding attempts block revocation. No cancellation, refund or settlement reversal is inferred.
+
+## F09 administration
+
+Administrative review records preserve the permission directory and T0–T3 prerequisites. Catalog trust, repository assignment, verification and enablement remain independent. See [access](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md).

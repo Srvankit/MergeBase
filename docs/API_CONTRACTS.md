@@ -47,3 +47,9 @@ A REST adapter should resolve ownership server-side, return authorized DTOs keye
 MaintainerService.read returns authorized repository views and recorded decisions. select and preference manage the analytics filter. decide takes the target, repository, version, decision type, summary, findings and confirmations. The provider derives identity and time. WorkflowService adds governance, propose, proposals and decide to its shared mock transaction log. Attempt supports optional decision attribution and provider job results. See [REST boundaries](REPOSITORY_GOVERNANCE_ARCHITECTURE.md).
 
 F08 finalization adds optional ProviderEvidence on checks, required job names on applicable fixtures and a claim reference on contribution decisions. Evidence links the provider verification and merge times to the contributor, repository, listing, issue, claim, attempt, version and PR revision. Review commands cannot write these fields. Missing legacy evidence remains unknown.
+
+## F09 administration
+
+AdminService separates begin, challenge, session and exit from read and confirm. A detail read binds its stamp to one resource and a local snapshot. A command supplies a reason and confirmation. The provider derives the actor and action. REST adapters need authoritative session, scope, revision and idempotency checks. See [audit](ADMINISTRATIVE_AUDIT_ARCHITECTURE.md).
+
+A confirmation requires the exact detail read and current session binding. Challenge replacement, expiry, stale workflow state, invalid audit history or failed persistence require a fresh read or session. See [the administrative adapter](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md).
