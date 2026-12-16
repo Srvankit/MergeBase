@@ -79,3 +79,7 @@ The operations shell uses Geist for labels, mono references, semantic surface to
 ## F10 developer identity
 
 The profile surface reuses theme tokens, Geist, JetBrains Mono and application primitives. A six-position orbital illustration accompanies focusable dimension buttons. Activity cells include accessible UTC date and count names. The passport print layout removes navigation and ornamental SVG.
+
+## F11 learning and practice
+
+The learning feature uses existing surface, text, border, primary, Geist and mono tokens. Native disclosures, labelled progress elements and a seven-column UTC activity grid complement the decorative SVG. The practice label remains explicitly unpaid. See [learning architecture](LEARNING_CENTRE_ARCHITECTURE.md).

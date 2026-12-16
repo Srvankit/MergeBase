@@ -154,7 +154,35 @@ export const initial = (name: string, handle: string): Progress => ({
   stage: "Welcome",
   complete: false,
 });
+export function sessionReturn(raw: string, session: Session) {
+  const route = safeReturn(raw);
+  if (!route.startsWith("/workspace/learner")) return route;
+  if (
+    session.state !== "active" ||
+    session.account.profile.active !== "Learner" ||
+    !session.account.grants.includes("workspace")
+  )
+    return "/workspace";
+  if (
+    route.startsWith("/workspace/learner/results/") &&
+    (!route.startsWith(
+      "/workspace/learner/results/" + session.account.id + "-event-",
+    ) ||
+      !/-event-[1-9]\d*$/.test(route))
+  )
+    return "/workspace";
+  return route;
+}
 export function safeReturn(raw: string | null) {
+  if (
+    raw &&
+    raw.length <= 160 &&
+    !/[^a-z0-9/-]/.test(raw) &&
+    /^(?:\/learn(?:\/(?:catalogue|skills|paths|(?:paths|modules|lessons)\/[a-z0-9-]+))?|\/practice|\/workspace\/learner(?:\/(?:continue|progress|achievements|readiness|skills|saved|paths|practice|assessments|(?:paths|modules|lessons|assessments|practice|results)\/[a-z0-9-]+))?)$/.test(
+      raw,
+    )
+  )
+    return raw;
   if (
     raw &&
     /^\/workspace\/maintainer(?:\/(?:repositories|consent|issues|reviews|bounties|history)(?:\/[a-z0-9-]{1,90})?|\/(?:analytics|reliability|contributors|integrations|trust|pull-requests))?$/.test(

@@ -11,3 +11,13 @@ Use Print or save PDF in the export view. The action rechecks current public evi
 A mounted print preview retains its capture across unrelated storage updates. A changed public projection invalidates that preview. A full page reload, including identity session resets, generates a fresh view subject to visibility. The print action checks current publication again. Browser printing cannot enforce access after disclosure.
 
 Chrome generated populated and empty examples. Each rendered as one A4 page (595.92 × 842.88 pt) with at least 28 pt of text clearance. Rendered inspection found no overlap or clipping. Extracted text matched Lin Park, the policy, timestamped identifier and unsigned simulation warning. Only the populated copy contained c4-r2 and decision-8. Private biography, feedback and settlement references were absent. Large portfolios and non-Chrome pagination remain unverified.
+
+## F11 learning and practice
+
+The private Hunter preview can show local learning totals and path names. Public passport and print views use a separate opt-in and include only a labelled simulated aggregate. Neither the profile summary nor public achievement switch enables passport learning. Export still rechecks the passport projection. See [disclosure](LEARNING_EVIDENCE_AND_READINESS.md).
+
+## F11 export regression
+
+The browser generated two actual Lin Park print exports with the public profile summary enabled. Only the allowed passport included the learning block. It showed one completed module, one passed check and one completed practice diagnostic with no complete path. The other export withheld learning. Both used the F10 snapshot identity and timestamp, simulation disclaimer and professional evidence rules. Review files stay under ignored frontend/coverage.
+
+Rendered inspection and text extraction verified one 595.92 × 842.88 point A4 page per sample, at least 28 points of text clearance, matching generation and snapshot instants, readable text and no visible clipping or overlap. Neither sample contained private answers, attempt references, notes, code or achievement labels. Large histories and other print engines remain unverified.

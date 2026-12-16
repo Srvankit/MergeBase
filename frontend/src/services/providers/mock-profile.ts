@@ -1,3 +1,4 @@
+import { learningKey, learningProjection } from "./mock-learning.ts";
 import {
   createIdentity,
   identity,
@@ -39,6 +40,7 @@ export function createProfiles(
       a.id,
       db.getItem(profileKey(a.key)),
       db.getItem(storageKey),
+      db.getItem(learningKey(a.id)),
     ]);
   function active() {
     const s = session.current();
@@ -51,7 +53,8 @@ export function createProfiles(
       return fail();
     return s.account;
   }
-  function project(a: Account) {
+  function project(a: Account, passport = false) {
+    const school = learningProjection(db, a.id);
     const p = a.profile,
       slug = publicSlug(a.key),
       pub = p.publication ?? defaults();
@@ -86,6 +89,7 @@ export function createProfiles(
       },
     ]);
     const card: PublicCard = {
+      ...school,
       ...base,
       work,
       featured,
@@ -102,6 +106,11 @@ export function createProfiles(
         ? {
             ...base,
             passport: pub.passport,
+            ...((passport ? pub.passport && pub.education : pub.learning) &&
+              school.learning && { learning: school.learning }),
+            ...(!passport &&
+              pub.milestones &&
+              school.milestones && { milestones: school.milestones }),
             ...(pub.bio && { bio: p.bio }),
             ...(pub.skills && { skills: [...p.skills] }),
             ...(pub.interests && { interests: [...p.interests] }),
@@ -116,11 +125,11 @@ export function createProfiles(
       recruiters: p.recruiters,
       headline: p.headline,
       bio: p.bio,
-      publication: { ...pub, featured },
+      publication: { ...defaults(), ...pub, featured },
     };
     return { card, preview, preferences, excluded };
   }
-  function lookup(slug: string) {
+  function lookup(slug: string, passport = false) {
     const key = subjectFor(slug);
     if (!key || key === "restricted") return null;
     const s = createIdentity(
@@ -137,7 +146,7 @@ export function createProfiles(
       !s.account.profile.publication
     )
       return null;
-    return project(s.account).preview;
+    return project(s.account, passport).preview;
   }
   function owner() {
     const a = active(),
@@ -183,7 +192,7 @@ export function createProfiles(
       return owner();
     },
     snapshot(slug) {
-      const card = lookup(slug);
+      const card = lookup(slug, true);
       if (!card?.passport) return fail();
       const generated = new Date(now()).toISOString(),
         id = "MB-" + card.subject;

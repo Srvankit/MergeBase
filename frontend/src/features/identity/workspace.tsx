@@ -20,7 +20,10 @@ export function Workspace() {
     active = p.active!,
     info = roleInfo[active];
   const dashboard =
-    active === "Hunter" || active === "Funder" || active === "Maintainer"
+    active === "Hunter" ||
+    active === "Funder" ||
+    active === "Maintainer" ||
+    active === "Learner"
       ? "/workspace/" + active.toLowerCase()
       : undefined;
   const suggested = new URLSearchParams({

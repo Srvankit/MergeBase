@@ -1,5 +1,14 @@
 # Changelog
 
+## F11 · Learning Centre and Practice Arena · Engineering finalized locally · 2026-12-16
+
+- Added a public catalogue, roadmaps and static lesson reader with eight paths, 24 modules, 48 lessons and 24 versioned assessments.
+- Added an account-owned Learner workspace with enrollment, bookmarks, resumable quiz drafts, retakes, UTC analytics, achievement previews and contextual preparation suggestions.
+- Connected 20 F03 practice opportunities to structured unpaid responses. Diagnostic feedback leaves code and free text unassessed.
+- Added separate opt-ins for profile totals, achievement labels and passport learning summaries. Professional evidence, claim authority and money workflows remain independent.
+- Added F11 Node and Chrome coverage and extended the allowlist for learning return addresses. No new dependencies.
+- Reviewed lessons and assessments, fixed order-dependent question variants, tightened session returns and write checks, and clarified attempt analytics. Verified both PDF visibility states. All 401 Node tests and F01–F11 Chrome regressions passed.
+
 ## F10 · Developer profiles and reputation · Engineering finalized locally · 2026-12-16
 
 - Added opt-in public profiles, contribution history, portfolio curation and a printable demonstration passport.

@@ -1,5 +1,17 @@
 # Development status · 2026-12-16
 
+## F11 · Learning Centre and Practice Arena · Engineering finalized locally
+
+Started on clean feature/f11-learning-practice at 28738fc with finalized F10 c88caab and F09–F04 verified as ancestors. The initial tree matched F10. Its actual baseline was 302 passing Node tests. F11 finalization is local only. No push, merge or F12 work.
+
+- Added [Learning Centre](docs/LEARNING_CENTRE_ARCHITECTURE.md), [Learner workspace](docs/LEARNER_WORKSPACE.md), [versioned content and progress](docs/LEARNING_CONTENT_AND_PROGRESS.md), [Practice Arena](docs/PRACTICE_ARENA_WORKFLOW.md), [assessments](docs/ASSESSMENT_ENGINE_ARCHITECTURE.md) and [learning evidence](docs/LEARNING_EVIDENCE_AND_READINESS.md).
+- Eight paths contain 24 modules, 48 lessons and 24 five-question assessments. Twenty existing unpaid practice IDs share F03 saves. Completion, practice checks and evidence stay independent of professional standing, payments and claim capacity. Profile, achievement and passport publication require separate opt-ins.
+- Lin completed a path and diagnostic in service tests. The Hunter view preserved the summary. Ada could not read Lin's learning log. The shared contribution replay retained one accepted claim with two attempts, no resolved winner and no attributed payout. No financial write occurred.
+- Validation covered formatting, lint, strict TypeScript, peers, production build and 401 passing Node tests with zero skips. The 302-test F10 baseline plus 81 F11 implementation cases and 18 audit additions reconcile to 401. F01–F11 Chrome suites passed. Production smoke covered the homepage, Hunter, Funder, Maintainer, administrative restrictions, public profile, passport, export preview, learning, practice, dashboard and assessment submission.
+- Reviewed the 48 lessons and 120 items. Pinned edition 1 question variants, retained existing option values, hardened score and timestamp checks, added session-aware returns, verified post-write state and separated attempt totals from unique checks. All eight publication combinations passed. Two rendered Chrome A4 PDFs verified the passport summary opt-in independently of public profile learning.
+- F11 ran 19 development axe scans plus one production light-theme scan and checked 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Keyboard disclosure navigation, command dialog focus restoration, theme switching and reduced motion passed. The local gallery frontend/coverage/f11-review.html contains 45 decoded images and 16 recordings with verified durations and loaded metadata. See the architecture notes for measured navigation conditions.
+- Learning is browser-local. The 80% rule, unlimited retakes, module requirements and achievement previews are provisional. Submitted examples never run. No secure examination, accreditation, verified practice quality, production performance guarantee or cross-engine accessibility certification. Production needs authoritative records, protected evaluation and an explicit policy for version changes.
+
 ## F10 · Developer profiles, reputation and passport · Engineering finalized locally
 
 Started on clean feature/f10-reputation-passport at 2e29d56. Verified finalized F09 34696d5 and F08–F04 ancestry. Local F10 finalization only. No push, merge or F11 work.

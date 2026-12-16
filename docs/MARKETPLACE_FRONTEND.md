@@ -60,3 +60,9 @@ Public discovery, detail links, query canonicalization and explicit view overrid
 ## F06 discovery integration
 
 The deferred carousel now appears in the Hunter overview. Ranking uses the current funded catalog, preferences and participation. Recommendations explain their basis and link to existing details. Saved and recently viewed lists read and mutate the same scoped library. No guest migration occurs. See [Hunter dashboard](HUNTER_DASHBOARD.md).
+
+## F11 learning and practice
+
+The Arena uses all twenty existing practice IDs and the F04 detail links. The F03 library remains authoritative for practice bookmarks. Contextual recommendations link back to canonical detail routes and never trigger participation. See [practice](PRACTICE_ARENA_WORKFLOW.md).
+
+The final audit matched every practice ID against the original inventory. Recommendations select technology overlap from shared discovery records and active, confirmed, available funded examples. They do not establish membership or entitlement. Detail and workflow checks still decide claim actions.
