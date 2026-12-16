@@ -1,4 +1,7 @@
 export const fields = {
+  learning: "Public learning summary",
+  milestones: "Public learning achievements",
+  education: "Passport learning summary",
   bio: "Biography",
   interests: "Technical interests",
   skills: "Self-reported skills",
@@ -14,6 +17,9 @@ export type Publication = Record<keyof typeof fields, boolean> & {
 };
 export const defaults = (): Publication => ({
   version: 1,
+  learning: false,
+  milestones: false,
+  education: false,
   bio: false,
   interests: false,
   skills: false,
@@ -28,9 +34,12 @@ export function validPublication(p: Publication) {
   return (
     !!p &&
     p.version === 1 &&
-    Object.keys(p).length === Object.keys(defaults()).length &&
+    Object.keys(p).every((k) => Object.hasOwn(defaults(), k)) &&
     Object.keys(fields).every(
-      (k) => typeof p[k as keyof typeof fields] === "boolean",
+      (k) =>
+        (["learning", "milestones", "education"].includes(k) &&
+          !Object.hasOwn(p, k)) ||
+        typeof p[k as keyof typeof fields] === "boolean",
     ) &&
     Array.isArray(p.featured) &&
     p.featured.length <= 12 &&
@@ -59,6 +68,8 @@ export type Evidence = {
   attempts: { id: string; revision: string; at: number; outcome: string }[];
 };
 export type PublicCard = {
+  learning?: import("./learning").LearningSummary;
+  milestones?: string[];
   subject: string;
   slug: string;
   name: string;
@@ -95,7 +106,7 @@ export type Passport = {
   card: PublicCard;
 };
 export interface ProfileService {
-  lookup(slug: string): PublicCard | null;
+  lookup(slug: string, passport?: boolean): PublicCard | null;
   owner(): OwnerCard;
   save(p: Preferences): OwnerCard;
   snapshot(slug: string): Passport;

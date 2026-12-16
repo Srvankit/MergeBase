@@ -87,3 +87,9 @@ F09 finalization binds confirmation to a single operator snapshot and verifies a
 ## F10 developer identity
 
 Use provider aliases for stable public lookup and retain subject ownership across edits. Extend F05 progress with optional v1 publication preferences. Reuse F08 evidence checks for both pending decisions and accepted evidence. Preserve live workflow eligibility independently from preview thresholds. Export uses native print from a freshly authorized public projection.
+
+## F11 learning and practice
+
+Use an editioned learning event log under the immutable participant subject. Reuse F03 practice identifiers and saves, F05 identity and F10 public allowlists. The diagnostic choice is separate from submitted code. Only a supported observation can complete the practice check. Replay derives outcomes and retains archived editions. Browser storage cannot guarantee integrity. See [assessment decisions](ASSESSMENT_ENGINE_ARCHITECTURE.md).
+
+F11 finalization pins the edition 1 assessment variant by module ID. Public catalogue order is a presentation choice and cannot change historical evaluation. Changes to question wording during this pre-release review preserve keys and scoring. No production migration is implied.

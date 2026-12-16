@@ -98,7 +98,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             variant="ghost"
             className="px-1"
           >
-            <Avatar name={p.name} />
+            <Avatar name={p.name} />{" "}
             {!compact && (
               <span className="max-w-32 truncate text-sm">
                 Demo · {p.active ?? "Setup"}

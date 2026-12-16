@@ -109,3 +109,7 @@ Expose the active fictional grant and dataset scope before actions. Keep unavail
 ## F10 developer identity
 
 Prefer explicit evidence references and counts over score-like decoration. Identify contextual technologies and locked previews. Show missing evidence without drawing an artificial radar area. Keep the public view independent of the viewing account.
+
+## F11 learning and practice
+
+Pair each progress value with its denominator and a text label. Use finite layer and connector animation to orient readers. Respect reduced motion. Leave empty activity empty. Keep lesson self-reports, local checks and professional evidence visibly distinct.

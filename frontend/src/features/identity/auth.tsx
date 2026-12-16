@@ -6,7 +6,7 @@ import { Avatar, Button } from "@/components/ui/core";
 import { identity, useIdentity } from "./session";
 import { Frame, Hero, ConnectionPreview, Preview } from "./frame";
 import { signOut } from "./account";
-import { initial, profileErrors, safeReturn } from "./model";
+import { initial, profileErrors, safeReturn, sessionReturn } from "./model";
 import type { Demo, Session } from "@/services/contracts/identity";
 export function AccessRequired({
   session: s,
@@ -102,7 +102,9 @@ export function Auth({ screen, target }: { screen: string; target: string }) {
     query = "?returnTo=" + encodeURIComponent(dest);
   function resume() {
     location.replace(
-      identity.current().state === "active" ? dest : "/onboarding" + query,
+      identity.current().state === "active"
+        ? sessionReturn(dest, identity.current())
+        : "/onboarding" + query,
     );
   }
   function start(key: Demo) {
@@ -154,7 +156,7 @@ export function Auth({ screen, target }: { screen: string; target: string }) {
               href={
                 a
                   ? s.state === "active"
-                    ? dest
+                    ? sessionReturn(dest, s)
                     : "/onboarding" + query
                   : "/auth/sign-in" + query
               }

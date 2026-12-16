@@ -8,6 +8,7 @@ import { Button, IconButton } from "@/components/ui/core";
 import { brand } from "@/config/brand";
 import { navigation, footerLinks } from "@/config/public";
 function destination(id: string) {
+  if (id === "learn") return "/learn";
   if (id === "discover") return "/marketplace?category=discover";
   if (id === "bounties") return "/marketplace?category=funded";
   return "/#" + id;

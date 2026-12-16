@@ -25,3 +25,7 @@ Details remain public. Identity-scoped bookmark and recent records use the marke
 ## F06 synchronization
 
 Development claim and queue changes feed the Hunter workspace through WorkflowService. The current claim’s latest submission projects independently in the lifecycle readout. Technical verification and fictional merge events do not change funding, settlement or consent.
+
+## F11 learning and practice
+
+The original /practice/[id] route now adds instructions and a link to the Learner response workspace. The public detail remains unpaid. The independent diagnostic check cannot create contribution history.

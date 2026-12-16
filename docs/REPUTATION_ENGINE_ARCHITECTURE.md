@@ -44,3 +44,9 @@ The brief proposes response 20%, review 25%, completion 30%, dispute outcomes 15
 The shared Studio, Ada and Lin replay yielded one eligible claim c4, revisions c4-r1 and c4-r2 on PR 4705, and one acceptance decision-8. Contribution counts the claim. Quality references the simulated checks and independent acceptance of c4-r2 on funded-1002, issue-discover-2 v1. Experience counts canvas-grove/iris once. The administrative winner remained unresolved. The Hunter, Funder and published projections agreed. Missing or inconsistent prior review links invalidate the revision chain.
 
 The synthetic settlement test also requires a resolution reference, a matching confirmed funding reference and exact positive USD minor units against the allocation. Reused references cannot multiply credit. SET-901 authorization still contributes nothing. F14 must resolve historical attribution before older examples can qualify. Production needs authoritative event joins and independent validation of resolution and execution.
+
+## F11 learning and practice
+
+F10-preview.1 remains unchanged. F11 displays eligible contribution-backed skills separately from preparation. No learning entry is a reputation input. See [readiness](LEARNING_EVIDENCE_AND_READINESS.md).
+
+The combined F11 replay preserved the F10 summary before and after learning for zero and one accepted claim. Financial authorization of SET-901 still contributes no completed execution or promotion.
