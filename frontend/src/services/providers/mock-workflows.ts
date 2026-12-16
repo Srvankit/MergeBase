@@ -396,6 +396,9 @@ export function createWorkflows(
               .filter((s) => s.id === source.id)
               .map((s) => ({
                 claim: s.claim,
+                ...(who === null && s.owner && s.owner !== "guest"
+                  ? { subject: "demo-" + s.owner }
+                  : {}),
                 version: s.version,
                 entered: s.entered,
                 state: s.state,

@@ -75,3 +75,7 @@ Maintainer uses Application, workspace panes, compact status tags, F06 bars, rev
 ## F09 administration
 
 The operations shell uses Geist for labels, mono references, semantic surface tokens, responsive record grids and labelled count bars. Motion is finite and honors reduced motion. The access illustration is decorative. See [administration](ADMINISTRATION_DASHBOARD.md).
+
+## F10 developer identity
+
+The profile surface reuses theme tokens, Geist, JetBrains Mono and application primitives. A six-position orbital illustration accompanies focusable dimension buttons. Activity cells include accessible UTC date and count names. The passport print layout removes navigation and ornamental SVG.

@@ -50,3 +50,7 @@ The simulation shows the provisional inactivity warning threshold. No scheduled 
 The Funder view reads sponsored contribution states from the same participation records. It cannot edit protected work or read private Hunter history. The shared payment predicates also apply to [Funder reports](FUNDING_ANALYTICS_ARCHITECTURE.md).
 
 F07 verified an Ada-funded issue claimed by Lin, followed by a submission and same-PR revision. The Funder projection showed one participant and two attempts. Legacy F06 personal history remains unattributed pending F14 reconciliation.
+
+## F10 developer identity
+
+The existing reputation path now explains evidence, proposed weights and level requirements. Archive technologies remain contextual. Owner profile, passport, portfolio, privacy, achievements and skill routes are listed in [Developer profiles](DEVELOPER_PROFILE_ARCHITECTURE.md).

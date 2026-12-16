@@ -166,6 +166,7 @@ function Checks({ board: b }: Pick<Props, "board">) {
     </>
   );
 }
+import { maintainer, reliability } from "../profile/engine";
 export function Insights({
   page,
   board: b,
@@ -228,15 +229,15 @@ export function Insights({
           Insufficient evidence. Unrated carries no penalty. This simulation
           computes no reputation score.
         </p>
-        {[
-          "Responsiveness",
-          "Review quality",
-          "Completion reliability",
-          "Dispute history",
-          "Activity",
-        ].map((k, i) => (
+        <p>
+          Proposed weights · minimum {reliability(0).minimum} resolved
+          interactions. Decision volume alone cannot establish eligibility.
+        </p>
+        {maintainer.map(([k, weight], i) => (
           <div className="ticket" key={k}>
-            <b>{k}</b>
+            <b>
+              {k} · {weight}%
+            </b>
             <span>
               {i === 4
                 ? b.decisions.length + " local decisions"
@@ -244,6 +245,21 @@ export function Insights({
             </span>
           </div>
         ))}
+        <h2>Repository governance</h2>
+        {b.repositories.map((r) => (
+          <div key={r.id} className="grid min-w-0 gap-2 border-t py-3">
+            <b>{r.name}</b>
+            <span>
+              Catalog · {r.issues[0]?.source.repo.trust ?? "Unknown"} ·{" "}
+              {b.decisions.filter((d) => d.repository === r.id).length} recorded
+              decisions · Reliability unrated
+            </span>
+          </div>
+        ))}
+        <p>
+          Consent and review records do not change trust. Resolved dispute
+          evidence unavailable. Endorsement issuance is restricted.
+        </p>
       </section>
     );
   return (

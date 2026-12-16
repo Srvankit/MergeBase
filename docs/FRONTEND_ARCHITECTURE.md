@@ -49,3 +49,7 @@ The [Maintainer dashboard](MAINTAINER_DASHBOARD.md) uses the Application shell a
 The /admin catch-all reuses Application and the existing theme, command, chart and dialog primitives. AdminService produces capability-scoped rows from a replay snapshot, with local filtering and ten records per page. See [routes](ADMINISTRATION_DASHBOARD.md).
 
 The administration overview distinguishes current claims from historical financial records. Reconciliation displays missing historical decision references separately from aggregate arithmetic. The production entry gate is independent of participant login.
+
+## F10 developer identity
+
+ProfileService composes current identity and validated workflow replay. The public Shell receives scoped cards and neutral navigation. Hunter pages use the existing Application shell. [Profile architecture](DEVELOPER_PROFILE_ARCHITECTURE.md) describes routing, animation and accessibility.

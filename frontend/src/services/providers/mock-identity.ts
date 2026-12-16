@@ -26,6 +26,9 @@ const people = {
   studio: ["New contributor", "studio-demo"],
   restricted: ["Restricted demo", "restricted-demo"],
 } as const;
+export const publicSlug = (key: Demo) => people[key][1];
+export const subjectFor = (slug: string) =>
+  (Object.keys(people) as Demo[]).find((key) => publicSlug(key) === slug);
 const known = (k: unknown): k is Demo =>
   typeof k === "string" && Object.hasOwn(people, k);
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;

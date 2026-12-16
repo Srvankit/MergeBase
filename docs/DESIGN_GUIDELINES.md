@@ -105,3 +105,7 @@ Separate human findings, provider checks and financial outcomes visually. Keep r
 ## F09 administration
 
 Expose the active fictional grant and dataset scope before actions. Keep unavailable evidence visible. Give confirmation dialogs a target, reason and consequence. Never signal execution when only authorization occurred.
+
+## F10 developer identity
+
+Prefer explicit evidence references and counts over score-like decoration. Identify contextual technologies and locked previews. Show missing evidence without drawing an artificial radar area. Keep the public view independent of the viewing account.

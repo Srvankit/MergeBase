@@ -22,6 +22,7 @@ export type Stage =
   | "Review";
 export type Connection = "Disconnected" | "Connected" | "Cancelled" | "Failed";
 export type Progress = {
+  publication?: import("./profile").Publication;
   name: string;
   handle: string;
   bio: string;

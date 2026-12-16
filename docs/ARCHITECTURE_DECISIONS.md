@@ -83,3 +83,7 @@ F08 finalization retains catalog object identity for indexing and protects share
 Separate operator MFA from participant identity. Reuse workflow replay for oversight and keep financial scenario data outside historical ownership. Project SET-901 from its authorization event to avoid mutable copies. Production routes fail closed. See [access decisions](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md).
 
 F09 finalization binds confirmation to a single operator snapshot and verifies audit persistence before reporting success. Historical allocation arithmetic and evidence completeness are separate checks. No historical winner relationships are reconstructed.
+
+## F10 developer identity
+
+Use provider aliases for stable public lookup and retain subject ownership across edits. Extend F05 progress with optional v1 publication preferences. Reuse F08 evidence checks for both pending decisions and accepted evidence. Preserve live workflow eligibility independently from preview thresholds. Export uses native print from a freshly authorized public projection.

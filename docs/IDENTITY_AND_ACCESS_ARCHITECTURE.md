@@ -54,3 +54,7 @@ F08 invalidates captured work on a completed profile's active role transition. B
 ## F09 administration
 
 Participant roles remain unchanged. A separate expiring challenge and fixed grants govern /admin in development. [Operator permissions](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md) cannot be assigned through onboarding.
+
+## F10 developer identity
+
+A legacy visibility flag alone publishes nothing. The optional publication object and recruiter preference are validated separately. Public names and headlines are shared only after opt-in. [Profile visibility](PROFILE_PRIVACY_AND_VISIBILITY.md) describes field gates and invalid storage handling.
