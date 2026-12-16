@@ -71,3 +71,15 @@ Derive the [funding ledger](FUNDING_ANALYTICS_ARCHITECTURE.md) from existing rec
 ### F07 audit decision
 
 Persist the provider response timestamp with each new simulated funding event. Keep absent legacy dates unknown. Do not backfill using a draft date, current clock or receipt visit. Historical sponsor matching is deferred to F14 and requires explicit associations before joining archived Hunter contributions to funders.
+
+## F08 Maintainer dashboard
+
+Extend the versioned workflow log for consent submission and review. Replay evaluates decisions against the applicable repository and latest claim revision. Avoid a separate Maintainer store for shared evidence. Use a mock assignment directory because public repository projections lack authoritative GitHub IDs. See [F08 governance](REPOSITORY_GOVERNANCE_ARCHITECTURE.md).
+
+F08 finalization retains catalog object identity for indexing and protects shared terms against mutation. New merged scenario submissions persist separate mock verification and merge evidence per revision. Replaying an old submission cannot infer a historical provider timestamp. Technical acceptance applies to one contribution and never allocates a financial reward.
+
+## F09 administration
+
+Separate operator MFA from participant identity. Reuse workflow replay for oversight and keep financial scenario data outside historical ownership. Project SET-901 from its authorization event to avoid mutable copies. Production routes fail closed. See [access decisions](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md).
+
+F09 finalization binds confirmation to a single operator snapshot and verifies audit persistence before reporting success. Historical allocation arithmetic and evidence completeness are separate checks. No historical winner relationships are reconstructed.

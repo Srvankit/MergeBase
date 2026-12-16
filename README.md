@@ -73,3 +73,11 @@ Run `.\scripts\web.ps1 dev`, open [sign-in](http://127.0.0.1:3000/auth/sign-in) 
 ## F07 Funder workspace
 
 Start `.\scripts\web.ps1 dev`, select Ada and activate Funder in [Workspace](http://127.0.0.1:3000/workspace). See the [route map and simulated financial workflows](docs/FUNDER_DASHBOARD.md). Run `.\scripts\web.ps1 test:funder` with Chrome and the dev server on port 3000. Local review gallery at `frontend/coverage/f07-review.html` is ignored by Git.
+
+## F08 Maintainer workspace
+
+Run `.\scripts\web.ps1 dev`, sign in as Ada and activate Maintainer. Open the [dashboard](http://127.0.0.1:3000/workspace/maintainer). See the [route map](docs/MAINTAINER_DASHBOARD.md) and [cross-role simulation](docs/CROSS_ROLE_WORKFLOW_INTEGRATION.md). With the dev server and Chrome, run `.\scripts\web.ps1 test:maintainer`.
+
+## F09 administration
+
+Start the local development server with `.\scripts\web.ps1 dev`. Open http://127.0.0.1:3000/admin/sign-in for the fictional operator flow. See [administration](docs/ADMINISTRATION_DASHBOARD.md). Run `.\scripts\web.ps1 test:admin` in a second terminal. Production disables operator access.

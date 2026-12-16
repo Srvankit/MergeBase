@@ -39,3 +39,13 @@ One App Router catch-all renders the existing Application shell with grouped nav
 ## F07 Funder dashboard
 
 The [Funder workspace](FUNDER_DASHBOARD.md) uses one optional catch-all below /workspace/funder. The board resolves allowed suffixes and account-local details, composes Application and passes a typed snapshot to project, ledger and analytics views. Pure financial projections live in features/funder/finance.ts.
+
+## F08 Maintainer dashboard
+
+The [Maintainer dashboard](MAINTAINER_DASHBOARD.md) uses the Application shell and a scoped optional catch-all. Directory, inspection and analytics consume one repository projection. The governance adapter references the shared F04 event stream, F05 identity, F06 attempts and F07 participant projections.
+
+## F09 administration
+
+The /admin catch-all reuses Application and the existing theme, command, chart and dialog primitives. AdminService produces capability-scoped rows from a replay snapshot, with local filtering and ten records per page. See [routes](ADMINISTRATION_DASHBOARD.md).
+
+The administration overview distinguishes current claims from historical financial records. Reconciliation displays missing historical decision references separately from aggregate arithmetic. The production entry gate is independent of participant login.

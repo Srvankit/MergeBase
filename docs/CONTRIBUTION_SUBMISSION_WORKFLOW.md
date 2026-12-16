@@ -37,3 +37,13 @@ A repeat without the expected predecessor and commit is rejected. Replaying an a
 The existing mergebase.workflows.v1 log gains a submit event. Inputs are validated again during replay and projections reconstructed. Invalid events are ignored. Production retains development seat and submission events without activating them. Existing untagged events remain guest-owned. Browser data can be inspected, edited or lost. Snapshot checks are best effort and cannot serialize simultaneous tabs. Do not treat local indexes as production IDs or use older writers on new logs.
 
 The backend must supply immutable participant, repository, pull request and revision IDs, authenticated ownership checks, trusted clocks, atomic capacity, idempotent commands, verified provider evidence and append-only audit history. Consequences of the provisional 72-hour review window, revision after deadline, consent changes, evidence sufficiency, conflicts, ties, disputes and final eligibility require policy decisions. No automatic inactivity job or financial transition was introduced.
+
+## F08 Maintainer dashboard
+
+A development Hunter can select the existing merged 705 scenario. The shared attempt can receive independent feedback, a same-PR revision and a new decision. Reviewer attribution and findings follow the attempt. See [review policy](CONTRIBUTION_REVIEW_WORKFLOW.md).
+
+For F08, each eligible 705 revision has its own simulated verification and merge evidence. Older submissions without provider times stay undated even if a merge flag exists. Earlier review feedback remains associated with its own attempt.
+
+## F09 administration
+
+Operations counts claims with at least one attempt and shows each revision separately. Administrators cannot author merge evidence, accept work or select a winner. See [administration](ADMINISTRATION_DASHBOARD.md).

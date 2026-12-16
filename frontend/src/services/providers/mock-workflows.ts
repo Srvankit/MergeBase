@@ -1,5 +1,17 @@
+import type {
+  Governance,
+  Decision,
+  DecisionInput,
+  ManagedIssue,
+} from "../contracts/maintainer";
+import { sponsoredCatalog } from "../../mocks/funder.ts";
+import { permissions, proposals, reviews } from "../../mocks/maintainer.ts";
+import { eligible } from "../../features/maintainer/policy.ts";
 import type { Input, Participation } from "../contracts/hunter";
-import { attempt } from "../../features/hunter/verification.ts";
+import {
+  attempt,
+  providerEvidence,
+} from "../../features/hunter/verification.ts";
 import { identity } from "./mock-identity.ts";
 import type { Scope } from "../contracts/identity";
 import { inventory, asOf } from "../../mocks/marketplace.ts";
@@ -37,6 +49,14 @@ const hour = day / 24;
 const initial = Date.parse(asOf);
 export const due = (days: number) =>
   new Date(initial + days * day).toISOString() as UtcTimestamp;
+// Preserve object identity for marketplace indexing without exposing mutable terms.
+function immutable<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) immutable(child);
+    Object.freeze(value);
+  }
+  return value;
+}
 const sources = inventory.filter((o): o is Source => o.kind !== "practice");
 const sourceFor = (id: string) => sources.find((o) => o.id === id);
 const fixtureConsent = (o: Source) =>
@@ -51,7 +71,13 @@ const validOwner = (entry: Owned<object>) =>
   entry.owner === undefined ||
   ["guest", "ada", "lin", "studio"].includes(entry.owner);
 type Event =
-  | { type: "submit"; input: Input }
+  | { type: "propose"; draft: Draft }
+  | { type: "decision"; input: DecisionInput }
+  | {
+      type: "submit";
+      input: Input;
+      evidence?: ReturnType<typeof providerEvidence>;
+    }
   | {
       type: "fund";
       respondedAt?: number;
@@ -70,8 +96,9 @@ function reject(
 export function createWorkflows(
   storage?: Pick<Storage, "getItem" | "setItem">,
   development = false,
-  consent: WorkflowService["consent"] = fixtureConsent,
+  baseline: WorkflowService["consent"] = fixtureConsent,
   context?: () => Scope,
+  inspect?: (data: Governance, funding: Owned<Receipt>[]) => void,
 ): WorkflowService {
   const owner = () => context?.().owner ?? "guest";
   const checkWrite = () => {
@@ -313,6 +340,211 @@ export function createWorkflows(
     }
     project(id);
   }
+  const requests = proposals();
+  let samples = reviews();
+  const decisions: Decision[] = [];
+  function proposal(o: Source) {
+    return requests.find(
+      (p) => sourceFor(p.draft.issue)?.issue.id === o.issue.id,
+    );
+  }
+  const consent: WorkflowService["consent"] = (o) => {
+    if (o.kind === "funded") return baseline(o);
+    const p = proposal(o);
+    return p?.status ?? baseline(o);
+  };
+  function snapshot(who: Owner | null): Governance {
+    const directory = who
+      ? permissions.filter((r) => r.owner === who)
+      : [
+          ...new Map(
+            items.flatMap((o) =>
+              o.kind === "practice"
+                ? []
+                : [
+                    [
+                      o.repo.fullName,
+                      {
+                        name: o.repo.fullName,
+                        id:
+                          permissions.find((r) => r.name === o.repo.fullName)
+                            ?.id ??
+                          "catalog-" +
+                            encodeURIComponent(o.repo.fullName).replaceAll(
+                              "%",
+                              "-",
+                            ),
+                      },
+                    ] as const,
+                  ],
+            ),
+          ).values(),
+        ];
+    const repositories = directory.map(({ id, name }) => ({
+      id,
+      name,
+      issues: items.flatMap((source): ManagedIssue[] => {
+        if (source.kind === "practice" || source.repo.fullName !== name)
+          return [];
+        const funded = source.kind === "funded";
+        const request = proposal(source);
+        const receipt = receipts.find(
+          (r) => r.id === source.id && r.state === "confirmed",
+        );
+        const participants = funded
+          ? [...seats, ...samples]
+              .filter((s) => s.id === source.id)
+              .map((s) => ({
+                claim: s.claim,
+                version: s.version,
+                entered: s.entered,
+                state: s.state,
+                attempts: s.attempts,
+                author: s.owner === "guest" ? "Guest participant" : s.actor,
+                conflict: s.owner === who || s.owner === "guest",
+              }))
+          : [];
+        const spec = funded ? sampleSpec(source) : undefined;
+        if (spec && receipt)
+          for (const k of Object.keys(spec))
+            Object.assign(spec, {
+              [k]: receipt.draft[k as keyof typeof spec],
+            });
+        return [
+          {
+            source,
+            spec,
+            approval: consent(source),
+            proposal:
+              !funded && request?.draft.issue === source.id
+                ? request
+                : undefined,
+            participants,
+            queue: funded ? queue(source.id).length : 0,
+            now: now(source.id),
+            conflict:
+              receipt?.owner === who ||
+              request?.by === who ||
+              (who === "ada" && sponsoredCatalog.includes(source.id)),
+          },
+        ];
+      }),
+    }));
+    return {
+      today: Math.max(
+        initial,
+        ...repositories.flatMap((r) => r.issues.map((i) => i.now)),
+      ),
+      readonly: !development,
+      repositories,
+      decisions: decisions.filter((d) =>
+        repositories.some((r) => r.id === d.repository),
+      ),
+    };
+  }
+  function record(input: DecisionInput, who: Owner) {
+    const { target, repository, kind, summary, findings } = input;
+    const repo = snapshot(who).repositories.find((r) => r.id === repository);
+    if (
+      !repo ||
+      typeof target !== "string" ||
+      !target ||
+      Object.keys(input).some(
+        (k) =>
+          ![
+            "target",
+            "repository",
+            "version",
+            "kind",
+            "summary",
+            "findings",
+            "confirmed",
+            "compliant",
+          ].includes(k),
+      ) ||
+      input.version !== 1 ||
+      input.confirmed !== true ||
+      typeof summary !== "string" ||
+      !summary.trim() ||
+      summary.length > 500 ||
+      typeof findings !== "string" ||
+      findings.length > 800 ||
+      typeof input.compliant !== "boolean"
+    )
+      reject("Review scope or confirmation invalid.");
+    const i = repo.issues.find(
+      (i) =>
+        i.proposal?.id === target ||
+        i.participants.some((p) => p.attempts.at(-1)?.id === target),
+    );
+    if (!i || i.conflict)
+      reject("Independent review required or stale record.");
+    let revision: string | undefined;
+    if (i.proposal) {
+      const p = i.proposal;
+      if (kind === "Revoked") {
+        if (
+          p.status !== "Granted" ||
+          receipts.some(
+            (r) => r.draft.issue === p.draft.issue && r.state !== "failed",
+          )
+        )
+          reject("Existing obligations require independent resolution.");
+      } else if (
+        p.status !== "Pending" ||
+        (kind !== "Granted" && kind !== "Denied")
+      )
+        reject("Consent has changed.");
+      p.status = kind;
+    } else {
+      const p = i.participants.find((s) => s.attempts.at(-1)?.id === target);
+      const a = p?.attempts.at(-1);
+      if (
+        !p ||
+        !a ||
+        p.conflict ||
+        p.state !== "active" ||
+        p.version !== 1 ||
+        a.version !== 1 ||
+        a.review !== "Pending" ||
+        !findings.trim() ||
+        i.approval !== "Granted"
+      )
+        reject("Review unavailable for this attempt.");
+      if (kind === "Accepted") {
+        if (!input.compliant || !eligible(i, p, a))
+          reject("Verification, merge and compliance required.");
+        a.state = "accepted";
+      } else if (kind === "Rejected") a.state = "rejected";
+      else if (kind !== "Changes requested") reject("Invalid review.");
+      a.decision = {
+        reviewer: who,
+        at: i.now,
+        id: "decision-" + (events.length + 1),
+      };
+      a.review = kind;
+      a.feedback = summary + " · " + findings;
+      revision = a.revisionId;
+    }
+    decisions.push({
+      id: "decision-" + (events.length + 1),
+      actor: who,
+      issue: i.source.issue.id,
+      listing: i.source.id,
+      at: i.now,
+      revision,
+      claim: i.participants.find((s) => s.attempts.at(-1)?.id === target)
+        ?.claim,
+      target,
+      repository,
+      kind,
+      summary,
+      findings,
+      confirmed: true,
+      compliant: input.compliant,
+      version: 1,
+    });
+  }
   function validate(d: Draft, step: number) {
     const source = sourceFor(d.issue);
     const duplicate = items.some(
@@ -339,14 +571,39 @@ export function createWorkflows(
         "Funding is unresolved for this issue. Await provider review.";
     return errors;
   }
-  function apply(event: Owned<Event>) {
+  function apply(event: Owned<Event>, fresh = false) {
     if (!validOwner(event)) reject("Invalid demo scope.");
     if (events.length >= policy.maxEvents)
       reject(
         "Demo history full. Export your notes before clearing site data.",
         "storage",
       );
-    if (event.type === "seat") seat(event);
+    if (event.type === "propose") {
+      const d = event.draft,
+        source = sourceFor(d.issue);
+      if (
+        !event.owner ||
+        event.owner === "guest" ||
+        !source ||
+        source.kind === "funded" ||
+        !validShape(d) ||
+        requests.some((p) => p.draft.id === d.id) ||
+        receipts.some((r) => r.draft.id === d.id) ||
+        proposal(source) ||
+        !["Required", "Pending"].includes(baseline(source)) ||
+        [1, 2, 3, 4, 5].some((n) => Object.keys(validate(d, n)).length)
+      )
+        reject("A complete eligible proposal is required.");
+      requests.push({
+        id: "proposal-" + (events.length + 1),
+        by: event.owner,
+        draft: d,
+        at: initial,
+        status: "Pending",
+      });
+    } else if (event.type === "decision")
+      record(event.input, event.owner ?? "guest");
+    else if (event.type === "seat") seat(event);
     else if (event.type === "submit") {
       const p = seats.find(
         (x) => x.claim === event.input.claim && x.owner === event.owner,
@@ -361,7 +618,24 @@ export function createWorkflows(
         consent(o) !== "Granted"
       )
         reject("Submission unavailable.");
-      p.attempts.push(attempt(o, p, event.input, now(p.id)));
+      const a = attempt(o, p, event.input, now(p.id));
+      if (a.merged && a.checks.result === "Successful") {
+        // The 705 scenario delivers separate verification and merge events.
+        const expected = providerEvidence(
+          o,
+          a,
+          p.actor,
+          now(p.id) + 60000,
+          now(p.id) + 120000,
+        );
+        if (fresh) event.evidence = expected;
+        if (JSON.stringify(event.evidence) === JSON.stringify(expected)) {
+          a.checks.evidence = expected;
+          clock.set(p.id, expected.mergedAt!);
+          project(p.id);
+        }
+      }
+      p.attempts.push(a);
     } else if (event.type === "fund") {
       const { draft: d, outcome, version } = event;
       if (
@@ -378,6 +652,15 @@ export function createWorkflows(
       const error = Object.values(validate(d, 7))[0];
       if (error) reject(error, "invalid");
       const s = sourceFor(d.issue)!;
+      const approval = proposal(s);
+      if (
+        approval &&
+        (approval.by !== event.owner ||
+          JSON.stringify(approval.draft) !== JSON.stringify(d))
+      )
+        reject(
+          "Consent is bound to the original owner and reviewed specification.",
+        );
       const id =
         "funded-" +
         (1000 +
@@ -487,15 +770,23 @@ export function createWorkflows(
   function commit(event: Event) {
     checkWrite();
     const before = items,
+      previousRequests = structuredClone(requests),
+      previousSamples = structuredClone(samples),
+      previousDecisions = decisions.length,
       oldSeats = structuredClone(seats),
       length = receipts.length,
       n = events.length,
       priorDrafts = drafts;
-    const id = event.type === "seat" ? event.id : "",
+    const id =
+        event.type === "seat"
+          ? event.id
+          : event.type === "submit"
+            ? (seats.find((s) => s.claim === event.input.claim)?.id ?? "")
+            : "",
       count = released.get(id) ?? 0,
       time = now(id);
     try {
-      apply(structuredClone({ ...event, owner: owner() }));
+      apply(structuredClone({ ...event, owner: owner() }), true);
       if (event.type === "fund")
         drafts = drafts.filter(
           (x) => !owned(x, owner()) || x.draft.id !== event.draft.id,
@@ -503,6 +794,9 @@ export function createWorkflows(
       persist();
     } catch (error) {
       items = before;
+      requests.splice(0, requests.length, ...previousRequests);
+      samples = previousSamples;
+      decisions.length = previousDecisions;
       seats = oldSeats;
       events.length = n;
       receipts.length = length;
@@ -521,7 +815,13 @@ export function createWorkflows(
         for (const e of data.events.slice(0, policy.maxEvents)) {
           try {
             // Preserve legacy development seats across production draft writes.
-            if (!development && (e?.type === "seat" || e?.type === "submit"))
+            if (
+              !development &&
+              (e?.type === "seat" ||
+                e?.type === "submit" ||
+                (e?.type === "decision" &&
+                  !e.input?.target?.startsWith("proposal-")))
+            )
               events.push(e);
             else apply(e);
           } catch {
@@ -553,6 +853,8 @@ export function createWorkflows(
   } catch {
     /* Invalid or unavailable storage starts an empty simulation. */
   }
+  if (inspect)
+    inspect(structuredClone(snapshot(null)), structuredClone(receipts));
   function setDrafts(next: Saved[]) {
     const old = drafts;
     drafts = next;
@@ -564,6 +866,28 @@ export function createWorkflows(
     }
   }
   return {
+    governance() {
+      const s = context?.();
+      if (!s?.maintainer || !s.write) reject("Active Maintainer required.");
+      return structuredClone(snapshot(s.owner));
+    },
+    decide(input) {
+      if (!development || !context?.().maintainer)
+        reject("Development Maintainer required.");
+      commit({ type: "decision", input });
+    },
+    propose(draft) {
+      if (!development || !context?.().funder)
+        reject("Development Funder required.");
+      if (drafts.some((x) => x.draft.id === draft.id && !owned(x, owner())))
+        reject("Draft unavailable.");
+      commit({ type: "propose", draft });
+    },
+    proposals() {
+      const s = context?.();
+      if (!s?.funder || !s.write) reject("Active Funder required.");
+      return structuredClone(requests.filter((p) => p.by === s.owner));
+    },
     portfolio() {
       const scope = context?.();
       if (!scope?.funder || !scope.write || scope.owner === "guest")
@@ -572,12 +896,11 @@ export function createWorkflows(
       const ids = new Set(
         mine.filter((r) => r.state === "confirmed").map((r) => r.id),
       );
-      if (scope.owner === "ada")
-        for (const id of ["funded-1", "funded-3", "funded-5"]) ids.add(id);
+      if (scope.owner === "ada") for (const id of sponsoredCatalog) ids.add(id);
       const sponsored = items
         .filter((o): o is Funded => o.kind === "funded" && ids.has(o.id))
         .map((opportunity) => {
-          const people = seats
+          const people = [...seats, ...samples]
             .filter((s) => s.id === opportunity.id)
             .map((s, i) => ({
               label: "Participant " + (i + 1),
@@ -630,8 +953,8 @@ export function createWorkflows(
       commit({ type: "submit", input });
       return seats.find((p) => p.claim === input.claim)!.attempts.at(-1)!.id;
     },
-    catalog: () => items,
-    sources: () => sources,
+    catalog: () => immutable(items),
+    sources: () => immutable(sources),
     consent,
     validate,
     eligibility(id, actor, scenario) {
@@ -682,11 +1005,11 @@ export function createWorkflows(
       return Object.fromEntries(
         Object.keys(publicSpec).map((k) => [
           k,
-          draft[k as keyof typeof publicSpec],
+          structuredClone(draft[k as keyof typeof publicSpec]),
         ]),
       ) as typeof publicSpec;
     },
-    drafts: () => drafts.filter((x) => owned(x, owner())),
+    drafts: () => structuredClone(drafts.filter((x) => owned(x, owner()))),
     save(draft, step) {
       checkWrite();
       if (
@@ -707,7 +1030,7 @@ export function createWorkflows(
       if (next.length > policy.maxDrafts)
         reject("Draft limit reached. Delete a draft first.", "storage");
       setDrafts(next);
-      return saved;
+      return structuredClone(saved);
     },
     remove(id) {
       checkWrite();

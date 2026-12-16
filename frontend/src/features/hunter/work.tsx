@@ -342,6 +342,18 @@ function Editor({ w, service }: { w: Work } & Props) {
               >
                 Use fictional reference
               </button>
+              {!a && process.env.NODE_ENV === "development" && (
+                <button
+                  onClick={() =>
+                    update({
+                      ...input,
+                      reference: fixtureReference(o, w.claim, 705),
+                    })
+                  }
+                >
+                  Use merged example
+                </button>
+              )}
               <small>
                 {same
                   ? "Confirming creates a new simulated commit on this PR."
@@ -469,7 +481,10 @@ export function Detail(props: Props & { id: string }) {
               <small>
                 {a.review === "Pending"
                   ? "Awaiting maintainer"
-                  : "Demo maintainer · " + o.maintainer + " · " + stamp(a.at)}
+                  : "Demo maintainer · " +
+                    (a.decision?.reviewer ?? o.maintainer) +
+                    " · " +
+                    stamp(a.decision?.at ?? a.at)}
               </small>
               <p>{a.feedback}</p>
             </div>
