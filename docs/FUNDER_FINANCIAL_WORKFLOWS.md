@@ -29,3 +29,7 @@ Only one full allocation can support a simulated settlement. Completed payout re
 Submitted consent appears in Funder drafts and consent tracking. The permitted contribution projection reflects the latest maintainer decision and retained attempts. Acceptance adds no expenditure or settlement and grants no payment authority. Historical attribution remains deferred to F14.
 
 F08 technical acceptance changes the contribution projection only. Two accepted Open Race candidates do not create competing financial allocations. The Studio walkthrough retains USD 110 gross and USD 0 completed settlement across two attempts. Existing F07 fee, currency, deduplication and refund safeguards remain in force.
+
+## F09 administration
+
+The separate SET-901 status appears on Studio’s Funder overview after simulated authorization. No new receipt or completed expense enters F07 totals. See [financial governance](FINANCIAL_GOVERNANCE_ARCHITECTURE.md).

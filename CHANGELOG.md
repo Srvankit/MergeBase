@@ -1,5 +1,13 @@
 # Changelog
 
+## F09 · Administration and governance · Engineering finalized locally · 2026-12-16
+
+- Added a development-only operator session, simulated MFA, fixed capabilities, scoped navigation, inspection histories and review previews.
+- Projected catalog records and contribution revisions into oversight. Preserved winner restrictions, independent consent and technical review.
+- Added a separate authorization demonstration, illustrative balanced journal, reconciliation checks, disputes, risk and policy previews. No provider execution.
+- Added Node and Chrome coverage plus an ignored visual review gallery.
+- Bound sessions to individual challenges, verified audit writes, separated current and historical metrics and surfaced reconciliation exceptions. Confirmed the three F07 receipts and the independent SET-901 authorization. Final suite includes 233 Node tests.
+
 ## F08 · Maintainer dashboard · Engineering finalized locally · 2026-12-16
 
 - Added permission-scoped repository and issue management, consent review, contribution inspection, decision history, analytics and GitHub integration previews.

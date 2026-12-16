@@ -1,4 +1,5 @@
 "use client";
+import { Allocation } from "../admin/allocation";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -157,7 +158,10 @@ function Board({ account, path }: { account: Account; path: string[] }) {
           {!valid ? (
             <Empty>Unknown workspace route.</Empty>
           ) : page === "" ? (
-            <Overview {...props} />
+            <>
+              <Allocation />
+              <Overview {...props} />
+            </>
           ) : page === "analytics" || page === "reports" ? (
             <Analytics {...props} printing={page === "reports"} />
           ) : page === "drafts" ? (

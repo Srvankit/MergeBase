@@ -71,3 +71,9 @@ Acknowledge within 24 hours. Allow 72 hours for evidence submission. Target reso
 Repository authority requires an explicit simulated assignment, active role and valid session. A contributor cannot review their own work. An owner conflict requires independent resolution. Approval binds the submitted v1 terms. Denial and revocation preserve history. Existing obligations restrict revocation. Rejection never releases a claim or reverses money. Acceptance requires verified timely merged evidence and an independent review of the latest eligible attempt. It neither picks a winner nor grants settlement authority. Existing provisional timers remain unchanged.
 
 F08 acceptance requires valid provider verification and merge evidence for the specific claim, current revision and accepted specification. Required CI jobs must pass. Both submission and merge must precede the bounty deadline. Review can occur later. Several independently eligible contributions may receive technical acceptance without selecting a winner, reserving funds or creating payouts.
+
+## F09 administration
+
+An operator review changes no participant rights, consent, eligibility, trust or earnings. Technical acceptance cannot resolve winners. Only a separately resolved provider example supports simulated authorization. No payout, refund, dispute outcome or retroactive policy change follows. See [financial governance](FINANCIAL_GOVERNANCE_ARCHITECTURE.md).
+
+F09 finalization keeps historical settlements separate from current technical acceptance. Financial arithmetic cannot supply missing winner evidence. The only authorizable example remains SET-901. No binding adjudication or trust progression is permitted.

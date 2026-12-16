@@ -50,3 +50,7 @@ Switching to Hunter cannot authorize claims, queue entry or submissions against 
 The Maintainer scope requires a completed, active workspace session with Maintainer selected. The provider separately checks explicit repository assignments and actor conflicts. Studio has none. Sign-in, connection state and role selection cannot grant repository authority.
 
 F08 invalidates captured work on a completed profile's active role transition. Before consuming an open confirmation, recheck the persisted active role, session and workflow snapshot. A return to the previous role requires a new confirmation.
+
+## F09 administration
+
+Participant roles remain unchanged. A separate expiring challenge and fixed grants govern /admin in development. [Operator permissions](ADMINISTRATIVE_ACCESS_ARCHITECTURE.md) cannot be assigned through onboarding.

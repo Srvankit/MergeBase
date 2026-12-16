@@ -4,6 +4,7 @@ import type {
   DecisionInput,
   ManagedIssue,
 } from "../contracts/maintainer";
+import { sponsoredCatalog } from "../../mocks/funder.ts";
 import { permissions, proposals, reviews } from "../../mocks/maintainer.ts";
 import { eligible } from "../../features/maintainer/policy.ts";
 import type { Input, Participation } from "../contracts/hunter";
@@ -97,6 +98,7 @@ export function createWorkflows(
   development = false,
   baseline: WorkflowService["consent"] = fixtureConsent,
   context?: () => Scope,
+  inspect?: (data: Governance, funding: Owned<Receipt>[]) => void,
 ): WorkflowService {
   const owner = () => context?.().owner ?? "guest";
   const checkWrite = () => {
@@ -351,60 +353,83 @@ export function createWorkflows(
     const p = proposal(o);
     return p?.status ?? baseline(o);
   };
-  function snapshot(who: Owner): Governance {
-    const repositories = permissions
-      .filter((r) => r.owner === who)
-      .map(({ id, name }) => ({
-        id,
-        name,
-        issues: items.flatMap((source): ManagedIssue[] => {
-          if (source.kind === "practice" || source.repo.fullName !== name)
-            return [];
-          const funded = source.kind === "funded";
-          const request = proposal(source);
-          const receipt = receipts.find(
-            (r) => r.id === source.id && r.state === "confirmed",
-          );
-          const participants = funded
-            ? [...seats, ...samples]
-                .filter((s) => s.id === source.id)
-                .map((s) => ({
-                  claim: s.claim,
-                  version: s.version,
-                  entered: s.entered,
-                  state: s.state,
-                  attempts: s.attempts,
-                  author: s.owner === "guest" ? "Guest participant" : s.actor,
-                  conflict: s.owner === who || s.owner === "guest",
-                }))
-            : [];
-          const spec = funded ? sampleSpec(source) : undefined;
-          if (spec && receipt)
-            for (const k of Object.keys(spec))
-              Object.assign(spec, {
-                [k]: receipt.draft[k as keyof typeof spec],
-              });
-          return [
-            {
-              source,
-              spec,
-              approval: consent(source),
-              proposal:
-                !funded && request?.draft.issue === source.id
-                  ? request
-                  : undefined,
-              participants,
-              queue: funded ? queue(source.id).length : 0,
-              now: now(source.id),
-              conflict:
-                receipt?.owner === who ||
-                request?.by === who ||
-                (who === "ada" &&
-                  ["funded-1", "funded-3", "funded-5"].includes(source.id)),
-            },
-          ];
-        }),
-      }));
+  function snapshot(who: Owner | null): Governance {
+    const directory = who
+      ? permissions.filter((r) => r.owner === who)
+      : [
+          ...new Map(
+            items.flatMap((o) =>
+              o.kind === "practice"
+                ? []
+                : [
+                    [
+                      o.repo.fullName,
+                      {
+                        name: o.repo.fullName,
+                        id:
+                          permissions.find((r) => r.name === o.repo.fullName)
+                            ?.id ??
+                          "catalog-" +
+                            encodeURIComponent(o.repo.fullName).replaceAll(
+                              "%",
+                              "-",
+                            ),
+                      },
+                    ] as const,
+                  ],
+            ),
+          ).values(),
+        ];
+    const repositories = directory.map(({ id, name }) => ({
+      id,
+      name,
+      issues: items.flatMap((source): ManagedIssue[] => {
+        if (source.kind === "practice" || source.repo.fullName !== name)
+          return [];
+        const funded = source.kind === "funded";
+        const request = proposal(source);
+        const receipt = receipts.find(
+          (r) => r.id === source.id && r.state === "confirmed",
+        );
+        const participants = funded
+          ? [...seats, ...samples]
+              .filter((s) => s.id === source.id)
+              .map((s) => ({
+                claim: s.claim,
+                version: s.version,
+                entered: s.entered,
+                state: s.state,
+                attempts: s.attempts,
+                author: s.owner === "guest" ? "Guest participant" : s.actor,
+                conflict: s.owner === who || s.owner === "guest",
+              }))
+          : [];
+        const spec = funded ? sampleSpec(source) : undefined;
+        if (spec && receipt)
+          for (const k of Object.keys(spec))
+            Object.assign(spec, {
+              [k]: receipt.draft[k as keyof typeof spec],
+            });
+        return [
+          {
+            source,
+            spec,
+            approval: consent(source),
+            proposal:
+              !funded && request?.draft.issue === source.id
+                ? request
+                : undefined,
+            participants,
+            queue: funded ? queue(source.id).length : 0,
+            now: now(source.id),
+            conflict:
+              receipt?.owner === who ||
+              request?.by === who ||
+              (who === "ada" && sponsoredCatalog.includes(source.id)),
+          },
+        ];
+      }),
+    }));
     return {
       today: Math.max(
         initial,
@@ -828,6 +853,8 @@ export function createWorkflows(
   } catch {
     /* Invalid or unavailable storage starts an empty simulation. */
   }
+  if (inspect)
+    inspect(structuredClone(snapshot(null)), structuredClone(receipts));
   function setDrafts(next: Saved[]) {
     const old = drafts;
     drafts = next;
@@ -869,8 +896,7 @@ export function createWorkflows(
       const ids = new Set(
         mine.filter((r) => r.state === "confirmed").map((r) => r.id),
       );
-      if (scope.owner === "ada")
-        for (const id of ["funded-1", "funded-3", "funded-5"]) ids.add(id);
+      if (scope.owner === "ada") for (const id of sponsoredCatalog) ids.add(id);
       const sponsored = items
         .filter((o): o is Funded => o.kind === "funded" && ids.has(o.id))
         .map((opportunity) => {

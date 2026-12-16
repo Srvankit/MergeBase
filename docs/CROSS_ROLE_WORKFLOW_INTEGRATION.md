@@ -12,3 +12,9 @@ Use a fresh local development session in one browser profile. Switch identities 
 The automated service test uses a USD 100 reward and a three-slot competition. The final projection has one occupied slot, two attempts, one accepted contribution, USD 110 confirmed funding and zero settlement. The Chrome audit repeated this workflow across refreshes with prepared local identities and a step-six draft. Studio saw USD 100 reward plus USD 10 fees with zero completed payouts, pending settlement or refunds. Consent approval alone creates no money. The legacy Hunter archive has no authoritative sponsor join. F14 reconciliation remains deferred.
 
 For a conflict example, an Ada Hunter submission on funded-2 cannot be independently reviewed by Ada. A Studio Maintainer has no repositories. The production build exposes read-only Maintainer views and hides development decisions.
+
+## F09 administration
+
+After the F08 sequence, inspect the accepted revision under /admin/contributions and /admin/winners. The claim has two attempts, one technical acceptance and no resolution. No linked settlement appears. Separately authorize SET-901 through the financial grant. Reload Lin Hunter and Studio Funder to inspect authorization without payout. No historical sponsorship is inferred. See [financial governance](FINANCIAL_GOVERNANCE_ARCHITECTURE.md).
+
+The final audit replayed the shared sequence using deterministic workflow services and seeded browser storage. The latest same-PR revision retained the earlier changes request. Hunter and Funder saw acceptance while administrative oversight kept settlement blocked. The separate SET-901 run checked cancellation, switched operator rejection, refresh and both participant projections.

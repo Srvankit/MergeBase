@@ -71,3 +71,7 @@ Funder reuses the Application sidebar, account menu, shared chart, metric bars a
 ## F08 Maintainer dashboard
 
 Maintainer uses Application, workspace panes, compact status tags, F06 bars, review tickets and a decorative branch diagram. Keep text labels for pending, failed, skipped and unavailable evidence. Use native controls, inline confirmation and stacking at narrow widths.
+
+## F09 administration
+
+The operations shell uses Geist for labels, mono references, semantic surface tokens, responsive record grids and labelled count bars. Motion is finite and honors reduced motion. The access illustration is decorative. See [administration](ADMINISTRATION_DASHBOARD.md).

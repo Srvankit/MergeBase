@@ -1,4 +1,5 @@
 "use client";
+import { Allocation } from "../admin/allocation";
 import { useState } from "react";
 import {
   Compass,
@@ -190,7 +191,10 @@ function Board({ account, path }: { account: Account; path: string[] }) {
           {!valid ? (
             <Empty>Unknown workspace route.</Empty>
           ) : page === "" ? (
-            <Overview {...props} />
+            <>
+              <Allocation />
+              <Overview {...props} />
+            </>
           ) : page === "saved" ? (
             <Collection {...props} />
           ) : page === "reputation" ? (
