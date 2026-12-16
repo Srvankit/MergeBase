@@ -1,5 +1,17 @@
 # Development status · 2026-12-16
 
+## F10 · Developer profiles, reputation and passport · Engineering finalized locally
+
+Started on clean feature/f10-reputation-passport at 2e29d56. Verified finalized F09 34696d5 and F08–F04 ancestry. Local F10 finalization only. No push, merge or F11 work.
+
+See [routes](docs/DEVELOPER_PROFILE_ARCHITECTURE.md), [reputation](docs/REPUTATION_ENGINE_ARCHITECTURE.md), [passport](docs/CONTRIBUTION_PASSPORT.md), [skill evidence](docs/SKILL_EVIDENCE_AND_ACHIEVEMENTS.md) and [privacy](docs/PROFILE_PRIVACY_AND_VISIBILITY.md).
+
+- Reused participant identity and workflow replay. Added explicit publication preferences, evidence-based history, curation, an accessible six-dimension preview and independent governance context. The brief’s proposed weights and levels remain illustrative. Scores stay unrated. Active claims still use workflow policy.
+- One shared acceptance produced one contribution, two attempts, three dimensions with evidence, zero attributable completed settlements and no promotion. Separate SET-901 authorization left the profile unchanged.
+- Finalized F09 had 233 passing Node tests. The initial 60 F10 tests brought the baseline to 293. Nine additional audit cases covered both level gates, invalid inputs, skill parsing, UTC boundaries, revision history and cross-role replay. All 302 passed with no skips. Existing settlement cases now reject unconfirmed or mismatched funding. Formatting, zero-warning lint, strict TypeScript, peer compatibility and production build passed. All ten Chrome regression suites passed after correcting narrow Maintainer rows and isolating the public header. Production smoke covered homepage, Hunter, Funder, Maintainer, restricted administration, seeded public profile, passport and print preview.
+- F10 ran 17 automated axe scans. Sampled layouts fit 320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Keyboard controls, Escape dismissal and reduced-motion sampling passed. Chrome generated populated and empty A4 PDFs. Both passed rendered and extracted-text inspection. Keyboard dialog focus returned to its trigger. Production Maintainer overflow was independently zero at all three narrow widths. The ignored frontend/coverage/f10-review.html gallery loads 45 images and 12 clips. Development public document navigation measured 285.9 ms initially and 223.4 ms in the recorded rerun. Recording temporarily allows motion. Warm production document samples measured 45.9 ms for profile, 39.6 ms for passport and 31.8 ms for reputation. See the developer profile architecture for conditions.
+- Only explicitly published local records appear. No real identity verification, endorsement issuance, hiring, authoritative scoring, historic attribution repair or production visibility enforcement. Physical devices, other engines, manual screen readers and production-scale performance remain unverified.
+
 ## F09 · Administration and governance · Engineering finalized locally
 
 Started on clean feature/f09-admin-dashboard at e9e93b4. Verified ancestry through finalized F08 4a72f67, F07 27b8837, F06 2a590db, F05 19415ab and F04 19efbcf. Local F09 commit only. No push, merge or F10 work.

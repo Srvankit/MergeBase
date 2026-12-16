@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LockKeyhole, GitCommitHorizontal } from "lucide-react";
+import { GitCommitHorizontal } from "lucide-react";
 import { base, type Props, Head, money, Empty } from "./common";
 import { calendar, totals, periods, stamp, utc, latest } from "./analytics";
 import { day } from "../marketplace/presentation";
@@ -392,35 +392,14 @@ export function Reputation({
   return (
     <section className="pane">
       <Head
-        title="Reputation preview"
+        title={compact ? "Reputation preview" : "Hunter archive"}
         href={compact ? "/reputation" : undefined}
       />
       <span className="badge">Unrated · demo evidence only</span>
       <p>
-        {accepted.length} accepted · {tech.length} technologies
+        {accepted.length} accepted including historical samples · {tech.length}{" "}
+        contextual technologies. Archive counts do not grant passport evidence.
       </p>
-      {!compact && (
-        <>
-          {[
-            "Contribution",
-            "Reliability",
-            "Quality",
-            "Experience",
-            "Financial integrity",
-            "Community participation",
-          ].map((label) => (
-            <div className="between" key={label}>
-              <b>{label}</b>
-              <small>Unrated</small>
-            </div>
-          ))}
-          <h2>Achievements</h2>
-          <p>
-            <LockKeyhole size={15} /> First contribution · locked preview. Badge
-            issuance is unavailable.
-          </p>
-        </>
-      )}
       <h2>Skills & growth</h2>
       <p>Self-reported · {p.skills.join(", ") || "None"}</p>
       <p>

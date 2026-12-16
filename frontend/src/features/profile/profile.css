@@ -1,0 +1,427 @@
+.fp {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  --wash: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  --edge: 1px solid var(--border);
+}
+.fp > h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.fp h2 {
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.fp h3 {
+  font-size: 18px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+}
+.fp p {
+  color: var(--secondary-text);
+  line-height: 1.65;
+  font-size: 14px;
+}
+.fp small {
+  display: block;
+  font: 500 11px/1.65 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--secondary-text);
+  text-transform: uppercase;
+}
+.fp small svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.fp-panel,
+.fp-hero,
+.fp-metrics,
+.fp-note,
+.fp-medal {
+  border: var(--edge);
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  min-width: 0;
+}
+.fp-panel,
+.fp-paper,
+.fp-hero > div,
+.fp-share,
+.fp-tree {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fp-note {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--wash);
+}
+.fp-hero,
+.fp-grid,
+.fp-tools,
+.fp-metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.fp-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: 1.55fr 1fr;
+  background:
+    radial-gradient(
+      ellipse at 76% 40%,
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      transparent 54%
+    ),
+    var(--surface);
+}
+.fp-hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--secondary-text) 0.8px, transparent 1px) 0
+    0/17px 17px;
+  opacity: 0.21;
+  mask-image: linear-gradient(100deg, transparent 26%, black);
+  z-index: -1;
+}
+.fp-name,
+.fp-actions,
+.fp-option,
+.fp-tree > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fp-name span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--wash);
+  font: 600 22px var(--font-mono);
+}
+.fp-hero h2 {
+  font-size: clamp(30px, 4.4vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -0.06em;
+}
+.fp .orb {
+  width: min(100%, 290px);
+  margin: auto;
+  fill: none;
+  stroke: color-mix(in srgb, var(--secondary-text) 50%, transparent);
+}
+.fp .orb g,
+.fp .orb .core {
+  stroke: var(--primary);
+  stroke-width: 1.6;
+}
+.fp .orb .core {
+  stroke-width: 4;
+}
+.fp .orb g.chosen circle,
+.fp .orb g circle:first-of-type {
+  fill: var(--primary);
+}
+.fp-radar {
+  text-align: center;
+}
+.fp-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.fp-metrics b {
+  font: 500 clamp(19px, 2.3vw, 30px) var(--font-mono);
+}
+.fp-option {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: var(--edge);
+  padding: 13px 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.fp-option input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.fp-option:hover,
+.fp [aria-pressed="true"],
+.fp-chip:hover {
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.fp-actions a:not(.action) {
+  padding: 9px 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.fp-tree {
+  border-left: 1px solid var(--input);
+  padding-left: 22px;
+}
+.fp-tree > div {
+  position: relative;
+  padding-block: 10px;
+}
+.fp-tree > div:before {
+  position: absolute;
+  content: "";
+  height: 1px;
+  width: 18px;
+  background: var(--primary);
+  left: -22px;
+  top: 23px;
+}
+.fp-tree h3,
+.fp-tree .fp-note {
+  width: 100%;
+}
+.fp-chip {
+  padding: 10px 14px;
+  border: var(--edge);
+  border-radius: 24px;
+  font: 500 13px var(--font-mono);
+}
+.fp summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 550;
+}
+.fp summary svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline: 6px;
+}
+.fp details {
+  border-top: var(--edge);
+}
+.fp details[open] > summary {
+  margin-bottom: 8px;
+}
+.fp-medal {
+  padding: 14px 20px;
+  background: linear-gradient(120deg, var(--wash), transparent);
+}
+.fp-medal svg {
+  color: var(--primary);
+}
+.fp-tools {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.fp-calendar {
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  gap: 5px;
+}
+.fp-calendar button {
+  aspect-ratio: 1;
+  min-height: 26px;
+  border-radius: 5px;
+  background: var(--elevated);
+  border: var(--edge);
+}
+.fp-calendar button[data-count="1"] {
+  background: var(--primary);
+}
+.fp-calendar button[data-count="2"] {
+  background: var(--success);
+}
+.fp-calendar [aria-pressed="true"] {
+  outline: 2px solid var(--foreground);
+}
+.fp progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--primary);
+}
+.fp textarea {
+  min-height: 100px;
+}
+@media (max-width: 1050px) {
+  .fp-calendar {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .fp-tools {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 740px) {
+  .fp-grid,
+  .fp-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fp .orb {
+    max-width: 160px;
+  }
+  .fp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fp-calendar {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .fp .action {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fp-hero,
+  .fp-panel,
+  .fp-metrics > div,
+  .fp-note,
+  .fp-medal,
+  .fp details[open] > p {
+    animation: fp-enter 0.36s var(--ease) backwards;
+  }
+  .fp-metrics > div:nth-child(even) {
+    animation-delay: 70ms;
+  }
+  .fp .orb {
+    animation: fp-orbit 0.8s var(--ease);
+  }
+  .fp .orb g,
+  .fp .orb path {
+    stroke-dasharray: 1000;
+    animation: fp-draw 1.2s var(--ease);
+  }
+  .fp button {
+    transition:
+      background 0.2s,
+      transform 0.2s;
+  }
+  .fp button:hover {
+    transform: translateY(-2px);
+  }
+}
+@keyframes fp-orbit {
+  from {
+    opacity: 0.2;
+    transform: rotate(-30deg) scale(0.9);
+  }
+}
+@keyframes fp-enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(8px);
+  }
+}
+@keyframes fp-draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+}
+@media print {
+  body:has(.fp-paper)
+    :is(
+      header,
+      footer,
+      nav,
+      .fp > h1,
+      .fp > a,
+      .fp > button,
+      .fp-share,
+      .orb,
+      .fp-actions
+    ) {
+    display: none !important;
+  }
+  .fp-paper,
+  .fp-paper * {
+    color: #111 !important;
+    background: white !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  .fp-paper .fp-hero:before {
+    display: none;
+  }
+  .fp-paper .fp-panel,
+  .fp-paper .fp-hero,
+  .fp-paper .fp-metrics {
+    padding: 12px;
+    break-inside: avoid;
+  }
+  .fp-paper h2 {
+    font-size: 22px;
+  }
+  .fp-paper {
+    gap: 8px;
+  }
+  .fp-paper .fp-note {
+    break-inside: avoid;
+  }
+  .fp-paper details {
+    display: block;
+  }
+  .fp-paper summary {
+    padding: 0;
+  }
+}
+
+@media print {
+  body:has(.fp-paper:not(.export-ready)) .fp-paper {
+    display: none;
+  }
+  body:has(.fp-paper:not(.export-ready))::before {
+    content: "Use the public passport export preview to print shared evidence.";
+  }
+}
+
+@media print {
+  html:has(.export-ready),
+  body:has(.export-ready),
+  body:has(.export-ready) .public {
+    background: #fff !important;
+    color-scheme: light;
+  }
+  .export-ready .fp-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .export-ready .fp-hero {
+    grid-template-columns: 1fr;
+  }
+  .export-ready .fp-panel,
+  .export-ready .fp-hero > div,
+  .export-ready .fp-grid {
+    gap: 8px;
+  }
+  .export-ready .fp-medal {
+    padding: 6px;
+  }
+  .export-ready .fp-metrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .export-ready .fp-metrics b {
+    font-size: 16px;
+  }
+  .export-ready p {
+    font-size: 12px;
+  }
+  .export-ready .fp-panel:has(.fp-note) {
+    break-inside: auto;
+  }
+}
+.board .fp .fp-hero h2 {
+  font-size: clamp(26px, 3vw, 44px);
+  line-height: 1.15;
+}
+.fp details,
+.fp button,
+.fp summary {
+  scroll-margin-top: 90px;
+}

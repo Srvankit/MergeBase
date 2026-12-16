@@ -25,3 +25,7 @@ F07 receipts EX-funded-1, EX-funded-3 and EX-funded-5 belong to Ada and contribu
 Outstanding USD 1,200 includes the USD 800 case-4 candidate and USD 400 case-3 authorization. It is neither a sum of reservations nor a spendable balance. J-901 debits USD 110 and credits USD 100 plus USD 10. Missing historical winner and merge references remain unreconciled even when the arithmetic balances. Source checks flag duplicate IDs, mismatched currencies, invalid amounts, conflicting allocations and broken settlement or refund associations. No correction is posted.
 
 SET-901 binds the provider’s specific identities, funding, v1 submission, verification, merge instant, deadline and decision. Unknown or pending funding cannot substitute for confirmation. A successful event changes authorization only. Neither a conflicting account nor the read-only observer can substitute for the designated operator. Real maker-checker and linked-party policies remain undecided.
+
+## F10 developer identity
+
+The passport cannot count SET-901 authorization, unresolved execution or unattributed historical payouts as completed contribution evidence. A separate deterministic test vector checks settlement eligibility without writing simulated completion. F14 remains responsible for historical reconciliation.
