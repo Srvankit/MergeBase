@@ -193,15 +193,32 @@ export function createIdentity(
     show(account);
   }
   function update(p: Progress, connection = active().connection) {
-    const { key } = active();
+    const { key, profile } = active();
     persist(key, p, connection);
+    if (profile.complete && (p.active !== profile.active || !p.complete))
+      generation++;
     show(fixture(key, structuredClone(p), connection));
   }
   return {
     current: () => snapshot,
     capture() {
       const revision = generation;
-      return () => revision === generation && matchesStorage();
+      const captured = snapshot;
+      return () => {
+        if (revision !== generation || !matchesStorage()) return false;
+        if (captured.state !== "active") return true;
+        try {
+          const raw = store.getItem(profileKey(captured.account.key));
+          if (!raw || raw.length >= 16000) return false;
+          const profile = JSON.parse(raw).profile;
+          return (
+            profile?.complete === true &&
+            profile.active === captured.account.profile.active
+          );
+        } catch {
+          return false;
+        }
+      };
     },
     subscribe(fn) {
       listeners.add(fn);
@@ -296,6 +313,10 @@ export function createIdentity(
       return {
         owner: a.key,
         hunter: a.profile.active === "Hunter",
+        maintainer:
+          snapshot.state === "active" &&
+          a.profile.active === "Maintainer" &&
+          a.grants.includes("workspace"),
         funder: a.profile.active === "Funder" && a.grants.includes("workspace"),
         actor:
           a.key === "ada"

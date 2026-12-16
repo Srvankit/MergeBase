@@ -1,0 +1,210 @@
+.maint .board {
+  overflow-wrap: anywhere;
+  gap: 16px;
+}
+.maint .stack {
+  align-content: start;
+  min-width: 0;
+}
+.maint .board .pane {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  animation: arrive 0.38s both;
+}
+.maint .mast {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    110deg,
+    var(--surface) 20%,
+    var(--wash),
+    var(--active)
+  );
+  padding: clamp(20px, 3vw, 36px);
+}
+.maint .mast h2 {
+  font-size: clamp(23px, 2.4vw, 34px);
+  letter-spacing: -0.04em;
+}
+.maint .network {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 46%;
+  color: var(--primary);
+  mask-image: linear-gradient(90deg, transparent, #000 25%);
+}
+.maint .network path {
+  stroke-dasharray: 500;
+  animation: wire 1s both;
+}
+@keyframes wire {
+  from {
+    stroke-dashoffset: 500;
+  }
+}
+.maint .stats,
+.maint .split,
+.maint .shelf,
+.maint .checks,
+.maint .pipeline {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.maint .stats .pane {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.2s;
+}
+.maint .stats strong {
+  grid-column: span 2;
+  font-size: 30px;
+  letter-spacing: -0.05em;
+}
+.maint .stats .pane:nth-child(2),
+.maint .pipeline div:nth-child(2) {
+  animation-delay: 45ms;
+}
+.maint .stats .pane:nth-child(3),
+.maint .pipeline div:nth-child(3) {
+  animation-delay: 90ms;
+}
+.maint .stats .pane:nth-child(4),
+.maint .pipeline div:nth-child(4) {
+  animation-delay: 135ms;
+}
+.maint .stats .pane:hover,
+.maint .record:hover,
+.maint .ticket:hover {
+  background: var(--wash);
+  border-color: var(--glow);
+}
+.maint .split {
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+  align-items: start;
+}
+.maint .shelf {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+.maint .ticket {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: var(--line);
+  padding: 12px 0;
+  transition: background 0.2s;
+}
+.maint .ticket > span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.maint .ticket > span:last-child {
+  margin-left: auto;
+  flex: none;
+  justify-items: end;
+}
+.maint .ticket svg {
+  flex: none;
+}
+.maint .signal {
+  font: 500 11px var(--font-mono);
+  color: var(--foreground);
+  background: var(--background);
+  border: var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  width: fit-content;
+  animation: arrive 0.35s;
+}
+.maint .signal[data-tone="yes"] {
+  background: var(--active);
+  color: var(--primary);
+}
+.maint .signal[data-tone="no"] {
+  color: var(--error);
+}
+.maint code {
+  font: 12px var(--font-mono);
+  background: var(--background);
+  border-radius: 7px;
+  padding: 10px;
+  white-space: normal;
+}
+.maint .pipeline,
+.maint .checks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr));
+  gap: 8px;
+}
+.maint :is(.pipeline, .checks) > div {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--wash);
+  border-radius: 9px;
+  animation: arrive 0.45s both;
+}
+.maint .pipeline > div {
+  border-top: 2px solid var(--glow);
+}
+.maint .board :is(button, select, input, textarea) {
+  max-width: 100%;
+}
+.maint .board button {
+  white-space: normal;
+  height: auto;
+}
+.maint .record {
+  height: 100%;
+  transition: background 0.22s;
+}
+.maint .board label:has(input:checked) {
+  background: var(--wash);
+}
+.maint .board :where(.notice, .entry, .bar, code) {
+  animation: arrive 0.32s both;
+}
+@media (max-width: 1120px) {
+  .maint .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .maint .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .maint .network {
+    opacity: 0.18;
+  }
+  .maint .stats .pane {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    padding: 13px;
+  }
+  .maint .ticket {
+    flex-wrap: wrap;
+  }
+  .maint .ticket > span:last-child {
+    margin: 0;
+    justify-items: start;
+  }
+  .maint .ticket svg {
+    display: none;
+  }
+  .maint .board .row {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maint .board * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -23,3 +23,9 @@ Confirm fee refundability, partial allocations, cancellation after work starts, 
 Provisional dispute targets are 24 hours for acknowledgement, 72 hours for evidence, seven business days for resolution and seven days for appeal. See [business rules](BUSINESS_RULES.md). The preview runs no clocks. A saved cancellation or dispute marker leaves claim capacity, revisions, review rights, payments and refunds untouched.
 
 Only one full allocation can support a simulated settlement. Completed payout requires a linked verified, merged and accepted attempt, a settled payment, completed payout status and no dispute. Refund projections cannot overlap settlement allocations. Pending records remain separate. Partial reservations and fee returns require a future decision.
+
+## F08 Maintainer dashboard
+
+Submitted consent appears in Funder drafts and consent tracking. The permitted contribution projection reflects the latest maintainer decision and retained attempts. Acceptance adds no expenditure or settlement and grants no payment authority. Historical attribution remains deferred to F14.
+
+F08 technical acceptance changes the contribution projection only. Two accepted Open Race candidates do not create competing financial allocations. The Studio walkthrough retains USD 110 gross and USD 0 completed settlement across two attempts. Existing F07 fee, currency, deduplication and refund safeguards remain in force.

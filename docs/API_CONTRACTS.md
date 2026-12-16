@@ -41,3 +41,9 @@ WorkflowService.portfolio() returns owned receipts and sponsored listings with p
 FunderService is the UI port. Portfolio and Snapshot compose existing records. Project is an account-specific view over a source, specification and optional funded opportunity. Entry is a display row, including derived fee rows. ReturnRecord projects a refund reference, amount, status and event time. None is a second writable repository, issue, bounty, claim, submission, funding transaction, settlement or refund.
 
 A REST adapter should resolve ownership server-side, return authorized DTOs keyed by immutable resource and event IDs, normalize UTC event times and integer money, and map them into these views. Keep private evidence out of participant results. The server must validate permissions and concurrency for every write. Preview markers confer no payment authority.
+
+## F08 Maintainer dashboard
+
+MaintainerService.read returns authorized repository views and recorded decisions. select and preference manage the analytics filter. decide takes the target, repository, version, decision type, summary, findings and confirmations. The provider derives identity and time. WorkflowService adds governance, propose, proposals and decide to its shared mock transaction log. Attempt supports optional decision attribution and provider job results. See [REST boundaries](REPOSITORY_GOVERNANCE_ARCHITECTURE.md).
+
+F08 finalization adds optional ProviderEvidence on checks, required job names on applicable fixtures and a claim reference on contribution decisions. Evidence links the provider verification and merge times to the contributor, repository, listing, issue, claim, attempt, version and PR revision. Review commands cannot write these fields. Missing legacy evidence remains unknown.

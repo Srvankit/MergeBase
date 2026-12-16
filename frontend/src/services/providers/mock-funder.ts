@@ -126,6 +126,24 @@ export function createFunder(
         }
         projects.push(...examples());
       }
+      for (const req of service.proposals()) {
+        const d = req.draft,
+          source = sources.find((s) => s.id === d.issue);
+        if (
+          source &&
+          !receipts.some((r) => r.draft.id === d.id && r.state === "confirmed")
+        )
+          projects.push({
+            id: req.id,
+            at: req.at,
+            reward: usd(quote(d.reward)!.reward),
+            source,
+            spec: d,
+            consent: req.status,
+            state: "Not initiated",
+            people: [],
+          });
+      }
       const { raw, period, previews } = settings();
       previous = raw;
       workflow = store.getItem(storageKey);

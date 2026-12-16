@@ -8,9 +8,11 @@ import type { Funded } from "../../services/contracts/marketplace";
 import { WorkflowError } from "../../services/contracts/workflows.ts";
 export const reference = (o: Funded, n = 701) =>
   "https://github.com/" + o.repo.fullName + "/pull/" + n;
+const claimIndex = (claim: string) =>
+  Number(claim.slice(1)) + (claim.startsWith("m") ? 10000 : 0);
 // Allocate a distinct block of synthetic PR numbers to each immutable claim.
 export const fixtureReference = (o: Funded, claim: string, scenario: number) =>
-  reference(o, Number(claim.slice(1)) * 1000 + scenario);
+  reference(o, claimIndex(claim) * 1000 + scenario);
 export function identities(url: string, id: string, revision: number) {
   const pullId = url.toLowerCase();
   return {
@@ -24,7 +26,7 @@ export function invalid(message: string): never {
 }
 export function verify(
   o: Funded,
-  p: Participation,
+  p: Omit<Participation, "actor">,
   input: Input,
   now: number,
 ): Checks {
@@ -88,7 +90,7 @@ export function verify(
   )
     invalid("Stale revision reference.");
   const number = Number(url.split("/").at(-1));
-  const n = number - Number(p.claim.slice(1)) * 1000;
+  const n = number - claimIndex(p.claim) * 1000;
   if (url.toLowerCase() !== reference(o, number).toLowerCase())
     invalid("The repository does not match this bounty.");
   const known = n >= 701 && n <= 708;
@@ -110,7 +112,7 @@ export function verify(
 }
 export function attempt(
   o: Funded,
-  p: Participation,
+  p: Omit<Participation, "actor">,
   input: Input,
   at: number,
 ): Attempt {
@@ -139,5 +141,29 @@ export function attempt(
     feedback: changes
       ? "Add a regression test for the boundary case and document the expected behavior."
       : "",
+  };
+}
+
+// Provider-only demonstration timeline. No dates are inferred on legacy replay.
+export function providerEvidence(
+  o: Funded,
+  a: Attempt,
+  author: string,
+  verifiedAt: number,
+  mergedAt?: number,
+) {
+  return {
+    author,
+    attemptId: a.id,
+    claim: a.claim,
+    revision: a.revisionId,
+    pull: a.pullId,
+    verification: a.verificationId,
+    listing: o.id,
+    issue: o.issue.id,
+    repository: o.repo.fullName,
+    version: a.version,
+    verifiedAt,
+    ...(mergedAt === undefined ? {} : { mergedAt }),
   };
 }

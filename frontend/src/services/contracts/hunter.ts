@@ -11,7 +11,31 @@ export type Input = {
   previous: string | null;
   updatedFrom?: string;
 };
+export type ProviderEvidence = {
+  readonly author: string;
+  readonly attemptId: string;
+  readonly claim: string;
+  readonly revision: string;
+  readonly pull: string;
+  readonly verification: string;
+  readonly listing: string;
+  readonly issue: string;
+  readonly repository: string;
+  readonly version: number;
+  readonly verifiedAt: number;
+  readonly mergedAt?: number;
+};
 export type Checks = {
+  evidence?: ProviderEvidence;
+  requiredJobs?: (
+    "Build" | "Unit tests" | "Integration" | "Lint" | "Type check"
+  )[];
+  jobs?: Partial<
+    Record<
+      "Build" | "Unit tests" | "Integration" | "Lint" | "Type check",
+      "Pending" | "Passed" | "Failed" | "Skipped" | "Unavailable"
+    >
+  >;
   repository: boolean;
   author: boolean | null;
   issue: boolean | null;
@@ -30,6 +54,7 @@ export type Attempt = Input & {
   review: "Pending" | "Changes requested" | "Accepted" | "Rejected";
   merged: boolean;
   feedback: string;
+  decision?: { reviewer: string; at: number; id: string };
 };
 export type Payment = {
   id: string;

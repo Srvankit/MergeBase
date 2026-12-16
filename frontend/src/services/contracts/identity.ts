@@ -64,6 +64,7 @@ export type Scope = {
   actor: Actor;
   hunter?: boolean;
   funder?: boolean;
+  maintainer?: boolean;
   write: boolean;
   participate: boolean;
 };

@@ -154,6 +154,13 @@ export const initial = (name: string, handle: string): Progress => ({
   complete: false,
 });
 export function safeReturn(raw: string | null) {
+  if (
+    raw &&
+    /^\/workspace\/maintainer(?:\/(?:repositories|consent|issues|reviews|bounties|history)(?:\/[a-z0-9-]{1,90})?|\/(?:analytics|reliability|contributors|integrations|trust|pull-requests))?$/.test(
+      raw,
+    )
+  )
+    return raw;
   if (!raw || raw.length > 160 || /[^a-zA-Z0-9/?=\-]/.test(raw))
     return "/workspace";
   if (

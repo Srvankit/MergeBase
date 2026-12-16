@@ -65,3 +65,9 @@ Funder visibility grants no authority over consent, winner selection, acceptance
 ### Provisional dispute timing defaults
 
 Acknowledge within 24 hours. Allow 72 hours for evidence submission. Target resolution within seven business days. Allow seven days for appeal. These are provisional policy defaults. Clock triggers, business calendars, pauses, enforcement and outcomes require production decisions. Local previews start no timers and cannot reverse funding, erase eligible submissions or grant adjudication authority. The provisional 72-hour contribution review, seven-day inactivity period and 24-hour inactivity warning remain separate.
+
+## F08 Maintainer dashboard
+
+Repository authority requires an explicit simulated assignment, active role and valid session. A contributor cannot review their own work. An owner conflict requires independent resolution. Approval binds the submitted v1 terms. Denial and revocation preserve history. Existing obligations restrict revocation. Rejection never releases a claim or reverses money. Acceptance requires verified timely merged evidence and an independent review of the latest eligible attempt. It neither picks a winner nor grants settlement authority. Existing provisional timers remain unchanged.
+
+F08 acceptance requires valid provider verification and merge evidence for the specific claim, current revision and accepted specification. Required CI jobs must pass. Both submission and merge must precede the bounty deadline. Review can occur later. Several independently eligible contributions may receive technical acceptance without selecting a winner, reserving funds or creating payouts.

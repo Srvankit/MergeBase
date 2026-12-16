@@ -97,3 +97,7 @@ Lead with current tasks and accountable amounts. Always label simulations and di
 ## F07 Funder dashboard
 
 Show currency, reporting interval and confirmation state alongside financial metrics. Separate gross from its components and downstream events. Provide a keyboard path through chart values. Keep entrance and allocation animations finite and respect reduced motion.
+
+## F08 Maintainer dashboard
+
+Separate human findings, provider checks and financial outcomes visually. Keep review evidence readable during finite entrance and pipeline transitions. Show deadlines in UTC without automatic urgency or financial celebration. Keep keyboard focus visible and honor reduced motion.

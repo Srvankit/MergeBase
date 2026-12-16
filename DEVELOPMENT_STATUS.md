@@ -1,4 +1,18 @@
-# Development status · 2026-12-15
+# Development status · 2026-12-16
+
+## F08 · Maintainer dashboard · Engineering finalized locally
+
+Started on clean feature/f08-maintainer-dashboard at b6b285e. Verified F07 27b8837, F06 2a590db, F05 19415ab and F04 19efbcf as ancestors. Local F08 commit only. No push, merge or F09 work.
+
+See [routes and KPIs](docs/MAINTAINER_DASHBOARD.md), [repository governance](docs/REPOSITORY_GOVERNANCE_ARCHITECTURE.md), [contribution review](docs/CONTRIBUTION_REVIEW_WORKFLOW.md) and [three-role walkthrough](docs/CROSS_ROLE_WORKFLOW_INTEGRATION.md).
+
+### F08 checks
+
+- Formatting, lint, strict TypeScript, peer compatibility and production build passed. 154 Node tests passed with zero failures or skips. F07 grew from 107 to 113 during finalization. F08 added 28 implementation tests and 13 audit cases covering evidence, deadlines, permissions, revisions and independent acceptance. All eight F01–F08 Chrome suites and production homepage, Hunter, Funder and Maintainer smoke checks passed.
+- The F08 suite ran 19 axe scans including light and mobile. Three additional scans covered issue detail, revision comparison and acceptance confirmation. No reported violations. Twenty states at eight widths (320, 375, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels) had no document overflow. Supplemental keyboard automation checked Tab focus and Enter navigation. No running board animations over 1 ms were observed at the reduced-motion sample.
+- Separate Chrome walkthrough with prepared local identities and step-six draft verified Studio submission, Ada approval, independent confirmation, marketplace publication, Lin claim, request for changes, same-PR revision, acceptance and synchronized status. Node assertions verified no settlement. No external GitHub or financial service was involved.
+- Local direct dashboard document load measured 45.2 ms production and 181.5 ms development in separate warmed, loopback Chrome sessions at 1440 × 1000, GPU disabled and reduced motion. Single samples only. An earlier Next development filesystem warning did not recur on the audit startup. The ignored gallery frontend/coverage/f08-review.html contains 36 decoded images and ten loadable MP4s. CDP frames were ordered by timestamp for encoding. Cadence varies.
+- Git whitespace and generated artifact exclusions checked. No dependency changes. Browser storage is editable and tabs require refresh. Production authorization, GitHub evidence, reputation, historical sponsor joins, appeals, deadline consequences and winner resolution remain deferred. Manual assistive technology, physical devices, other engines, visual acceptance and production-scale performance remain unverified.
 
 ## F07 · Funder dashboard · Engineering finalized locally
 
