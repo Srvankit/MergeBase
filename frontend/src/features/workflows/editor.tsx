@@ -357,8 +357,8 @@ export function Editor({
           <h3>Provider scenario · {service.consent(source)}</h3>
           <p>
             Only the maintainer can approve paid work. Public visibility and
-            repository trust alone are insufficient. This read-only scenario
-            follows the selected issue.
+            repository trust alone are insufficient. The review follows the
+            selected issue and submitted terms.
           </p>
           <p>
             Try discovery issues #384–388 for granted, required, pending, denied

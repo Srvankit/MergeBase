@@ -35,3 +35,9 @@ Existing drafts and receipts without an owner remain guest-owned. Account drafts
 The Funder board links to the existing issue and draft entry points. Eligible community requests still require complete review, permission and confirmed funding. Confirmed owners can open management from the result. Draft deletion is confirmed and scoped to the owner.
 
 New F04 simulation events persist respondedAt in UTC milliseconds. Confirmed expenditure uses that response time. Repeated funding with the same owner, draft and specification returns a snapshot of the original receipt. Legacy timestamps remain unavailable. No separate initiation or issuance event exists.
+
+## F08 Maintainer dashboard
+
+Development Funders may send eligible v1 terms from step six for independent review. Resume the same saved draft after approval. Confirmation and all pricing and duplicate checks still apply. See the [three-role walkthrough](CROSS_ROLE_WORKFLOW_INTEGRATION.md).
+
+F08 rejects a changed submitted specification even after approval. This includes deliverables, acceptance criteria, test and documentation obligations, exclusions and competition terms. A pending or unknown provider response preserves existing restrictions. No automatic reapproval is assumed.

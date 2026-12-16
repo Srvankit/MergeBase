@@ -1,5 +1,12 @@
 # Changelog
 
+## F08 · Maintainer dashboard · Engineering finalized locally · 2026-12-16
+
+- Added permission-scoped repository and issue management, consent review, contribution inspection, decision history, analytics and GitHub integration previews.
+- Connected F04 proposals, F05 role checks, F06 revisions and F07 status projections. Kept acceptance independent of winner selection and finance.
+- Bound acceptance to independent provider times, revision identity and required CI evidence. Preserved undated legacy evidence without inventing merge timestamps. Invalidated stale confirmations across role changes.
+- Added 41 Node tests (28 implementation and 13 finalization cases) and a Maintainer browser suite using existing dependencies.
+
 ## F07 · Funder dashboard · Engineering finalized locally · 2026-12-15
 
 - Added the role-scoped dashboard, sponsorship management, contribution monitoring and links to F04 drafts and community proposal creation.

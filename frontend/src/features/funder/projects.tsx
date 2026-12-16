@@ -296,6 +296,16 @@ export function Drafts({ data, run, service }: Props) {
             Draft · Step {step} · {stamp(Date.parse(saved))} ·{" "}
             {d.issue || "Choose issue"}
           </small>
+          {data.projects
+            .filter(
+              (p) =>
+                p.id.startsWith("proposal-") &&
+                "id" in p.spec &&
+                p.spec.id === d.id,
+            )
+            .map((p) => (
+              <p key={p.id}>Consent · {p.consent} · Submitted v1</p>
+            ))}
           <p>{errors[0] ?? "Ready for review"}</p>
           <div className="row">
             <a href={"/bounties/create?draft=" + d.id}>Resume draft →</a>

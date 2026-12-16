@@ -44,3 +44,9 @@ The F06 audit exercises delayed revision confirmation during account changes and
 The Funder workspace requires an active Funder profile with workspace and proposal grants. Check the captured session again at the service boundary. Preferences use mergebase.funder.v1.{fixture}. Only Ada has example sponsorships. Other accounts see their own activity.
 
 Switching to Hunter cannot authorize claims, queue entry or submissions against that identity's own confirmed F04 receipt. Authority follows the account across roles. Browser-local identity and storage checks only simulate access controls.
+
+## F08 Maintainer dashboard
+
+The Maintainer scope requires a completed, active workspace session with Maintainer selected. The provider separately checks explicit repository assignments and actor conflicts. Studio has none. Sign-in, connection state and role selection cannot grant repository authority.
+
+F08 invalidates captured work on a completed profile's active role transition. Before consuming an open confirmation, recheck the persisted active role, session and workflow snapshot. A return to the previous role requires a new confirmation.

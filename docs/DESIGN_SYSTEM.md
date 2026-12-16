@@ -67,3 +67,7 @@ Application navigation supports optional section labels and active links. The Hu
 ## F07 Funder dashboard
 
 Funder reuses the Application sidebar, account menu, shared chart, metric bars and workspace typography. Pair the allocation arc with visible reward and fee figures. Keep simulated status visible on receipts and printed reports in both themes.
+
+## F08 Maintainer dashboard
+
+Maintainer uses Application, workspace panes, compact status tags, F06 bars, review tickets and a decorative branch diagram. Keep text labels for pending, failed, skipped and unavailable evidence. Use native controls, inline confirmation and stacking at narrow widths.

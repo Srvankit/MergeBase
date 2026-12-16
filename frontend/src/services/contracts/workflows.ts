@@ -105,6 +105,10 @@ export type Eligibility = {
 };
 export type Scenario = "normal" | "expired" | "cancelled" | "dispute";
 export interface WorkflowService {
+  governance(): import("./maintainer").Governance;
+  decide(input: import("./maintainer").DecisionInput): void;
+  propose(draft: Draft): void;
+  proposals(): import("./maintainer").Proposal[];
   portfolio(): import("./funder").Portfolio;
   memberships(): import("./hunter").Participation[];
   submit(input: import("./hunter").Input): string;

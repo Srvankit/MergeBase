@@ -217,6 +217,28 @@ function Studio({
               errors={errors}
             />
           )}
+          {step === 6 &&
+            source &&
+            identity.scope().funder &&
+            process.env.NODE_ENV === "development" &&
+            ["Required", "Pending"].includes(service.consent(source)) && (
+              <button
+                type="button"
+                className="action"
+                onClick={() => {
+                  try {
+                    if (save(6)) {
+                      service.propose(d);
+                      location.assign("/workspace/funder/drafts");
+                    }
+                  } catch (e) {
+                    report({ form: (e as Error).message });
+                  }
+                }}
+              >
+                Send v1 for simulated consent
+              </button>
+            )}
           {step === 7 && source && (
             <>
               <p>
