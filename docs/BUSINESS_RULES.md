@@ -87,3 +87,17 @@ The F10 model remains an evidence preview. Insufficient history stays unrated. N
 Practice remains unpaid and unscored. A diagnostic choice can establish a local preparation check only. Lessons are self-reported. The provisional quiz threshold is 80% with exact selections. Unlimited retakes and the three-practice preview are learning-only proposals. No activity changes professional reputation, payments, queue membership, claim capacity, eligibility or recruiter visibility.
 
 The F11 audit preserved these separations. A passed diagnostic represents only the selected observation. Drafts, visits and saved items establish no completed requirement. The three-practice preview requires distinct challenge IDs. All education thresholds remain provisional.
+
+## F12 · Company and Talent
+
+Explicit recruiter opt-in and valid public publication are both required. Membership and demo verification cannot grant funding rights. Recruitment and learning have no effect on claim capacity, payouts or reputation. The local one-send rule is provisional.
+
+## F13 · Notifications and settings
+
+Inbox state creates no workflow authority. Read, archive, restore and category preferences never change consent, eligibility, reputation, participation or payment records. Authorization does not imply execution. Discovery revocation suppresses affected activity.
+
+## F14 · Integration boundaries
+
+Confirmed receipt ownership or an explicit catalogue assignment can establish personal sponsorship. Organization membership, copied templates, equal amounts and similar names cannot. A participant token must match the account. Technical acceptance, independent winner evidence, authorization and completed execution remain distinct. Historical samples confer no new privileges.
+
+The administrative outstanding subtotal is a scoped simulation measure. It includes F07 waiting examples and recognizes SET-901 only upon authorization. It never adds the specimen twice. A request, approval and completed refund are distinct states. No fee refund rule or payout authority is implied.

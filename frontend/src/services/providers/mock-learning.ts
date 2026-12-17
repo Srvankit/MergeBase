@@ -23,6 +23,7 @@ import {
 import { createWorkflows } from "./mock-workflows.ts";
 import { evidence } from "../../features/profile/engine.ts";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+import { changed } from "../contracts/notifications.ts";
 export const learningKey = (owner: string) => "mergebase.learning.v1." + owner;
 const { paths, lessons, units, challenges } = catalogue;
 function validate(r: Response) {
@@ -288,6 +289,7 @@ export function createLearning(
       db.setItem(key, next);
       if (db.getItem(key) !== next || !current())
         return fail("Progress changed during save. Reload before continuing.");
+      changed();
       return view(a.id, next, validated);
     },
   };

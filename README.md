@@ -1,5 +1,9 @@
 # MergeBase
 
+## F14 · End-to-end mock integration
+
+See the [guided demonstration](docs/PLATFORM_DEMONSTRATION_GUIDE.md), [integration architecture](docs/UNIFIED_MOCK_DATA_ARCHITECTURE.md) and [test instructions](docs/INTEGRATION_TESTING_ARCHITECTURE.md). With the development server running, use `.\scripts\web.ps1 test:integration` for the checkpoint journey and `.\scripts\web.ps1 test:journey` for the fresh browser workflow. Demo records remain local and all financial operations are simulations.
+
 Learn. Contribute. Earn.
 
 Open the [marketplace](http://127.0.0.1:3000/marketplace) to browse fictional opportunities. See [Marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for sample URLs and local persistence. Run `.\scripts\web.ps1 test:market` with Chrome installed and the development server on port 3000.
@@ -89,3 +93,13 @@ Run `.\scripts\web.ps1 dev` and open http://127.0.0.1:3000/workspace/hunter/prof
 ## F11 learning and practice
 
 Run `.\scripts\web.ps1 dev` and open [Learning Centre](http://127.0.0.1:3000/learn) or [Practice Arena](http://127.0.0.1:3000/practice). Activate Learner in /workspace for account-owned progress. Run `.\scripts\web.ps1 test:learning` against the dev server with local Chrome. See [the route map](docs/LEARNER_WORKSPACE.md). Review artifacts remain in ignored frontend/coverage/f11-review.html.
+
+## F12 Company and Talent preview
+
+Run `.\scripts\web.ps1 dev` at the repository root. Visit [Business](http://127.0.0.1:3000/business), [Talent](http://127.0.0.1:3000/talent) and the [Company workspace](http://127.0.0.1:3000/workspace/company). In a single browser, first publish fictional Hunter profiles with the separate recruiter opt-in. Switch to the Studio demo account with Company enabled and choose Orbit. Harbor demonstrates setup. See [the access table](docs/ORGANIZATION_IDENTITY_AND_ACCESS.md). No candidates are automatically opted in. Use only fictional content.
+
+Run `.\scripts\web.ps1 test:company` with Chrome and the development server running. The browser suite uses an isolated test context. Local evidence is under frontend/coverage/f12-review.html after capture and encoding.
+
+## F13 · Unified notifications and settings
+
+Run `.\scripts\web.ps1 dev` in the repository root. Sign in to a completed fictional workspace and visit the [Notification Centre](http://127.0.0.1:3000/workspace/notifications) or [Settings Centre](http://127.0.0.1:3000/workspace/settings). A new account can have an empty inbox. Use the existing simulated workflows to generate activity. Run `.\scripts\web.ps1 test:notifications` against the development server with Chrome installed for an isolated multi-role scenario. The local review gallery is frontend/coverage/f13-review.html. See [notification architecture](docs/NOTIFICATION_ENGINE_ARCHITECTURE.md) and [settings routes](docs/SETTINGS_CENTRE_ARCHITECTURE.md).

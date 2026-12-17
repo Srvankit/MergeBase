@@ -63,11 +63,34 @@ function Faults({ errors }: { errors: Errors }) {
     </div>
   ) : null;
 }
-export function Wizard() {
+function RecoveryGate({ children }: { children: React.ReactNode }) {
+  const query = useLocationQuery();
   return (
     <WorkflowGate>
-      <WizardContent />
+      {query && service.needsRecovery() ? (
+        <section className="stack" role="alert">
+          <h1>Workflow history needs recovery</h1>
+          <p>
+            Some local records could not be validated. Draft and funding changes
+            are blocked to preserve the original history.
+          </p>
+          <p>
+            Keep this browser profile intact. Restore a trusted backup and
+            reload, or use a separate browser profile for a new simulation.
+          </p>
+          <Link href="/marketplace">Browse marketplace</Link>
+        </section>
+      ) : (
+        children
+      )}
     </WorkflowGate>
+  );
+}
+export function Wizard() {
+  return (
+    <RecoveryGate>
+      <WizardContent />
+    </RecoveryGate>
   );
 }
 function WizardContent() {
@@ -412,9 +435,9 @@ function Studio({
 }
 export function Drafts() {
   return (
-    <WorkflowGate>
+    <RecoveryGate>
       <DraftsContent />
-    </WorkflowGate>
+    </RecoveryGate>
   );
 }
 function DraftsContent() {
@@ -468,9 +491,9 @@ function DraftsContent() {
 }
 export function RequestForm() {
   return (
-    <WorkflowGate>
+    <RecoveryGate>
       <RequestFormContent />
-    </WorkflowGate>
+    </RecoveryGate>
   );
 }
 function RequestFormContent() {

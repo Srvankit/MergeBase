@@ -50,3 +50,7 @@ The synthetic settlement test also requires a resolution reference, a matching c
 F10-preview.1 remains unchanged. F11 displays eligible contribution-backed skills separately from preparation. No learning entry is a reputation input. See [readiness](LEARNING_EVIDENCE_AND_READINESS.md).
 
 The combined F11 replay preserved the F10 summary before and after learning for zero and one accepted claim. Financial authorization of SET-901 still contributes no completed execution or promotion.
+
+## F12 · Company and Talent
+
+Recruiter views remain Unrated. Saves, interests, responses and pipeline moves never supply evidence or affect participation limits.

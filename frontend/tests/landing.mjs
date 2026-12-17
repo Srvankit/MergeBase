@@ -187,6 +187,9 @@ try {
         const drawer = page.getByRole("dialog");
         await drawer.getByRole("link", { name: "For Companies" }).click();
         await drawer.waitFor({ state: "hidden" });
+        await page.waitForURL("**/business");
+        await page.locator("main h1").waitFor();
+        await page.goto("/#companies");
         await page.waitForURL("**/#companies");
         await page.waitForTimeout(200);
         assert(

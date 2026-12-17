@@ -1,3 +1,4 @@
+import { accountId } from "../../features/integration/references.ts";
 import {
   roles,
   IdentityError,
@@ -66,7 +67,7 @@ function fixture(
   if (key === "ada" || key === "lin") grants.push("participate");
   return {
     key,
-    id: ("demo-" + key) as Id<"user">,
+    id: accountId(key),
     status: restricted ? "restricted" : "active",
     profile,
     connection,

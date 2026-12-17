@@ -1,6 +1,6 @@
 # Financial governance · F09
 
-The workflow replay supplies current contribution attempts and receipts. F07 examples supply historical cases. F06 historical sponsor attribution remains unresolved until F14. An accepted marketplace contribution remains unresolved even if it is the only candidate. Race lab shows two accepted candidates. Neither chronological order nor administrative preference selects a winner.
+The workflow replay supplies current contribution attempts and receipts. F07 examples supply historical cases. F14 preserves the F06 archive as [unresolved sponsor history](CROSS_ROLE_FINANCIAL_RECONCILIATION.md) with a separate restricted reconciliation row. An accepted marketplace contribution remains unresolved even if it is the only candidate. Race lab shows two accepted candidates. Neither chronological order nor administrative preference selects a winner.
 
 ## Independent demonstration
 
@@ -29,3 +29,11 @@ SET-901 binds the provider’s specific identities, funding, v1 submission, veri
 ## F10 developer identity
 
 The passport cannot count SET-901 authorization, unresolved execution or unattributed historical payouts as completed contribution evidence. A separate deterministic test vector checks settlement eligibility without writing simulated completion. F14 remains responsible for historical reconciliation.
+
+## F12 · Company and Talent
+
+No supported organization ownership join exists. [Sponsorship and trials](COMPANY_SPONSORSHIP_AND_PAID_TRIALS.md) adds no ledger, reservation, financial capability or payment.
+
+## F13 · Notifications and settings
+
+Funding notifications use owned timestamped receipts. F09 participant allocation visibility is shared by the existing allocation notice and the inbox. SET-901 remains a development authorization with payout uninitiated. No refund or payout is inferred from a preview.

@@ -5,6 +5,7 @@ import type { HunterService, Work } from "../contracts/hunter";
 import { identity } from "./mock-identity.ts";
 import { workflows } from "./mock-workflows.ts";
 import { localLibrary } from "../../features/marketplace/library.ts";
+import { archiveOwner } from "../../features/integration/references.ts";
 import { archive } from "../../mocks/hunter.ts";
 import { asOf } from "../../mocks/marketplace.ts";
 import {
@@ -70,7 +71,7 @@ export function createHunter(
     read() {
       const a = account(),
         catalog = service.catalog(),
-        work = [...members(), ...(a.key === "ada" ? archive() : [])];
+        work = [...members(), ...(a.key === archiveOwner ? archive() : [])];
       const period = Number(storage.getItem(key()) ?? 30);
       return {
         catalog,

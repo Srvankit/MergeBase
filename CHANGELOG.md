@@ -1,5 +1,29 @@
 # Changelog
 
+## F14 · End-to-end mock integration · Engineering finalized locally · 2026-12-17
+
+- Unified account, repository and sponsor references across existing providers. Added catalogue integrity checks and rejected mismatched participant identities.
+- Separated unmatched personal archive amounts from linked financial totals. Exposed counts, allocations, authorization and refund completion in authorized oversight. Preserved independent winner and execution controls.
+- Protected damaged workflow histories against replacement. Retained guest ownership and legacy event identifiers.
+- Added 32 implementation and 19 audit Node tests plus checkpoint and fresh-state Chrome journeys. All 599 Node tests passed. Documented ten scenarios, financial scopes, persistence compatibility and a reproducible walkthrough.
+- Preserved event positions during partial recovery. Blocked damaged workflow edits with actionable guidance. Validated repository aliases, journal arithmetic and payment dates. Separated approved refunds and explained outstanding settlement recognition.
+
+## F13 · Unified notifications and settings · Engineering finalized locally · 2026-12-17
+
+- Unified the signed-in workspace bell and Notification Centre with authorized activity, safe source links, category search, read state and reversible archive.
+- Added Settings Centre sections for identity, profile, appearance, motion, inbox, communication preferences, privacy, simulated connections, security, sessions and data previews.
+- Reused participant-specific allocation visibility, resolved queue recipients from the waiting seat and kept operator alerts isolated. External delivery, real security enrollment, payment execution and deletion remain unavailable.
+- Aligned notification permissions with sponsorship conflicts, guarded stale profile exports and malformed markers, checked source times and avoided redundant read-state replay.
+- Added 47 implementation and ten audit Node cases plus a Chrome suite. All 548 Node tests and thirteen browser suites passed. No new dependencies.
+
+## F12 · Company and Talent · Engineering finalized locally · 2026-12-17
+
+- Added Business and Talent introductions, optional published company pages and a role-gated Company workspace with onboarding and organization switching.
+- Added evidence filters, comparison, shortlists, collections, confirmed simulated introductions, Hunter responses, pipeline tracking and visibility-aware metrics. Revocation suspends access to saved references and prior interests.
+- Preserved independent funding, learning and contribution authority. Added inactive trial and evaluation previews. No new dependencies.
+- Hardened stored command validation, recipient ownership, organization selection and write checks. Recovered out-of-range directory pages and filtered duplicate identifiers.
+- Added 49 implementation tests, 41 audit tests and a Chrome regression suite. All 491 Node tests, twelve browser suites and production smoke checks passed.
+
 ## F11 · Learning Centre and Practice Arena · Engineering finalized locally · 2026-12-16
 
 - Added a public catalogue, roadmaps and static lesson reader with eight paths, 24 modules, 48 lessons and 24 versioned assessments.

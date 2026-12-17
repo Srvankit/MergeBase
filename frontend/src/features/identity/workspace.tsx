@@ -23,6 +23,7 @@ export function Workspace() {
     active === "Hunter" ||
     active === "Funder" ||
     active === "Maintainer" ||
+    active === "Company" ||
     active === "Learner"
       ? "/workspace/" + active.toLowerCase()
       : undefined;
@@ -59,6 +60,16 @@ export function Workspace() {
         { label: "Marketplace", icon: "discover", href: "/marketplace" },
         { label: info.action, icon: "work", href: info.path },
         { label: "Preferences", icon: "settings", href: "#preferences" },
+        {
+          label: "Settings Centre",
+          icon: "settings",
+          href: "/workspace/settings",
+        },
+        {
+          label: "Notification Centre",
+          icon: "queues",
+          href: "/workspace/notifications",
+        },
         {
           label: active + " dashboard",
           icon: "other",

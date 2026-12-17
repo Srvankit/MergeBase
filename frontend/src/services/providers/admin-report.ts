@@ -4,7 +4,8 @@ import type { Receipt } from "../contracts/workflows";
 import { createIdentity, sessionKey } from "./mock-identity.ts";
 import { createWorkflows } from "./mock-workflows.ts";
 import { permissions } from "../../mocks/maintainer.ts";
-import { examples, sponsoredCatalog } from "../../mocks/funder.ts";
+import { examples } from "../../mocks/funder.ts";
+import { sponsorOf } from "../../features/integration/references.ts";
 import { grants, incident, pair } from "../../mocks/admin.ts";
 import { projection } from "../../features/maintainer/policy.ts";
 import {
@@ -80,8 +81,7 @@ export function report(db: DB, actor: string, log: EventRow[], dev: boolean) {
         Roles: a.profile.roles.join(", ") || "Onboarding",
         ...proof,
         Registered: "Timestamp unavailable",
-        Contributions: reviews.filter((r) => r.p.author.toLowerCase() === key)
-          .length,
+        Contributions: reviews.filter((r) => r.p.subject === a.id).length,
         Restriction:
           a.status === "restricted" ? "Provider restriction" : "None",
         Risk: "No attributed signals",
@@ -98,7 +98,9 @@ export function report(db: DB, actor: string, log: EventRow[], dev: boolean) {
   }
   for (const repo of repositories) {
     const trust = repo.issues[0]?.source.repo.trust ?? "Unknown",
-      assignment = permissions.find((r) => r.name === repo.name);
+      assignment = permissions.find(
+        (r) => r.name === repo.name && r.id === repo.id,
+      );
     const fields = {
       Maintainer: assignment?.owner ?? "Unassigned",
       Active: bounties.filter((i) => i.repo === repo.id).length,
@@ -126,9 +128,7 @@ export function report(db: DB, actor: string, log: EventRow[], dev: boolean) {
     add("bounties", o.id, o.title, o.bounty.state, {
       Repository: o.repo.fullName,
       Issue: o.issue.id,
-      Funder:
-        receipt?.owner ??
-        (sponsoredCatalog.includes(o.id) ? "ada" : "Unattributed"),
+      Funder: sponsorOf(o.id, receipt?.owner) ?? "Unattributed",
       Mode: o.bounty.mode,
       Reward: usd(o.bounty.reward.minorUnits),
       Consent: i.approval,

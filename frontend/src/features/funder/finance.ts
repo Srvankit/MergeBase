@@ -30,7 +30,14 @@ export function checkRefund(
     p.state !== "confirmed" ||
     p.settlement ||
     r.amount.currency !== p.reward.currency ||
+    !r.id ||
+    !["requested", "approved", "refunded", "declined", "failed"].includes(
+      r.state,
+    ) ||
     !amount(r.amount.minorUnits) ||
+    prior.some(
+      (x) => x.funding === r.funding && x.amount.currency !== r.amount.currency,
+    ) ||
     prior.some((x) => x.id === r.id)
   )
     reject("Invalid or duplicate refund");
@@ -142,7 +149,10 @@ export function ledger(projects: Project[], currency = "USD") {
       });
     }
   }
-  return entries.sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity));
+  return entries.sort(
+    (a, b) =>
+      (b.at ?? -Infinity) - (a.at ?? -Infinity) || a.id.localeCompare(b.id),
+  );
 }
 export function report(
   projects: Project[],
@@ -191,6 +201,8 @@ export function report(
     completed: completed.length,
     awaiting: sum(settlements.filter((r) => waiting(r.project.settlement!))),
     refunded: sum(refunds.filter((r) => r.state === "refunded")),
+    requestedOnly: sum(refunds.filter((r) => r.state === "requested")),
+    approved: sum(refunds.filter((r) => r.state === "approved")),
     requested: sum(
       refunds.filter((r) => r.state === "requested" || r.state === "approved"),
     ),

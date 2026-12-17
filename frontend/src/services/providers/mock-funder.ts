@@ -1,3 +1,4 @@
+import { portfolioOwner } from "../../features/integration/references.ts";
 import { identity } from "./mock-identity.ts";
 import { workflows, storageKey } from "./mock-workflows.ts";
 import type { IdentityService } from "../contracts/identity";
@@ -107,7 +108,7 @@ export function createFunder(
           people: live?.people ?? [],
         });
       }
-      if (a.key === "ada") {
+      if (a.key === portfolioOwner) {
         for (const live of sponsored) {
           const o = live.opportunity;
           if (projects.some((p) => p.id === o.id)) continue;

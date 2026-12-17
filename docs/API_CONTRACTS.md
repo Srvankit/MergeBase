@@ -63,3 +63,17 @@ ProfileService exposes lookup, owner, save and snapshot. Lookup returns null for
 LearningService.read returns the current account's reconstructed learning state, shared practice saves, contribution observations and suggested opportunities. apply accepts a discriminated learning action and edition, checks the captured session and stored revision, then returns a refreshed view. LearningError signals invalid operations. ProfileService.lookup accepts a passport projection flag. Summary, milestones and passport learning disclosure use separate settings.
 
 Learning commands carry edition and resource or attempt references. Attempts and submissions keep their edition explicitly. The session supplies the owner. Replayed scores use only validated responses. A changed session or conflicting local write fails before returning a successful projection.
+
+## F12 · Company and Talent
+
+CompanyService.read and apply return an authorized Workspace. select changes organization and invalidates the previous service. published returns only opted-in organization fields. inbox and respond are recipient-scoped. See [privacy boundaries](CANDIDATE_DISCOVERY_AND_PRIVACY.md). No network API was added.
+
+## F13 · Notifications and settings
+
+Notice extends the existing Notification entity. NotificationService provides a scoped snapshot, read and archive commands, preferences and fresh target resolution. SettingsService limits account edits, simulated connections and inline preview. The workflow inspector now includes validated seat transitions for recipient resolution. See [sources](NOTIFICATION_EVENT_AND_RECIPIENT_MODEL.md).
+
+## F14 · Shared references and oversight
+
+Existing contracts remain compatible. WorkflowService rejects damaged-history writes with a storage error. AdminService.read exposes the USD and archive-usd reconciliation rows only within authorized development routes. Counts are numeric, currency fields are formatted from integer minor units. No external endpoint was added. See [reference scope](ENTITY_IDENTITY_AND_REFERENCE_MODEL.md).
+
+WorkflowService.needsRecovery() exposes the read-only condition without sharing raw records. In this condition workflow writes fail with the existing storage error. Funder report requestedOnly and approved are disjoint. The existing requested subtotal still combines both for pending-refund views.

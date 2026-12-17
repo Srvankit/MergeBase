@@ -45,7 +45,11 @@ export function eligible(s: typeof specimen, actor: string, prior: boolean) {
   );
 }
 export function journal(reward: number) {
+  if (!Number.isSafeInteger(reward) || reward <= 0)
+    throw RangeError("Invalid journal allocation");
   const fee = platformFee(reward);
+  if (!Number.isSafeInteger(reward + fee))
+    throw RangeError("Invalid journal gross");
   return [
     { account: "Funding clearing", debit: reward + fee, credit: 0 },
     { account: "Reward reserve", debit: 0, credit: reward },
@@ -74,6 +78,22 @@ export const reasons = [
 ];
 export function deny(message = "Access restricted"): never {
   throw new AdminError(message);
+}
+export function allocationTime(
+  db: Pick<Storage, "getItem">,
+  a: import("../../services/contracts/identity").Account,
+  dev: boolean,
+) {
+  if (
+    !dev ||
+    process.env.NODE_ENV === "production" ||
+    !(
+      (a.key === specimen.owner && a.profile.active === "Funder") ||
+      (a.key === specimen.author && a.profile.active === "Hunter")
+    )
+  )
+    return undefined;
+  return history(db).find((e) => e.action === "Authorize settlement")?.at;
 }
 export function history(db: Pick<Storage, "getItem">): EventRow[] {
   const raw = db.getItem(key);

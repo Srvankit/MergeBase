@@ -210,8 +210,12 @@ function Editor({
                   />
                 </label>
                 <p>
-                  Independent preference only. No recruiter directory or contact
-                  sharing.
+                  Saving confirms your choice. With a public profile, authorized
+                  demo recruiters can search published skills, work and learning
+                  and send local interests. Turning this off hides your record
+                  and suspends even accepted interests. Re-enabling restores
+                  references. No contact details are shared automatically.{" "}
+                  <Link href="/workspace/hunter/interests">Interest inbox</Link>
                 </p>
               </>
             )}

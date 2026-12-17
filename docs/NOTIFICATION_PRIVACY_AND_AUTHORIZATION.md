@@ -1,0 +1,9 @@
+# Notification privacy and authorization
+
+A valid active F05 account with workspace access is required. The adapter checks immutable participant ownership and selected roles before emitting a personal record. A role label alone never grants repository access. The notification list can include permitted history from other enrolled roles. Opening a source requires the corresponding active role and a fresh permitted event. Paths are generated internally and checked against safeReturn. Missing or revoked entries cannot be opened or marked read through old IDs. Opening never switches accounts, workspaces or organizations.
+
+Company events require the current F12 selected organization projection. Hidden candidates, unrelated organizations and viewer-only activity are excluded. Revocation removes affected updates, results and counters. Local read markers may remain, and renewed consent follows F12 history rules. The Hunter inbox contains no recruitment message body in its notification projection. Owner-only learning notices are independent of public learning and Passport publication. No assessment responses, private practice content, review findings, settlement instructions, risk indicators or admin log fields are copied.
+
+The administrative /admin/notifications route and operator alerts stay inside F09. SET-901 uses the existing participant-specific allocation check. Payment authorization and payment execution remain independent.
+
+Local storage is inspectable and editable by the device operator. Cross-tab events and revision checks reduce stale views but cannot guarantee isolation. Production needs server-side authorization at every read, write and target, privacy invalidation, tenant isolation, retention and incident handling.
