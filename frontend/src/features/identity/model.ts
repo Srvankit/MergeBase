@@ -109,9 +109,9 @@ export const roleInfo: Record<
     },
   },
   Company: {
-    intro: "Explore opt-in talent discovery concepts.",
-    path: "/marketplace",
-    action: "Browse the marketplace",
+    intro: "Explore consent-based discovery. Organization access is separate.",
+    path: "/business",
+    action: "For companies",
     questions: {
       "Discovery goal": [
         "Find contributors",
@@ -199,7 +199,10 @@ export function safeReturn(raw: string | null) {
   )
     return raw;
   if (
-    /^\/workspace\/hunter(?:\/(?:profile(?:\/privacy)?|passport|skills|achievements|portfolio|claims|queues|history|saved|reputation|earnings|settlements|contributions|submissions(?:\/(?:[ch]\d+-r\d+|new))?))?$/.test(
+    /^\/workspace\/company(?:\/(?:organization|verification|members|onboarding|talent|compare|shortlist|collections|pipeline|interests|opportunities|analytics|activity|trials|evaluation)(?:\/[a-z0-9-]+)?)?$/.test(
+      raw,
+    ) ||
+    /^\/workspace\/hunter(?:\/(?:interests|profile(?:\/privacy)?|passport|skills|achievements|portfolio|claims|queues|history|saved|reputation|earnings|settlements|contributions|submissions(?:\/(?:[ch]\d+-r\d+|new))?))?$/.test(
       raw,
     )
   )

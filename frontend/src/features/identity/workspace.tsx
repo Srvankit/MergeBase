@@ -23,6 +23,7 @@ export function Workspace() {
     active === "Hunter" ||
     active === "Funder" ||
     active === "Maintainer" ||
+    active === "Company" ||
     active === "Learner"
       ? "/workspace/" + active.toLowerCase()
       : undefined;

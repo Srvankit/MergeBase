@@ -83,3 +83,7 @@ The profile surface reuses theme tokens, Geist, JetBrains Mono and application p
 ## F11 learning and practice
 
 The learning feature uses existing surface, text, border, primary, Geist and mono tokens. Native disclosures, labelled progress elements and a seven-column UTC activity grid complement the decorative SVG. The practice label remains explicitly unpaid. See [learning architecture](LEARNING_CENTRE_ARCHITECTURE.md).
+
+## F12 · Company and Talent
+
+The Company surfaces use Geist, mono provenance labels, the semantic emerald palette, responsive container grids, native meters with explicit values and a focusable comparison region. Shared application navigation and account controls remain canonical.

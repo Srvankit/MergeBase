@@ -1,5 +1,13 @@
 # Changelog
 
+## F12 · Company and Talent · Engineering finalized locally · 2026-12-17
+
+- Added Business and Talent introductions, optional published company pages and a role-gated Company workspace with onboarding and organization switching.
+- Added evidence filters, comparison, shortlists, collections, confirmed simulated introductions, Hunter responses, pipeline tracking and visibility-aware metrics. Revocation suspends access to saved references and prior interests.
+- Preserved independent funding, learning and contribution authority. Added inactive trial and evaluation previews. No new dependencies.
+- Hardened stored command validation, recipient ownership, organization selection and write checks. Recovered out-of-range directory pages and filtered duplicate identifiers.
+- Added 49 implementation tests, 41 audit tests and a Chrome regression suite. All 491 Node tests, twelve browser suites and production smoke checks passed.
+
 ## F11 · Learning Centre and Practice Arena · Engineering finalized locally · 2026-12-16
 
 - Added a public catalogue, roadmaps and static lesson reader with eight paths, 24 modules, 48 lessons and 24 versioned assessments.

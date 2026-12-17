@@ -87,3 +87,7 @@ The F10 model remains an evidence preview. Insufficient history stays unrated. N
 Practice remains unpaid and unscored. A diagnostic choice can establish a local preparation check only. Lessons are self-reported. The provisional quiz threshold is 80% with exact selections. Unlimited retakes and the three-practice preview are learning-only proposals. No activity changes professional reputation, payments, queue membership, claim capacity, eligibility or recruiter visibility.
 
 The F11 audit preserved these separations. A passed diagnostic represents only the selected observation. Drafts, visits and saved items establish no completed requirement. The three-practice preview requires distinct challenge IDs. All education thresholds remain provisional.
+
+## F12 · Company and Talent
+
+Explicit recruiter opt-in and valid public publication are both required. Membership and demo verification cannot grant funding rights. Recruitment and learning have no effect on claim capacity, payouts or reputation. The local one-send rule is provisional.

@@ -93,3 +93,7 @@ Use provider aliases for stable public lookup and retain subject ownership acros
 Use an editioned learning event log under the immutable participant subject. Reuse F03 practice identifiers and saves, F05 identity and F10 public allowlists. The diagnostic choice is separate from submitted code. Only a supported observation can complete the practice check. Replay derives outcomes and retains archived editions. Browser storage cannot guarantee integrity. See [assessment decisions](ASSESSMENT_ENGINE_ARCHITECTURE.md).
 
 F11 finalization pins the edition 1 assessment variant by module ID. Public catalogue order is a presentation choice and cannot change historical evaluation. Changes to question wording during this pre-release review preserve keys and scoring. No production migration is implied.
+
+## F12 · Company and Talent
+
+Store tenant-scoped aliases and events instead of copying profile snapshots. Recheck current publication at read time. This favors safe revocation over historical completeness. See [organization access](ORGANIZATION_IDENTITY_AND_ACCESS.md).

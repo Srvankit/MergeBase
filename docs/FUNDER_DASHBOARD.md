@@ -37,3 +37,7 @@ Automated scans cover selected states. Manual screen reader, print, touch, motio
 A new shared bounty was checked through owner confirmation, catalog publication, an independent Hunter claim, submission and same-PR revision. Both dashboards use the shared workflow events. Role switching cannot authorize self-claims on owner-funded receipts. Cancellation and dispute previews retained the contribution history. F06 archive attribution remains deferred to F14. The three example listings illustrate sponsorship without establishing historical owner identity.
 
 Legacy receipts appear with an unavailable date. All-time accounting includes them, while dated reports and charts require recorded times. See [timestamp and conservation details](FUNDING_ANALYTICS_ARCHITECTURE.md).
+
+## F12 · Company and Talent
+
+Company links to the existing personal Funder dashboard. Its role and capability checks remain authoritative. No personal proposal is displayed as company-sponsored.

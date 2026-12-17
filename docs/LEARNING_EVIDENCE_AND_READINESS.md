@@ -22,3 +22,7 @@ F10-preview.1 continues to evaluate only eligible professional records. Learning
 One complete edition 1 path yielded one enrollment, six lesson reports, three passed attempts, three completed modules and one completed path. One practice start and one eligible response brought the UTC activity total to eleven. A revision raised activity to twelve while leaving one eligible practice check. The 84-day calendar includes both endpoints and spans leap days and UTC year changes. The dashboard separates all submitted, passed and failed attempts from distinct checks passed. An in-progress draft contributes to neither count.
 
 All eight learning publication combinations were exercised against both empty and populated professional histories. Legacy v1 preferences remained private. Disabling passport learning removed the entire category from the print projection while the public profile summary stayed enabled. Recruiter opt-in stayed off.
+
+## F12 · Company and Talent
+
+Discovery reads only the selected F10 aggregates and milestones. It never receives assessment answers, notes, attempts, practice submissions or private readiness data.

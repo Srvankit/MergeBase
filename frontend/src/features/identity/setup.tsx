@@ -242,7 +242,9 @@ export function Preferences({ p, patch }: Part) {
         </label>
       ))}
       <p>
-        Preferences only. Nothing is published or sent. Earnings stay private.
+        Saving with a published Hunter profile and discovery enabled allows demo
+        recruiters to search public evidence and send local interests. Disable
+        to suspend access. Earnings stay private.
       </p>
       <span role="status">{message}</span>
     </>

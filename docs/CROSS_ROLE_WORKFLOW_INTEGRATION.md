@@ -28,3 +28,7 @@ The F10 test replays Studio funding, Ada consent, Lin’s submission, Ada’s ch
 The Lin fixture completed an enrolled path, simulated checks and a practice diagnostic, then switched to Hunter. Public profile and passport switches were exercised independently. Ada received her own empty record. Both the empty contribution scenario and Studio → Ada → Lin revision scenario preserved the complete workflow log and memberships. In the latter scenario one accepted claim with two attempts remained one acceptance, zero attributable payouts and no professional score. See [learning evidence](LEARNING_EVIDENCE_AND_READINESS.md).
 
 The final browser replay retained Lin's summary after a role change, kept private notes outside both PDF projections and denied Ada's direct request for Lin's result. The service replay preserved paid memberships and the workflow log byte for byte. Independent finance and administration tests cover simulated authorization, allocations and restrictions.
+
+## F12 · Company and Talent
+
+In Chrome a simulated recruiter saved Lin, created an interest and observed Lin’s Hunter response. Independent snapshots covered withdrawal and decline. Revocation removed the candidate. The test fixture reuses the accepted F04–F10 revision chain and a completed F11 assessment. No recruitment action writes to the participation or financial store.
