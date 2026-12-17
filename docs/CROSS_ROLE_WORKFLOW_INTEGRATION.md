@@ -32,3 +32,7 @@ The final browser replay retained Lin's summary after a role change, kept privat
 ## F12 · Company and Talent
 
 In Chrome a simulated recruiter saved Lin, created an interest and observed Lin’s Hunter response. Independent snapshots covered withdrawal and decline. Revocation removed the candidate. The test fixture reuses the accepted F04–F10 revision chain and a completed F11 assessment. No recruitment action writes to the participation or financial store.
+
+## F13 · Notifications and settings
+
+Studio funding, Ada review and Lin submission histories feed distinct recipient projections. Two revisions retain one accepted contribution. The separate SET-901 allocation does not settle it. Recruitment responses cross eligible contexts and disappear from the visible feed after opt-out. Account preferences follow role switches while theme remains device-wide.

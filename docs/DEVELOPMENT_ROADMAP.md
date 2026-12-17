@@ -45,3 +45,13 @@ Backend implementation will follow as a separate milestone series.
 ## F12 · Company and Talent
 
 Company and Talent engineering is finalized locally. Notifications, historical sponsorship reconciliation and production enforcement remain future work.
+
+## F13 · Notifications and settings
+
+Notifications and settings engineering is finalized locally. F14 workflow integration remains pending.
+
+### F14 readiness inventory
+
+- Reconcile historical personal sponsors, organization funding owners and contribution authors with immutable shared account, organization and repository references. Audit inconsistent fixtures and legacy persistence before migrating identifiers.
+- Reconcile historical financial records against authoritative payout and refund histories when available. Preserve the distinction between authorization and execution. Winner selection, dispute outcomes and refund policy still require approval.
+- Inventory notification source gaps, align independent lifecycle clocks and reconcile evidence behind reputation. Define idempotency, revocation and compatibility for older records before cross-module synchronization. No F14 implementation has started.

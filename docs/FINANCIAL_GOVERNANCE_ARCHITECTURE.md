@@ -33,3 +33,7 @@ The passport cannot count SET-901 authorization, unresolved execution or unattri
 ## F12 · Company and Talent
 
 No supported organization ownership join exists. [Sponsorship and trials](COMPANY_SPONSORSHIP_AND_PAID_TRIALS.md) adds no ledger, reservation, financial capability or payment.
+
+## F13 · Notifications and settings
+
+Funding notifications use owned timestamped receipts. F09 participant allocation visibility is shared by the existing allocation notice and the inbox. SET-901 remains a development authorization with payout uninitiated. No refund or payout is inferred from a preview.

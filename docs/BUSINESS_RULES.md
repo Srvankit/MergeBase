@@ -91,3 +91,7 @@ The F11 audit preserved these separations. A passed diagnostic represents only t
 ## F12 · Company and Talent
 
 Explicit recruiter opt-in and valid public publication are both required. Membership and demo verification cannot grant funding rights. Recruitment and learning have no effect on claim capacity, payouts or reputation. The local one-send rule is provisional.
+
+## F13 · Notifications and settings
+
+Inbox state creates no workflow authority. Read, archive, restore and category preferences never change consent, eligibility, reputation, participation or payment records. Authorization does not imply execution. Discovery revocation suppresses affected activity.

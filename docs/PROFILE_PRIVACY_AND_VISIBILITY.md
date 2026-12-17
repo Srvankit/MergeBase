@@ -21,3 +21,7 @@ F11 validation exercised all eight settings combinations, the legacy shape and s
 ## F12 · Company and Talent
 
 Saving the independent recruiter preference confirms discoverability only for eligible public profiles. See [revocation and field-level policy](CANDIDATE_DISCOVERY_AND_PRIVACY.md).
+
+## F13 · Notifications and settings
+
+The shared privacy form reads and saves the existing ProfileService preferences after confirmation. Publication, discovery, Passport and education remain independent. Revoked visibility is reapplied before surfacing recruitment updates.

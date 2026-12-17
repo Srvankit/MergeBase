@@ -117,3 +117,7 @@ Pair each progress value with its denominator and a text label. Use finite layer
 ## F12 · Company and Talent
 
 Use the finite layered line entrance on Business and Talent. Cards have a short stagger, hover lift and outlined focus states. Reduced motion suppresses entrance keyframes. Keep evidence categories separate and avoid competitive rankings.
+
+## F13 · Notifications and settings
+
+Keep inbox motion finite. The banner uses a short concentric sweep, rows enter with a small offset and settings cards lift on hover. Reduced motion removes entrance keyframes. Keep operational events legible without artificial urgency.

@@ -97,3 +97,7 @@ F11 finalization pins the edition 1 assessment variant by module ID. Public cata
 ## F12 · Company and Talent
 
 Store tenant-scoped aliases and events instead of copying profile snapshots. Recheck current publication at read time. This favors safe revocation over historical completeness. See [organization access](ORGANIZATION_IDENTITY_AND_ACCESS.md).
+
+## F13 · Notifications and settings
+
+Project authorized updates from validated domain histories and persist only flags and channel choices. This avoids a second sensitive event store. The trade-off is repeated synchronous replay. [Privacy and authorization](NOTIFICATION_PRIVACY_AND_AUTHORIZATION.md) describes invalidation and production requirements.

@@ -63,3 +63,7 @@ The dashboard uses shared pure functions for the UTC calendar window and submitt
 ## F12 · Company and Talent
 
 The [Company workspace](COMPANY_WORKSPACE_ARCHITECTURE.md) composes existing shells and F05 sessions with a mock company provider. Public pages never receive recruiter inventory. Protected views reproject from F10 and F11.
+
+## F13 · Notifications and settings
+
+Account workspaces share the [notification provider](NOTIFICATION_ENGINE_ARCHITECTURE.md) and [settings routes](SETTINGS_CENTRE_ARCHITECTURE.md). Public, design preview and administrative surfaces retain their existing boundaries.

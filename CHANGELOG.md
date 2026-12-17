@@ -1,5 +1,13 @@
 # Changelog
 
+## F13 · Unified notifications and settings · Engineering finalized locally · 2026-12-17
+
+- Unified the signed-in workspace bell and Notification Centre with authorized activity, safe source links, category search, read state and reversible archive.
+- Added Settings Centre sections for identity, profile, appearance, motion, inbox, communication preferences, privacy, simulated connections, security, sessions and data previews.
+- Reused participant-specific allocation visibility, resolved queue recipients from the waiting seat and kept operator alerts isolated. External delivery, real security enrollment, payment execution and deletion remain unavailable.
+- Aligned notification permissions with sponsorship conflicts, guarded stale profile exports and malformed markers, checked source times and avoided redundant read-state replay.
+- Added 47 implementation and ten audit Node cases plus a Chrome suite. All 548 Node tests and thirteen browser suites passed. No new dependencies.
+
 ## F12 · Company and Talent · Engineering finalized locally · 2026-12-17
 
 - Added Business and Talent introductions, optional published company pages and a role-gated Company workspace with onboarding and organization switching.

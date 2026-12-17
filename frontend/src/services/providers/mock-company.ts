@@ -1,3 +1,4 @@
+import { changed } from "../contracts/notifications.ts";
 import { tenants } from "../../mocks/company.ts";
 import {
   canRecruit,
@@ -164,6 +165,7 @@ export function createCompany(
       denied();
     db.setItem(k, data);
     if (db.getItem(k) !== data) denied();
+    changed();
   }
   function inbox() {
     const key = actor("Hunter");
@@ -185,6 +187,7 @@ export function createCompany(
       const { key, list } = active();
       if (!list.some((x) => x.id === id)) denied();
       db.setItem(choice(key), id + ":" + crypto.randomUUID());
+      changed();
     },
     apply(input) {
       const action: Command = JSON.parse(JSON.stringify(input));

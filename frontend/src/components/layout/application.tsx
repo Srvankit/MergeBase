@@ -1,4 +1,5 @@
 "use client";
+import { Boundary, NotificationBell } from "@/features/notifications/shared";
 import { useState, type ReactNode } from "react";
 import {
   Users,
@@ -151,78 +152,84 @@ export function Application({
     );
   }
   return (
-    <div className="flex min-h-svh">
-      <aside
-        style={{ width: mini ? "var(--mini)" : "var(--rail)" }}
-        className="sticky top-0 hidden h-svh shrink-0 overflow-y-auto border-r bg-surface px-3 transition-[width] duration-(--slow) md:block"
-      >
-        <div className="flex h-(--header) items-center justify-center">
-          <Logo icon={mini} compact />
-        </div>
-        {links(mini)}
-      </aside>
-      <div className="min-w-0 flex-1">
-        <header className="row min-h-(--header) justify-between gap-1 border-b px-3 py-2">
-          <div className="row gap-1">
-            <div className="md:hidden">
-              <Dialog
-                sheet
-                title="Workspace"
-                trigger={
-                  <IconButton label="Open navigation">
-                    <Menu />
-                  </IconButton>
-                }
+    <Boundary enabled={!!accountMenu}>
+      <div className="flex min-h-svh">
+        <aside
+          style={{ width: mini ? "var(--mini)" : "var(--rail)" }}
+          className="sticky top-0 hidden h-svh shrink-0 overflow-y-auto border-r bg-surface px-3 transition-[width] duration-(--slow) md:block"
+        >
+          <div className="flex h-(--header) items-center justify-center">
+            <Logo icon={mini} compact />
+          </div>
+          {links(mini)}
+        </aside>
+        <div className="min-w-0 flex-1">
+          <header className="row min-h-(--header) justify-between gap-1 border-b px-3 py-2">
+            <div className="row gap-1">
+              <div className="md:hidden">
+                <Dialog
+                  sheet
+                  title="Workspace"
+                  trigger={
+                    <IconButton label="Open navigation">
+                      <Menu />
+                    </IconButton>
+                  }
+                >
+                  {links(false, true)}
+                </Dialog>
+              </div>
+              <IconButton
+                label="Toggle sidebar"
+                aria-expanded={!mini}
+                className="hidden px-2 md:flex"
+                onClick={() => set(!mini)}
               >
-                {links(false, true)}
-              </Dialog>
+                <PanelLeft />
+              </IconButton>
+              <div className="hidden lg:block">
+                <Breadcrumb items={trail} />
+              </div>
             </div>
-            <IconButton
-              label="Toggle sidebar"
-              aria-expanded={!mini}
-              className="hidden px-2 md:flex"
-              onClick={() => set(!mini)}
-            >
-              <PanelLeft />
-            </IconButton>
-            <div className="hidden lg:block">
-              <Breadcrumb items={trail} />
-            </div>
-          </div>
-          <div className="row gap-0">
-            <CommandPalette
-              items={commands}
-              trigger={
-                <IconButton label="Commands">
-                  <Search />
-                </IconButton>
-              }
-            />
-            <Popover
-              title="Notifications"
-              trigger={
-                <IconButton label="Notifications">
-                  <Bell />
-                </IconButton>
-              }
-            >
-              {notifications}
-            </Popover>
-            <ThemePicker />
-            {accountMenu ?? (
-              <Dropdown
+            <div className="row gap-0">
+              <CommandPalette
+                items={commands}
                 trigger={
-                  <IconButton label={identity}>
-                    <UserRound />
+                  <IconButton label="Commands">
+                    <Search />
                   </IconButton>
                 }
-                items={account}
               />
-            )}
-          </div>
-        </header>
-        <main className="wrap py-8">{children}</main>
+              {accountMenu ? (
+                <NotificationBell />
+              ) : (
+                <Popover
+                  title="Notifications"
+                  trigger={
+                    <IconButton label="Notifications">
+                      <Bell />
+                    </IconButton>
+                  }
+                >
+                  {notifications}
+                </Popover>
+              )}
+              <ThemePicker />
+              {accountMenu ?? (
+                <Dropdown
+                  trigger={
+                    <IconButton label={identity}>
+                      <UserRound />
+                    </IconButton>
+                  }
+                  items={account}
+                />
+              )}
+            </div>
+          </header>
+          <main className="wrap py-8">{children}</main>
+        </div>
       </div>
-    </div>
+    </Boundary>
   );
 }

@@ -70,6 +70,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       ? [
           jump("Switch workspace role", "/workspace#roles"),
           jump("Preferences preview", "/workspace#preferences"),
+          jump("Settings Centre", "/workspace/settings"),
+          jump("Notification Centre", "/workspace/notifications"),
         ]
       : []),
     {

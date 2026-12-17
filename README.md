@@ -95,3 +95,7 @@ Run `.\scripts\web.ps1 dev` and open [Learning Centre](http://127.0.0.1:3000/lea
 Run `.\scripts\web.ps1 dev` at the repository root. Visit [Business](http://127.0.0.1:3000/business), [Talent](http://127.0.0.1:3000/talent) and the [Company workspace](http://127.0.0.1:3000/workspace/company). In a single browser, first publish fictional Hunter profiles with the separate recruiter opt-in. Switch to the Studio demo account with Company enabled and choose Orbit. Harbor demonstrates setup. See [the access table](docs/ORGANIZATION_IDENTITY_AND_ACCESS.md). No candidates are automatically opted in. Use only fictional content.
 
 Run `.\scripts\web.ps1 test:company` with Chrome and the development server running. The browser suite uses an isolated test context. Local evidence is under frontend/coverage/f12-review.html after capture and encoding.
+
+## F13 · Unified notifications and settings
+
+Run `.\scripts\web.ps1 dev` in the repository root. Sign in to a completed fictional workspace and visit the [Notification Centre](http://127.0.0.1:3000/workspace/notifications) or [Settings Centre](http://127.0.0.1:3000/workspace/settings). A new account can have an empty inbox. Use the existing simulated workflows to generate activity. Run `.\scripts\web.ps1 test:notifications` against the development server with Chrome installed for an isolated multi-role scenario. The local review gallery is frontend/coverage/f13-review.html. See [notification architecture](docs/NOTIFICATION_ENGINE_ARCHITECTURE.md) and [settings routes](docs/SETTINGS_CENTRE_ARCHITECTURE.md).

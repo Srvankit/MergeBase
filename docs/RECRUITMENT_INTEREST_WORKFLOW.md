@@ -6,4 +6,8 @@ The provisional limit is one send per organization and recipient, including afte
 
 Re-consent was tested separately for pending, declined, withdrawn and accepted records. Each resumed its prior state. No second send was allowed. The local log retains role-attributed history. Internal stage changes never appear as developer responses. Stale responses and duplicate withdrawals are rejected.
 
-Backend work includes atomic uniqueness and transitions, abuse reporting, revocation and retention policy, moderation and rate limits. Notification design remains deferred.
+Backend work includes atomic uniqueness and transitions, abuse reporting, revocation and retention policy, moderation and rate limits. External notification delivery remains deferred.
+
+## F13 · Notifications and settings
+
+The active Hunter sees received and withdrawn interests. Authorized Company context sees developer responses. Both use the current F12 eligibility projection. No private message, candidate name or permanent relationship is added to the notification store.
