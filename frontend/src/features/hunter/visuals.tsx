@@ -22,6 +22,12 @@ export function Chart(props: Props) {
           ))}
         </div>
       </Head>
+      {work.some((w) => w.archive) && (
+        <small>
+          Includes personal archive examples. Sponsor and organization links are
+          unavailable.
+        </small>
+      )}
       <Series key={period} work={work} today={today} period={period} />
     </section>
   );

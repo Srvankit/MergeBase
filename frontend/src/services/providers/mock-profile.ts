@@ -1,3 +1,4 @@
+import { accountId } from "../../features/integration/references.ts";
 import { learningKey, learningProjection } from "./mock-learning.ts";
 import {
   createIdentity,
@@ -83,7 +84,7 @@ export function createProfiles(
         },
         fundingId: specimen.funding,
         resolution: specimen.decision,
-        subject: "demo-" + specimen.author,
+        subject: accountId(specimen.author),
         winner: specimen.winner,
         bounty: specimen.bounty,
       },

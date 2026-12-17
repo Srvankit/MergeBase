@@ -71,3 +71,9 @@ CompanyService.read and apply return an authorized Workspace. select changes org
 ## F13 · Notifications and settings
 
 Notice extends the existing Notification entity. NotificationService provides a scoped snapshot, read and archive commands, preferences and fresh target resolution. SettingsService limits account edits, simulated connections and inline preview. The workflow inspector now includes validated seat transitions for recipient resolution. See [sources](NOTIFICATION_EVENT_AND_RECIPIENT_MODEL.md).
+
+## F14 · Shared references and oversight
+
+Existing contracts remain compatible. WorkflowService rejects damaged-history writes with a storage error. AdminService.read exposes the USD and archive-usd reconciliation rows only within authorized development routes. Counts are numeric, currency fields are formatted from integer minor units. No external endpoint was added. See [reference scope](ENTITY_IDENTITY_AND_REFERENCE_MODEL.md).
+
+WorkflowService.needsRecovery() exposes the read-only condition without sharing raw records. In this condition workflow writes fail with the existing storage error. Funder report requestedOnly and approved are disjoint. The existing requested subtotal still combines both for pending-refund views.

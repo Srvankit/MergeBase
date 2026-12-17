@@ -1,5 +1,13 @@
 # Changelog
 
+## F14 · End-to-end mock integration · Engineering finalized locally · 2026-12-17
+
+- Unified account, repository and sponsor references across existing providers. Added catalogue integrity checks and rejected mismatched participant identities.
+- Separated unmatched personal archive amounts from linked financial totals. Exposed counts, allocations, authorization and refund completion in authorized oversight. Preserved independent winner and execution controls.
+- Protected damaged workflow histories against replacement. Retained guest ownership and legacy event identifiers.
+- Added 32 implementation and 19 audit Node tests plus checkpoint and fresh-state Chrome journeys. All 599 Node tests passed. Documented ten scenarios, financial scopes, persistence compatibility and a reproducible walkthrough.
+- Preserved event positions during partial recovery. Blocked damaged workflow edits with actionable guidance. Validated repository aliases, journal arithmetic and payment dates. Separated approved refunds and explained outstanding settlement recognition.
+
 ## F13 · Unified notifications and settings · Engineering finalized locally · 2026-12-17
 
 - Unified the signed-in workspace bell and Notification Centre with authorized activity, safe source links, category search, read state and reversible archive.

@@ -45,7 +45,11 @@ export function eligible(s: typeof specimen, actor: string, prior: boolean) {
   );
 }
 export function journal(reward: number) {
+  if (!Number.isSafeInteger(reward) || reward <= 0)
+    throw RangeError("Invalid journal allocation");
   const fee = platformFee(reward);
+  if (!Number.isSafeInteger(reward + fee))
+    throw RangeError("Invalid journal gross");
   return [
     { account: "Funding clearing", debit: reward + fee, credit: 0 },
     { account: "Reward reserve", debit: 0, credit: reward },

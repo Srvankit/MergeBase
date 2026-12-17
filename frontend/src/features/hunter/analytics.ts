@@ -40,6 +40,10 @@ export function totals(
       latest(w)?.state === "accepted" &&
       w.payment.submission === latest(w)?.id &&
       w.payment.amount.currency === currency &&
+      !!w.payment.id &&
+      Number.isSafeInteger(w.payment.at) &&
+      w.payment.at >= 0 &&
+      w.payment.at <= 253402300799999 &&
       w.payment.at <= today &&
       (!period ||
         w.payment.at >= Math.floor(today / day) * day - (period - 1) * day)
@@ -172,5 +176,6 @@ export const paid = (p: Payment) =>
   !p.disputed && p.state === "settled" && p.payout === "Completed";
 export const waiting = (p: Payment) =>
   !p.disputed &&
-  p.payout !== "Failed" &&
-  (p.state === "candidate" || p.state === "authorized");
+  ((p.state === "candidate" && p.payout === "Not initiated") ||
+    (p.state === "authorized" &&
+      (p.payout === "Pending" || p.payout === "Not initiated")));

@@ -16,9 +16,12 @@ import { journal, eligible, evidence, type EventRow } from "./controls.ts";
 import type { Area, RecordView } from "../../services/contracts/admin";
 import type { Receipt } from "../../services/contracts/workflows";
 import type { Project } from "../../services/contracts/funder";
+import { sponsorOf } from "../integration/references.ts";
+import { archive } from "../../mocks/hunter.ts";
+import { totals as earnings } from "../hunter/analytics.ts";
 export type Tables = Record<Area, RecordView[]>;
 export const stamp = (t?: number | null) =>
-  t
+  t != null
     ? new Date(t).toISOString().replace(".000Z", " UTC").replace("T", " ")
     : "Unavailable";
 export const usd = (n: number) => "$" + (n / 100).toFixed(2) + " USD";
@@ -37,18 +40,52 @@ export function inspectProjects(projects: Project[]) {
     valid: Project[] = [],
     findings: RecordView[] = [];
   for (const p of projects) {
-    if (p.state !== "confirmed") {
+    if (
+      p.state === "Not initiated" &&
+      !p.receipt &&
+      !p.refund &&
+      !p.settlement
+    ) {
       valid.push(p);
       continue;
     }
     const a = p.settlement,
       r = p.refund,
       amount = p.reward.minorUnits;
-    const refs = [p.id, p.receipt, a?.id, r?.id].filter(
+    const refs = [p.id, p.receipt, a?.id, a?.submission, r?.id].filter(
       (x): x is string => !!x,
     );
     let problem = "";
-    if (!p.receipt) problem = "Missing funding reference";
+    if (!p.id || !p.receipt) problem = "Missing funding reference";
+    else if (
+      !["confirmed", "pending", "failed", "unknown"].includes(p.state) ||
+      (p.state !== "confirmed" && (a || r)) ||
+      (a &&
+        {
+          candidate: "Not initiated",
+          authorized: "Pending",
+          settled: "Completed",
+          failed: "Failed",
+        }[a.state] !== a.payout &&
+        !(a.state === "authorized" && a.payout === "Not initiated")) ||
+      (a?.disputed && a.payout === "Completed") ||
+      (r &&
+        !["requested", "approved", "refunded", "declined", "failed"].includes(
+          r.state,
+        ))
+    )
+      problem = "Unsupported lifecycle";
+    else if (
+      (a && !Number.isSafeInteger(a.at)) ||
+      (r && !Number.isSafeInteger(r.at)) ||
+      [p.at, a?.at, r?.at].some(
+        (t) =>
+          t != null &&
+          (!Number.isSafeInteger(t) || t < 0 || t > 253402300799999),
+      ) ||
+      (p.at !== null && ((a && a.at < p.at) || (r && r.at < p.at)))
+    )
+      problem = "Invalid event time";
     else if (
       refs.some((k) => seen.has(k)) ||
       new Set(refs).size !== refs.length
@@ -77,6 +114,9 @@ export function inspectProjects(projects: Project[]) {
           return (
             latest &&
             latest.id === a.submission &&
+            Number.isSafeInteger(latest.at) &&
+            latest.at <= a.at &&
+            (p.at === null || latest.at >= p.at) &&
             latest.review === "Accepted" &&
             latest.verification === "Successful" &&
             latest.merged &&
@@ -114,6 +154,12 @@ export function inspectProjects(projects: Project[]) {
   }
   return { valid, findings };
 }
+// These amounts are derived from immutable examples only. Keep private rows out of the live rollup.
+function archiveSummary() {
+  const { settled, pending, authorized } = earnings(archive());
+  return Object.freeze({ settled, pending, authorized });
+}
+const archiveTotals = archiveSummary();
 export function finance(
   t: Tables,
   log: EventRow[],
@@ -251,8 +297,11 @@ export function finance(
       t.refunds.push(
         row(r.id, p.spec.title, r.state, {
           ...fields,
-          Requested: usd(r.amount.minorUnits),
+          "Refund amount": usd(r.amount.minorUnits),
+          Requested: usd(r.state === "requested" ? r.amount.minorUnits : 0),
+          Approved: usd(r.state === "approved" ? r.amount.minorUnits : 0),
           Paid: usd(0),
+          Refunded: usd(r.state === "refunded" ? r.amount.minorUnits : 0),
           At: stamp(r.at),
           Allocation:
             r.state === "requested"
@@ -268,9 +317,10 @@ export function finance(
       row(e.id, e.project.spec.title, e.state, {
         Type: e.type,
         Bounty: e.project.id,
-        Account: sponsoredCatalog.includes(e.project.id)
-          ? "ada"
-          : "F07 example",
+        Account: sponsorOf(e.project.id) ?? "F07 example",
+        Scope: sponsorOf(e.project.id)
+          ? "Catalog sponsorship"
+          : "Illustrative project history",
         Amount: usd(e.amount),
         Reference: e.project.receipt ?? "Unavailable",
         At: stamp(e.at),
@@ -328,15 +378,46 @@ export function finance(
     total += q.total;
     fees += q.fee;
   }
+
+  t.reconciliation.push(
+    row("archive-usd", "Hunter archive · sponsor unavailable", "Unreconciled", {
+      Scope:
+        "Separate illustrative USD history. Excluded from sponsor, organization and ledger totals.",
+      Completed: usd(archiveTotals.settled),
+      Awaiting: usd(archiveTotals.pending),
+      Authorized: usd(archiveTotals.authorized),
+      Missing: "Funding, winner and provider references",
+    }),
+  );
+  const authorized =
+    base.rows
+      .filter(
+        (x) =>
+          x.type === "Settlement" &&
+          x.state === "authorized" &&
+          !x.project.settlement?.disputed,
+      )
+      .reduce((n, x) => n + x.amount, 0) + (auth ? s.allocation : 0);
   const allocation = {
+    Transactions:
+      base.rows.filter((x) => x.type === "Funding").length +
+      1 +
+      receipts.length,
+    Confirmations: seen.size,
+    Authorized: usd(authorized),
+    Allocations: usd(base.settled + base.awaiting + s.allocation),
+    Organization: "No supported ownership link",
+    Illustrative:
+      "F07 history and independent SET-901 included. Hunter archive excluded.",
     Confirmed: usd(total),
     Scope:
-      "Unmatched records are listed separately. Totals are not an available balance.",
+      "Outstanding includes waiting F07 samples and SET-901 only after authorization. Authorized is a subset. These amounts are not an available balance.",
     Rewards: usd(total - fees),
     Fees: usd(fees),
     Completed: usd(base.settled),
     Refunded: usd(base.refunded),
-    Requested: usd(base.requested),
+    Requested: usd(base.requestedOnly),
+    "Approved refunds": usd(base.approved),
     Outstanding: usd(base.awaiting + (auth ? s.allocation : 0)),
   };
   t.reconciliation.push(
@@ -344,7 +425,12 @@ export function finance(
       "USD",
       "Allocation arithmetic · linked USD records only",
       t.reconciliation.some((r) => r.status === "Mismatch") ||
-        base.settled + base.refunded > total - fees
+        base.settled +
+          base.awaiting +
+          s.allocation +
+          base.refunded +
+          base.requested >
+          total - fees
         ? "Mismatch"
         : "Balanced",
       allocation,

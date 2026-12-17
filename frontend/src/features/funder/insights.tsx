@@ -79,6 +79,12 @@ function Allocation({ t }: { t: Summary }) {
   return (
     <section className="pane allocation">
       <Head title="Funding allocation" />
+      {t.confirmed.some((p) => p.closed) && (
+        <small>
+          Includes illustrative project history. No organization spending is
+          inferred.
+        </small>
+      )}
       {t.gross ? (
         <>
           <div className="orbit">

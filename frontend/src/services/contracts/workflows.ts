@@ -105,6 +105,7 @@ export type Eligibility = {
 };
 export type Scenario = "normal" | "expired" | "cancelled" | "dispute";
 export interface WorkflowService {
+  needsRecovery(): boolean;
   governance(): import("./maintainer").Governance;
   decide(input: import("./maintainer").DecisionInput): void;
   propose(draft: Draft): void;
