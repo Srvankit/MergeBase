@@ -26,3 +26,7 @@ All eight learning publication combinations were exercised against both empty an
 ## F12 · Company and Talent
 
 Discovery reads only the selected F10 aggregates and milestones. It never receives assessment answers, notes, attempts, practice submissions or private readiness data.
+
+## F13 · Notifications and settings
+
+Current-edition learning entries generate owner-only notices. Passing an assessment can surface a local milestone. Private answers and practice content stay outside the projection. No professional promotion is inferred.

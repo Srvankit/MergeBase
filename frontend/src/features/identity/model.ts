@@ -176,6 +176,13 @@ export function sessionReturn(raw: string, session: Session) {
 export function safeReturn(raw: string | null) {
   if (
     raw &&
+    /^\/workspace\/(?:notifications|settings(?:\/(?:account|profile|appearance|accessibility|notifications|communication|privacy|connections|security|sessions|data))?)$/.test(
+      raw,
+    )
+  )
+    return raw;
+  if (
+    raw &&
     raw.length <= 160 &&
     !/[^a-z0-9/-]/.test(raw) &&
     /^(?:\/learn(?:\/(?:catalogue|skills|paths|(?:paths|modules|lessons)\/[a-z0-9-]+))?|\/practice|\/workspace\/learner(?:\/(?:continue|progress|achievements|readiness|skills|saved|paths|practice|assessments|(?:paths|modules|lessons|assessments|practice|results)\/[a-z0-9-]+))?)$/.test(

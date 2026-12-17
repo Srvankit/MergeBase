@@ -75,6 +75,22 @@ export const reasons = [
 export function deny(message = "Access restricted"): never {
   throw new AdminError(message);
 }
+export function allocationTime(
+  db: Pick<Storage, "getItem">,
+  a: import("../../services/contracts/identity").Account,
+  dev: boolean,
+) {
+  if (
+    !dev ||
+    process.env.NODE_ENV === "production" ||
+    !(
+      (a.key === specimen.owner && a.profile.active === "Funder") ||
+      (a.key === specimen.author && a.profile.active === "Hunter")
+    )
+  )
+    return undefined;
+  return history(db).find((e) => e.action === "Authorize settlement")?.at;
+}
 export function history(db: Pick<Storage, "getItem">): EventRow[] {
   const raw = db.getItem(key);
   if (raw == null) return [];

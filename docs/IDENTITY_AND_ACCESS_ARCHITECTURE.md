@@ -68,3 +68,7 @@ A permitted learning URL alone grants no access. The sign-in and onboarding hand
 ## F12 · Company and Talent
 
 Company role preference is independent of membership and user-entered organization text. See [provider-controlled demo seats](ORGANIZATION_IDENTITY_AND_ACCESS.md).
+
+## F13 · Notifications and settings
+
+Settings reuse the captured F05 session. The account editor accepts existing roles only. Publication requires active Hunter access via F10. Account switching invalidates prior service handles. See [preference ownership](ACCOUNT_PREFERENCES_AND_SYNCHRONIZATION.md).

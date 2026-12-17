@@ -1,0 +1,7 @@
+# Communication and data controls
+
+Only local in-app activity is operational. Email and browser push switches, off/daily/weekly digest, quiet hours and timezone are saved preferences. Times use validated 24-hour values and enabled intervals require distinct endpoints. Overnight ranges are allowed. Timezones are checked through Intl. No schedule, subscription, service worker, permission prompt, SMS or external delivery is created. Timezone changes, daylight saving, emergency bypass and delivery guarantees need future policy.
+
+Simulated GitHub connection and confirmed disconnection reuse IdentityService. No tokens, OAuth requests or ownership transfers occur. Security and session information reflect the active local demo only. Sign-out uses the existing session flow. Recovery links to /auth/recovery. Real password changes, MFA enrollment, remote revocation and recovery delivery remain unavailable.
+
+The inline export preview includes only display name, handle, headline, biography and technical interests. It excludes credentials, contacts stored outside those user-entered fields, private activity, organization records, administrative data and financial history. No file is generated. The independent Contribution Passport print route retains its own rules. Deletion is an explanation of future steps. No request, erasure, compliance claim or retention decision is made.

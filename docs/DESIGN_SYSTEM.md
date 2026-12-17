@@ -87,3 +87,7 @@ The learning feature uses existing surface, text, border, primary, Geist and mon
 ## F12 · Company and Talent
 
 The Company surfaces use Geist, mono provenance labels, the semantic emerald palette, responsive container grids, native meters with explicit values and a focusable comparison region. Shared application navigation and account controls remain canonical.
+
+## F13 · Notifications and settings
+
+Notification rows pair provenance and relative time with explicit read labels. A numeric bell badge shares its value with the accessible name. Active and archived states have textual actions. Settings cards use responsive container queries and the existing theme tokens.

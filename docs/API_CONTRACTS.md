@@ -67,3 +67,7 @@ Learning commands carry edition and resource or attempt references. Attempts and
 ## F12 · Company and Talent
 
 CompanyService.read and apply return an authorized Workspace. select changes organization and invalidates the previous service. published returns only opted-in organization fields. inbox and respond are recipient-scoped. See [privacy boundaries](CANDIDATE_DISCOVERY_AND_PRIVACY.md). No network API was added.
+
+## F13 · Notifications and settings
+
+Notice extends the existing Notification entity. NotificationService provides a scoped snapshot, read and archive commands, preferences and fresh target resolution. SettingsService limits account edits, simulated connections and inline preview. The workflow inspector now includes validated seat transitions for recipient resolution. See [sources](NOTIFICATION_EVENT_AND_RECIPIENT_MODEL.md).

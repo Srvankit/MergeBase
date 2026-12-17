@@ -12,6 +12,7 @@ import {
   attempt,
   providerEvidence,
 } from "../../features/hunter/verification.ts";
+import { changed } from "../contracts/notifications.ts";
 import { identity } from "./mock-identity.ts";
 import type { Scope } from "../contracts/identity";
 import { inventory, asOf } from "../../mocks/marketplace.ts";
@@ -93,18 +94,35 @@ function reject(
 ): never {
   throw new WorkflowError(code, message);
 }
+export function sponsorConflict(
+  who: Owner | null,
+  listing: string,
+  receiptOwner?: Owner,
+  proposer?: string,
+) {
+  return (
+    receiptOwner === who ||
+    proposer === who ||
+    (who === "ada" && sponsoredCatalog.includes(listing))
+  );
+}
 export function createWorkflows(
   storage?: Pick<Storage, "getItem" | "setItem">,
   development = false,
   baseline: WorkflowService["consent"] = fixtureConsent,
   context?: () => Scope,
-  inspect?: (data: Governance, funding: Owned<Receipt>[]) => void,
+  inspect?: (
+    data: Governance,
+    funding: Owned<Receipt>[],
+    signals: import("../contracts/notifications").SeatSignal[],
+  ) => void,
 ): WorkflowService {
   const owner = () => context?.().owner ?? "guest";
   const checkWrite = () => {
     if (context && !context().write)
       reject("Complete onboarding or sign out to use the guest sandbox.");
   };
+  const signals: import("../contracts/notifications").SeatSignal[] = [];
   const receipts: Owned<Receipt>[] = [];
   const events: Owned<Event>[] = [];
   let items = inventory,
@@ -425,10 +443,12 @@ export function createWorkflows(
             participants,
             queue: funded ? queue(source.id).length : 0,
             now: now(source.id),
-            conflict:
-              receipt?.owner === who ||
-              request?.by === who ||
-              (who === "ada" && sponsoredCatalog.includes(source.id)),
+            conflict: sponsorConflict(
+              who,
+              source.id,
+              receipt?.owner,
+              request?.by,
+            ),
           },
         ];
       }),
@@ -765,6 +785,7 @@ export function createWorkflows(
         );
       storage.setItem(storageKey, json);
       lastRead = json;
+      changed();
     } catch (error) {
       if (error instanceof WorkflowError) throw error;
       reject("Local storage unavailable. Free space and retry.", "storage");
@@ -826,7 +847,23 @@ export function createWorkflows(
                   !e.input?.target?.startsWith("proposal-")))
             )
               events.push(e);
-            else apply(e);
+            else {
+              const recipient =
+                inspect &&
+                e.type === "seat" &&
+                ["offer", "expire"].includes(e.action)
+                  ? queue(e.id)[0]?.owner
+                  : e.owner;
+              apply(e);
+              if (inspect && e.type === "seat" && recipient)
+                signals.push({
+                  owner: recipient,
+                  id: e.id,
+                  action: e.action,
+                  at: now(e.id),
+                  event: "seat-" + events.length,
+                });
+            }
           } catch {
             /* Ignore invalid local events. */
           }
@@ -857,7 +894,11 @@ export function createWorkflows(
     /* Invalid or unavailable storage starts an empty simulation. */
   }
   if (inspect)
-    inspect(structuredClone(snapshot(null)), structuredClone(receipts));
+    inspect(
+      structuredClone(snapshot(null)),
+      structuredClone(receipts),
+      signals,
+    );
   function setDrafts(next: Saved[]) {
     const old = drafts;
     drafts = next;
