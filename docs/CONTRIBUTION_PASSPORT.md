@@ -21,3 +21,7 @@ The private Hunter preview can show local learning totals and path names. Public
 The browser generated two actual Lin Park print exports with the public profile summary enabled. Only the allowed passport included the learning block. It showed one completed module, one passed check and one completed practice diagnostic with no complete path. The other export withheld learning. Both used the F10 snapshot identity and timestamp, simulation disclaimer and professional evidence rules. Review files stay under ignored frontend/coverage.
 
 Rendered inspection and text extraction verified one 595.92 × 842.88 point A4 page per sample, at least 28 points of text clearance, matching generation and snapshot instants, readable text and no visible clipping or overlap. Neither sample contained private answers, attempt references, notes, code or achievement labels. Large histories and other print engines remain unverified.
+
+## F12 · Company and Talent
+
+Recruiters follow the canonical public Passport route only when available. Discovery grants no extra fields, export rights or educational access.

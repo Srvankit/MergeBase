@@ -113,3 +113,7 @@ Prefer explicit evidence references and counts over score-like decoration. Ident
 ## F11 learning and practice
 
 Pair each progress value with its denominator and a text label. Use finite layer and connector animation to orient readers. Respect reduced motion. Leave empty activity empty. Keep lesson self-reports, local checks and professional evidence visibly distinct.
+
+## F12 · Company and Talent
+
+Use the finite layered line entrance on Business and Talent. Cards have a short stagger, hover lift and outlined focus states. Reduced motion suppresses entrance keyframes. Keep evidence categories separate and avoid competitive rankings.

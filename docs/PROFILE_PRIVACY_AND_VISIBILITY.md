@@ -17,3 +17,7 @@ The browser audit repeated public lookup as a Funder, Maintainer, another Hunter
 Three optional fields extend publication v1. learning permits the public profile summary, milestones permits preview labels and education permits the passport summary when the passport is visible. Missing fields remain disabled. Public answers, practice responses, detailed attempt histories and auto-enrollment in recruiter discovery are excluded.
 
 F11 validation exercised all eight settings combinations, the legacy shape and stale updates. A profile editor opened before a learning log change must refresh before changing publication. The passport reads its own projection even when accessed by the owner.
+
+## F12 · Company and Talent
+
+Saving the independent recruiter preference confirms discoverability only for eligible public profiles. See [revocation and field-level policy](CANDIDATE_DISCOVERY_AND_PRIVACY.md).

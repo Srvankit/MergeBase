@@ -63,3 +63,7 @@ ProfileService exposes lookup, owner, save and snapshot. Lookup returns null for
 LearningService.read returns the current account's reconstructed learning state, shared practice saves, contribution observations and suggested opportunities. apply accepts a discriminated learning action and edition, checks the captured session and stored revision, then returns a refreshed view. LearningError signals invalid operations. ProfileService.lookup accepts a passport projection flag. Summary, milestones and passport learning disclosure use separate settings.
 
 Learning commands carry edition and resource or attempt references. Attempts and submissions keep their edition explicitly. The session supplies the owner. Replayed scores use only validated responses. A changed session or conflicting local write fails before returning a successful projection.
+
+## F12 · Company and Talent
+
+CompanyService.read and apply return an authorized Workspace. select changes organization and invalidates the previous service. published returns only opted-in organization fields. inbox and respond are recipient-scoped. See [privacy boundaries](CANDIDATE_DISCOVERY_AND_PRIVACY.md). No network API was added.

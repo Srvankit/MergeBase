@@ -1,4 +1,5 @@
 "use client";
+import { Inbox } from "../company/interests";
 import { Studio } from "../profile/studio";
 import { Allocation } from "../admin/allocation";
 import { useState } from "react";
@@ -40,6 +41,7 @@ const pages: Record<string, string> = {
   skills: "Skill evidence",
   achievements: "Achievements",
   portfolio: "Portfolio",
+  interests: "Interest inbox",
 };
 const icons: NavigationItem["icon"][] = [
   "overview",
@@ -57,6 +59,7 @@ const icons: NavigationItem["icon"][] = [
   "work",
   "reputation",
   "saved",
+  "team",
 ];
 const groups: Record<string, string> = {
   "": "Overview",
@@ -211,6 +214,8 @@ function Board({ account, path }: { account: Account; path: string[] }) {
               <Allocation />
               <Overview {...props} />
             </>
+          ) : page === "interests" ? (
+            <Inbox />
           ) : page === "saved" ? (
             <Collection {...props} />
           ) : [

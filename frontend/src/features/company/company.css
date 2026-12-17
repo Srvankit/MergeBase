@@ -1,0 +1,246 @@
+.co,
+.co-grid,
+.co-metrics,
+.co :is(article, section, form, label:not(.row)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.co {
+  container-type: inline-size;
+  gap: 22px;
+  padding-bottom: 70px;
+  overflow-wrap: anywhere;
+}
+.co * {
+  min-width: 0;
+}
+.co :is(article, section) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(16px, 3cqw, 32px);
+}
+.co :is(h1, h2, h3, strong) {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.co h1,
+.co strong {
+  font-size: clamp(30px, 5cqw, 56px);
+}
+.co h2 {
+  font-size: clamp(22px, 3cqw, 34px);
+}
+.co h3 {
+  font-size: 21px;
+}
+.co small {
+  font: 500 12px/1.6 var(--font-mono);
+  color: var(--secondary-text);
+  letter-spacing: 0.025em;
+}
+.co p {
+  line-height: 1.7;
+  color: var(--secondary-text);
+  max-width: 62ch;
+}
+.co .co-line,
+.co .row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.co .co-line {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  font-size: 14px;
+}
+.co :is(button, a, input:not([type="checkbox"]), select) {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  background: var(--elevated);
+  border-radius: 9px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+  min-height: 44px;
+  font-weight: 500;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.co :is(input:not([type="checkbox"]), select) {
+  border-color: var(--input);
+  width: 100%;
+}
+.co .row select {
+  width: auto;
+}
+.co :is(button, a):hover {
+  background: var(--active);
+  border-color: var(--primary);
+}
+.co button:disabled {
+  opacity: 0.55;
+}
+.co
+  :is(
+    button[aria-pressed="true"],
+    form > button,
+    .co-hero a:first-of-type,
+    .co-hero button
+  ) {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.co :focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.co label:not(.row) {
+  gap: 7px;
+  font-size: 14px;
+}
+.co meter {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.co-mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary);
+  background: var(--active);
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font: 600 21px var(--font-mono);
+}
+.co-table {
+  overflow: auto;
+}
+.co table {
+  width: 100%;
+  text-align: left;
+}
+.co :is(th, td) {
+  min-width: 144px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.co .co-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 85% 70%, var(--selection), transparent 52%),
+    var(--surface);
+  padding: clamp(22px, 5cqw, 64px);
+}
+.co-weave {
+  position: absolute;
+  inset: 0 0 0 50%;
+  display: grid;
+  place-items: center;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black 40%);
+  background: radial-gradient(var(--input) 0.65px, transparent 0.9px) 0 0/16px
+    16px;
+}
+.co-weave i {
+  position: absolute;
+  width: 74%;
+  aspect-ratio: 1.4;
+  border: 1px solid var(--primary);
+  border-radius: 28%;
+  box-shadow: 0 0 14px var(--active) inset;
+}
+.co-public {
+  padding-top: 4vw;
+}
+.co-public h1 {
+  font-size: clamp(40px, 7.4cqw, 100px);
+  letter-spacing: -0.065em;
+  line-height: 1;
+}
+.co-public .co-hero {
+  gap: 28px;
+  min-height: 46cqw;
+  align-content: center;
+}
+.co-public .co-hero p {
+  font-size: clamp(16px, 1.6cqw, 21px);
+}
+@container (min-width:680px) {
+  .co-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .co-hero > :not(.co-weave) {
+    max-width: 56%;
+  }
+  .co-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width:960px) {
+  .co-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .co-metrics article {
+    padding: 18px;
+  }
+}
+@container (max-width:679px) {
+  .co-weave {
+    opacity: 0.13;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .co-weave i {
+    animation: unfold 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  .co-weave i:nth-child(3n) {
+    animation-delay: 0.14s;
+  }
+  .co article {
+    animation: co-enter 0.32s ease-out backwards;
+    transition:
+      border-color 0.2s,
+      translate 0.2s;
+  }
+  .co article:hover {
+    border-color: var(--input);
+    translate: 0 -2px;
+  }
+  .co article:nth-child(even) {
+    animation-delay: 0.08s;
+  }
+  .co-hero h1,
+  .co-hero p {
+    animation: co-enter 0.55s ease-out backwards;
+  }
+  .co-hero p {
+    animation-delay: 0.11s;
+  }
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    rotate: -45deg;
+    scale: 0.6;
+  }
+}
+@keyframes co-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

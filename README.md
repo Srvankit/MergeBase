@@ -89,3 +89,9 @@ Run `.\scripts\web.ps1 dev` and open http://127.0.0.1:3000/workspace/hunter/prof
 ## F11 learning and practice
 
 Run `.\scripts\web.ps1 dev` and open [Learning Centre](http://127.0.0.1:3000/learn) or [Practice Arena](http://127.0.0.1:3000/practice). Activate Learner in /workspace for account-owned progress. Run `.\scripts\web.ps1 test:learning` against the dev server with local Chrome. See [the route map](docs/LEARNER_WORKSPACE.md). Review artifacts remain in ignored frontend/coverage/f11-review.html.
+
+## F12 Company and Talent preview
+
+Run `.\scripts\web.ps1 dev` at the repository root. Visit [Business](http://127.0.0.1:3000/business), [Talent](http://127.0.0.1:3000/talent) and the [Company workspace](http://127.0.0.1:3000/workspace/company). In a single browser, first publish fictional Hunter profiles with the separate recruiter opt-in. Switch to the Studio demo account with Company enabled and choose Orbit. Harbor demonstrates setup. See [the access table](docs/ORGANIZATION_IDENTITY_AND_ACCESS.md). No candidates are automatically opted in. Use only fictional content.
+
+Run `.\scripts\web.ps1 test:company` with Chrome and the development server running. The browser suite uses an isolated test context. Local evidence is under frontend/coverage/f12-review.html after capture and encoding.

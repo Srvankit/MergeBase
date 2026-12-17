@@ -41,3 +41,7 @@ F16 — Frontend testing and audit.
 F17 — Backend integration preparation.
 
 Backend implementation will follow as a separate milestone series.
+
+## F12 · Company and Talent
+
+Company and Talent engineering is finalized locally. Notifications, historical sponsorship reconciliation and production enforcement remain future work.

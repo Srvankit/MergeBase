@@ -54,3 +54,7 @@ F07 verified an Ada-funded issue claimed by Lin, followed by a submission and sa
 ## F10 developer identity
 
 The existing reputation path now explains evidence, proposed weights and level requirements. Archive technologies remain contextual. Owner profile, passport, portfolio, privacy, achievements and skill routes are listed in [Developer profiles](DEVELOPER_PROFILE_ARCHITECTURE.md).
+
+## F12 · Company and Talent
+
+The [interest inbox](RECRUITMENT_INTEREST_WORKFLOW.md) at /workspace/hunter/interests uses the current Hunter identity and links to existing privacy controls.

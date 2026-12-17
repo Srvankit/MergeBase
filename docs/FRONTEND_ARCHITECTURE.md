@@ -59,3 +59,7 @@ ProfileService composes current identity and validated workflow replay. The publ
 The learning feature composes the existing Shell and Application around public content and a role-protected workspace. Typed actions and local event replay keep the learning state independent of contribution workflows. See [learning architecture](LEARNING_CENTRE_ARCHITECTURE.md).
 
 The dashboard uses shared pure functions for the UTC calendar window and submitted-attempt statistics. Public content remains separate from the browser-local private view. Authentication redirects revalidate the active Learner before resuming an account result.
+
+## F12 · Company and Talent
+
+The [Company workspace](COMPANY_WORKSPACE_ARCHITECTURE.md) composes existing shells and F05 sessions with a mock company provider. Public pages never receive recruiter inventory. Protected views reproject from F10 and F11.

@@ -64,3 +64,7 @@ A legacy visibility flag alone publishes nothing. The optional publication objec
 An onboarded Learner with an active workspace grant can manage learning. Switching to Hunter preserves the immutable owner and enables profile settings. F11 does not grant a paid capability through a learning preference or achievement. See [workspace](LEARNER_WORKSPACE.md).
 
 A permitted learning URL alone grants no access. The sign-in and onboarding handoff recheck role, workspace grant and account prefix for learner results. Direct navigation still checks the current account-owned log.
+
+## F12 · Company and Talent
+
+Company role preference is independent of membership and user-entered organization text. See [provider-controlled demo seats](ORGANIZATION_IDENTITY_AND_ACCESS.md).

@@ -29,3 +29,7 @@ SET-901 binds the provider’s specific identities, funding, v1 submission, veri
 ## F10 developer identity
 
 The passport cannot count SET-901 authorization, unresolved execution or unattributed historical payouts as completed contribution evidence. A separate deterministic test vector checks settlement eligibility without writing simulated completion. F14 remains responsible for historical reconciliation.
+
+## F12 · Company and Talent
+
+No supported organization ownership join exists. [Sponsorship and trials](COMPANY_SPONSORSHIP_AND_PAID_TRIALS.md) adds no ledger, reservation, financial capability or payment.
