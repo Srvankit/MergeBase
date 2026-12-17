@@ -4,11 +4,7 @@ import type { Id } from "../types/domain";
 import { asOf, inventory } from "./marketplace.ts";
 import { day } from "../features/marketplace/presentation.ts";
 import { sampleSpec, usd } from "../features/workflows/policy.ts";
-export const sponsoredCatalog = Object.freeze([
-  "funded-1",
-  "funded-3",
-  "funded-5",
-]);
+export { sponsoredCatalog } from "../features/integration/references.ts";
 export function catalogProject(
   o: Funded,
   consent: Project["consent"],

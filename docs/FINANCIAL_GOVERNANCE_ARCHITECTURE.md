@@ -1,6 +1,6 @@
 # Financial governance · F09
 
-The workflow replay supplies current contribution attempts and receipts. F07 examples supply historical cases. F06 historical sponsor attribution remains unresolved until F14. An accepted marketplace contribution remains unresolved even if it is the only candidate. Race lab shows two accepted candidates. Neither chronological order nor administrative preference selects a winner.
+The workflow replay supplies current contribution attempts and receipts. F07 examples supply historical cases. F14 preserves the F06 archive as [unresolved sponsor history](CROSS_ROLE_FINANCIAL_RECONCILIATION.md) with a separate restricted reconciliation row. An accepted marketplace contribution remains unresolved even if it is the only candidate. Race lab shows two accepted candidates. Neither chronological order nor administrative preference selects a winner.
 
 ## Independent demonstration
 

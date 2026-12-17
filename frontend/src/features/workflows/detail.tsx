@@ -287,13 +287,22 @@ export function Detail({
                     deadline(o.deadline, o.simulatedAt ?? asOf)}
                 </p>
               </div>
-              <Participation
-                o={o}
-                actor={actor}
-                select={identity.scenario}
-                scenario={scenario}
-                refresh={() => update((x) => x + 1)}
-              />
+              {service.needsRecovery() ? (
+                <p role="alert">
+                  Participation is paused.{" "}
+                  <Link href="/bounties/drafts">
+                    Review workflow recovery options
+                  </Link>
+                </p>
+              ) : (
+                <Participation
+                  o={o}
+                  actor={actor}
+                  select={identity.scenario}
+                  scenario={scenario}
+                  refresh={() => update((x) => x + 1)}
+                />
+              )}
             </>
           ) : o.kind === "practice" ? (
             <>

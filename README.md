@@ -1,5 +1,9 @@
 # MergeBase
 
+## F14 · End-to-end mock integration
+
+See the [guided demonstration](docs/PLATFORM_DEMONSTRATION_GUIDE.md), [integration architecture](docs/UNIFIED_MOCK_DATA_ARCHITECTURE.md) and [test instructions](docs/INTEGRATION_TESTING_ARCHITECTURE.md). With the development server running, use `.\scripts\web.ps1 test:integration` for the checkpoint journey and `.\scripts\web.ps1 test:journey` for the fresh browser workflow. Demo records remain local and all financial operations are simulations.
+
 Learn. Contribute. Earn.
 
 Open the [marketplace](http://127.0.0.1:3000/marketplace) to browse fictional opportunities. See [Marketplace frontend](docs/MARKETPLACE_FRONTEND.md) for sample URLs and local persistence. Run `.\scripts\web.ps1 test:market` with Chrome installed and the development server on port 3000.

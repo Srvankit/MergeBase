@@ -4,7 +4,14 @@ import type {
   DecisionInput,
   ManagedIssue,
 } from "../contracts/maintainer";
-import { sponsoredCatalog } from "../../mocks/funder.ts";
+import {
+  sponsoredCatalog,
+  accountId,
+  sponsorOf,
+  repositoryId,
+  portfolioOwner,
+  participantKey,
+} from "../../features/integration/references.ts";
 import { permissions, proposals, reviews } from "../../mocks/maintainer.ts";
 import { eligible } from "../../features/maintainer/policy.ts";
 import type { Input, Participation } from "../contracts/hunter";
@@ -100,11 +107,7 @@ export function sponsorConflict(
   receiptOwner?: Owner,
   proposer?: string,
 ) {
-  return (
-    receiptOwner === who ||
-    proposer === who ||
-    (who === "ada" && sponsoredCatalog.includes(listing))
-  );
+  return receiptOwner === who || sponsorOf(listing) === who || proposer === who;
 }
 export function createWorkflows(
   storage?: Pick<Storage, "getItem" | "setItem">,
@@ -210,7 +213,12 @@ export function createWorkflows(
         reason:
           "Participation unavailable. Existing eligible submissions retain review rights.",
       };
-    if (!development || !personas.includes(actor) || actor === "Unverified")
+    if (
+      !development ||
+      !personas.includes(actor) ||
+      (who !== "guest" && participantKey(actor) !== who) ||
+      actor === "Unverified"
+    )
       return {
         code: "verification",
         reason:
@@ -278,6 +286,7 @@ export function createWorkflows(
       !development ||
       !o ||
       !personas.includes(actor) ||
+      (who !== "guest" && participantKey(actor) !== who) ||
       now(id) >= Date.parse(o.deadline)
     )
       reject("Opportunity unavailable.");
@@ -384,14 +393,7 @@ export function createWorkflows(
                       o.repo.fullName,
                       {
                         name: o.repo.fullName,
-                        id:
-                          permissions.find((r) => r.name === o.repo.fullName)
-                            ?.id ??
-                          "catalog-" +
-                            encodeURIComponent(o.repo.fullName).replaceAll(
-                              "%",
-                              "-",
-                            ),
+                        id: repositoryId(o.repo.fullName, permissions),
                       },
                     ] as const,
                   ],
@@ -415,7 +417,7 @@ export function createWorkflows(
               .map((s) => ({
                 claim: s.claim,
                 ...(who === null && s.owner && s.owner !== "guest"
-                  ? { subject: "demo-" + s.owner }
+                  ? { subject: accountId(s.owner) }
                   : {}),
                 version: s.version,
                 entered: s.entered,
@@ -636,8 +638,8 @@ export function createWorkflows(
         !development ||
         !p ||
         !o ||
-        !["ada", "lin"].includes(event.owner ?? "") ||
-        p.actor !== (event.owner === "ada" ? "Ada" : "Lin") ||
+        !event.owner ||
+        participantKey(p.actor) !== event.owner ||
         consent(o) !== "Granted"
       )
         reject("Submission unavailable.");
@@ -772,8 +774,18 @@ export function createWorkflows(
   // Refuse to overwrite a newer snapshot from another tab. This is only
   // a best-effort check, not a browser transaction.
   let lastRead: string | null = null;
+  let damaged = false;
+  function markDamage() {
+    damaged = true;
+    return false;
+  }
   function persist() {
     if (!storage) return;
+    if (damaged)
+      reject(
+        "Workflow history needs recovery. Original records preserved.",
+        "storage",
+      );
     try {
       const json = JSON.stringify({ events, drafts });
       if (json.length > policy.storageLimit)
@@ -833,8 +845,24 @@ export function createWorkflows(
   try {
     const raw = storage?.getItem(storageKey);
     lastRead = raw ?? null;
-    if (raw && raw.length <= policy.storageLimit) {
+    if (raw != null) {
+      if (!raw || raw.length > policy.storageLimit) throw Error();
       const data = JSON.parse(raw);
+      if (
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data) ||
+        ("version" in data && data.version !== 1) ||
+        (!Array.isArray(data.events) && !Array.isArray(data.drafts))
+      )
+        throw Error();
+      damaged =
+        ("events" in data &&
+          (!Array.isArray(data.events) ||
+            data.events.length > policy.maxEvents)) ||
+        ("drafts" in data &&
+          (!Array.isArray(data.drafts) ||
+            data.drafts.length > policy.maxDrafts));
       if (Array.isArray(data.events))
         for (const e of data.events.slice(0, policy.maxEvents)) {
           try {
@@ -865,7 +893,9 @@ export function createWorkflows(
                 });
             }
           } catch {
-            /* Ignore invalid local events. */
+            // Keep the original log position for all later claim, decision and marker IDs.
+            events.push(e);
+            damaged = true;
           }
         }
       const seen = new Set<string>();
@@ -874,7 +904,7 @@ export function createWorkflows(
           .filter(
             (x: Saved) =>
               x &&
-              validOwner(x) &&
+              (validOwner(x) || markDamage()) &&
               validShape(x.draft) &&
               Number.isInteger(x.step) &&
               x.step >= 1 &&
@@ -884,14 +914,14 @@ export function createWorkflows(
               !receipts.some((r) => r.draft.id === x.draft.id),
           )
           .filter(({ draft }: Saved) => {
-            if (seen.has(draft.id)) return false;
+            if (seen.has(draft.id)) return markDamage();
             seen.add(draft.id);
             return true;
           })
           .slice(0, policy.maxDrafts);
     }
   } catch {
-    /* Invalid or unavailable storage starts an empty simulation. */
+    damaged = true;
   }
   if (inspect)
     inspect(
@@ -910,6 +940,7 @@ export function createWorkflows(
     }
   }
   return {
+    needsRecovery: () => damaged,
     governance() {
       const s = context?.();
       if (!s?.maintainer || !s.write) reject("Active Maintainer required.");
@@ -940,7 +971,8 @@ export function createWorkflows(
       const ids = new Set(
         mine.filter((r) => r.state === "confirmed").map((r) => r.id),
       );
-      if (scope.owner === "ada") for (const id of sponsoredCatalog) ids.add(id);
+      if (scope.owner === portfolioOwner)
+        for (const id of sponsoredCatalog) ids.add(id);
       const sponsored = items
         .filter((o): o is Funded => o.kind === "funded" && ids.has(o.id))
         .map((opportunity) => {
@@ -1002,6 +1034,12 @@ export function createWorkflows(
     consent,
     validate,
     eligibility(id, actor, scenario) {
+      if (damaged)
+        return {
+          code: "unavailable",
+          reason:
+            "Workflow history needs recovery. Original records preserved.",
+        };
       if (context && (!context().participate || actor !== context().actor))
         return {
           code: "verification",

@@ -1,5 +1,6 @@
 import type { Governance } from "../../services/contracts/maintainer";
 import type { Evidence, PublicCard } from "../../services/contracts/profile";
+import { matchesParticipant } from "../integration/references.ts";
 import { supported } from "../maintainer/policy.ts";
 import { policy } from "../workflows/policy.ts";
 export const version = "F10-preview.1";
@@ -141,7 +142,7 @@ export function evidence(g: Governance, subject: string) {
           attempts.some((v) => seen.has(v.id)) ||
           !i.spec ||
           r.name !== o.repo.fullName ||
-          subject !== "demo-" + p.author.toLowerCase() ||
+          !matchesParticipant(subject, p.author) ||
           i.participants.some(
             (other) => other.claim === p.claim && other.subject !== p.subject,
           ) ||

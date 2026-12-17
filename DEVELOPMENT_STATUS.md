@@ -1,5 +1,17 @@
 # Development status · 2026-12-17
 
+## F14 · End-to-end mock integration · Engineering finalized locally
+
+Started clean on feature/f14-mock-integration at d07dd90701c69235bf3e0c02ee66a755d160082a. Verified F00 through F13 ancestry, including c88caab, 1dc8151 and 2b40644. Reproduced the finalized 548-test F13 baseline. Local finalization only. No push, merge or F15 implementation.
+
+- [Architecture and gap inventory](docs/UNIFIED_MOCK_DATA_ARCHITECTURE.md) covers shared account, sponsorship, repository and issue references, validated actor binding, damaged-log protection, historical scope labels and [financial reconciliation](docs/CROSS_ROLE_FINANCIAL_RECONCILIATION.md). No new dependencies or storage migration.
+- All [ten scenarios](docs/PLATFORM_INTEGRATION_WORKFLOWS.md) passed within the supported simulation. Studio, Ada and Lin produced two attempts and one accepted claim, zero resolved winners and no attributable settlement. SET-901 authorization remains separate from execution. Organization spending and unmatched Hunter sponsor history remain restricted.
+- Prettier, zero-warning ESLint, strict TypeScript, peer compatibility, Next.js production build and 599 Node tests passed with zero skips or failures. The 548 baseline cases, 32 implementation cases and 19 final audit cases all ran. No prior tests were removed. All fourteen Chrome development suites passed after rerunning Hunter following a page reload during its scan. Production homepage smoke and nine browser suites passed, including F14 marketplace, finances, organization denial and preference isolation.
+- F14 ran eight checkpoint and two fresh-journey development axe scans plus four production scans with eight widths from 320 to 1920. Existing suites exercised themes, reduced motion, keyboard and focus restoration. Verified 54 screenshots and 16 recordings with positive durations in ignored frontend/coverage/f14-review.html. See the [demonstration](docs/PLATFORM_DEMONSTRATION_GUIDE.md).
+- [Measurement conditions](docs/INTEGRATION_TESTING_ARCHITECTURE.md) apply. Node 24.22.1 medians for catalogue validation, 12-item notification projection and USD oversight read were 0.24, 11.42 and 5.96 ms. Two warm production batches are reported in the testing document. Browser-local replay, concurrent edits, independent clocks, unsupported award and payout history, cross-browser accessibility and field performance remain limitations.
+- [Visual priorities](docs/DEVELOPMENT_ROADMAP.md#f15-visual-review-inventory) are recommendations only. Product visual acceptance remains separate from engineering validation.
+- Final audit verified the fresh browser contribution journey, actual PDF extraction, isolated recovery, subject attribution, malformed references, journal bounds, disjoint refund outcomes and SET-901 recognition. The Hunter suite passed twice without automatic retries. Git whitespace, generated file exclusions and changed-file credential scans passed.
+
 ## F13 · Unified notifications and settings · Engineering finalized locally
 
 Started clean on feature/f13-notifications-settings at 84c8026. The tree matched finalized F12 e6723e5. F00 through F12 are ancestors. The initial suite reproduced 491 passing tests, including 41 F12 audit cases beyond the 450 implementation count. Verified finalized F11 at 1dc8151. Local finalization only. No push, merge or F14 work.

@@ -101,3 +101,9 @@ Store tenant-scoped aliases and events instead of copying profile snapshots. Rec
 ## F13 · Notifications and settings
 
 Project authorized updates from validated domain histories and persist only flags and channel choices. This avoids a second sensitive event store. The trade-off is repeated synchronous replay. [Privacy and authorization](NOTIFICATION_PRIVACY_AND_AUTHORIZATION.md) describes invalidation and production requirements.
+
+## F14 · Preserve authoritative histories
+
+Use scoped domain projections and explicit fixture mappings. Avoid mutable global copies or heuristic joins. Separate historical exceptions from linked USD arithmetic. Reject unsafe writes while preserving the original workflow log. Keep reconciliation within administrative grants. The tradeoff is repeated synchronous local projection pending a transactional backend. See [initial findings](UNIFIED_MOCK_DATA_ARCHITECTURE.md).
+
+The final audit retains rejected log positions to preserve stable references during partial replay. Recovery remains read-only for unsafe history. A fresh browser journey complements checkpoint scenarios so cross-role lifecycle decisions can be verified without injecting successful decisions.

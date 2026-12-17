@@ -1,6 +1,6 @@
 # Company sponsorship and trials
 
-No current proposal or ledger record has a supported organization ownership join. The Company view therefore shows an empty attribution state. F14 must reconcile historical sponsorship before display. Personal drafts, consent, funding, participants, settlement and refund views remain behind the existing Funder dashboard. Switch independently through /workspace. FunderService checks active role, workspace and proposal grant. WorkflowService retains ownership, independent repository consent, funding and allocation checks. Company never impersonates a Funder or creates another balance.
+No current proposal or ledger record has a supported organization ownership join. The Company view therefore shows an empty attribution state. F14 found no organization-owned receipts. A person's Funder role cannot establish a tenant allocation. Personal drafts, consent, funding, participants, settlement and refund views remain behind the existing Funder dashboard. Switch independently through /workspace. FunderService checks active role, workspace and proposal grant. WorkflowService retains ownership, independent repository consent, funding and allocation checks. Company never impersonates a Funder or creates another balance.
 
 Audit cases compared the workflow store before and after confirmed send, developer response and internal pipeline transitions. It was unchanged. Technical acceptance and SET-901 authorization remain independent from completed payout and reputation.
 

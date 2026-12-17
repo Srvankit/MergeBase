@@ -150,7 +150,8 @@ export function Preview({ page }: { page: string }) {
         <p>
           Existing drafts, consent decisions, funded listings and settlements
           belong to the Funder workflow. No record carries supported company
-          ownership. Historical attribution awaits F14 reconciliation.
+          ownership. Personal funding stays outside organization totals,
+          including funding by members.
         </p>
         <p>
           Switch to an independently authorized Funder role for personal

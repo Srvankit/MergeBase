@@ -67,3 +67,9 @@ The [Company workspace](COMPANY_WORKSPACE_ARCHITECTURE.md) composes existing she
 ## F13 · Notifications and settings
 
 Account workspaces share the [notification provider](NOTIFICATION_ENGINE_ARCHITECTURE.md) and [settings routes](SETTINGS_CENTRE_ARCHITECTURE.md). Public, design preview and administrative surfaces retain their existing boundaries.
+
+## F14 · Integration
+
+Pure helpers in frontend/src/features/integration/references.ts resolve account IDs, participant tokens, sponsorship and repository aliases. Fixture integrity scans run outside render paths. Existing providers retain their own write boundaries. The [domain matrix](DOMAIN_SOURCE_OF_TRUTH_MATRIX.md) lists consumers and [persistence](LOCAL_PERSISTENCE_COMPATIBILITY.md) documents recovery.
+
+The workflow studio and participation detail consume the provider recovery flag. Invalid history retains its original bytes. The fresh browser test starts with only identities and drives lifecycle commands through existing controls. See [demonstration boundaries](PLATFORM_DEMONSTRATION_GUIDE.md).
