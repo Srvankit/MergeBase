@@ -1,0 +1,7 @@
+stateDiagram-v2
+  [*] --> funding_pending
+  funding_pending --> funding_confirmed: reconciler
+  funding_pending --> funding_failed: reconciler
+  funding_pending --> funding_unknown: reconciler
+  funding_unknown --> funding_confirmed: reconciler
+  funding_unknown --> funding_failed: reconciler

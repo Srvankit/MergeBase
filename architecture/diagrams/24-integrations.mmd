@@ -1,0 +1,6 @@
+sequenceDiagram
+  OAuth->>Identity: verify user
+  GitHubApp->>Repositories: signed delivery
+  Repositories->>GitHubApp: query fresh evidence
+  Finance->>Provider: verify payment status
+  Worker->>OptionalMail: minimal notice

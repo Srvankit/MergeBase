@@ -1,0 +1,9 @@
+sequenceDiagram
+  Browser->>Identity: authorize with CSRF
+  Identity->>GitHub: redirect state and PKCE
+  GitHub->>Identity: callback code and state
+  Identity->>DB: verify browser binding and consume state once
+  Identity->>GitHub: exchange code with verifier
+  Identity->>GitHub: fetch immutable user
+  Identity->>DB: bind immutable subject and rotate session
+  Identity->>Browser: set session cookie

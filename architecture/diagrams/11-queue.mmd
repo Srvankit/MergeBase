@@ -1,0 +1,11 @@
+stateDiagram-v2
+  [*] --> claim_active
+  claim_active --> claim_withdrawn: claimant
+  claim_active --> claim_expired: expiry
+  claim_active --> claim_submitted: claimant
+  [*] --> queue_entry_waiting
+  queue_entry_waiting --> queue_entry_offered: allocator
+  queue_entry_waiting --> queue_entry_left: hunter
+  queue_entry_offered --> queue_entry_accepted: hunter
+  queue_entry_offered --> queue_entry_expired: expiry
+  queue_entry_offered --> queue_entry_left: hunter

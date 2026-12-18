@@ -1,8 +1,12 @@
 # Delivery plan
 
+## Current checkpoint
+
+F15 and F16 are finalized. [F17](F17_BACKEND_PREPARATION_REPORT.md) closes the frontend roadmap. The [B-series plan](BACKEND_DEVELOPMENT_ROADMAP.md) awaits separate implementation authorization. Earlier plans below are historical.
+
 ## F15 review and proposed F16 audit order
 
-F15 evidence is in the [transformation report](F15_VISUAL_TRANSFORMATION_REPORT.md). Product-owner review remains pending. The following inventory is planning only.
+F15 evidence is in the [transformation report](F15_VISUAL_TRANSFORMATION_REPORT.md). The following inventory records the earlier plan.
 
 1. P0 · Trace service contracts and canonical records across each authorization boundary. Recheck repository grants, administrative sessions, owner and organization isolation, privacy revocation, exports and notification projections.
 2. P0 · Reconcile every financial state and scope. Review stale writes, duplicate effects, damaged persistence and backend requirements for server authorization, idempotency, transactions and recovery.

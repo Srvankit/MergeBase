@@ -1,0 +1,7 @@
+sequenceDiagram
+  Dispatcher->>DB: lease authorized payout
+  Dispatcher->>Provider: send stable execution key
+  Provider->>Dispatcher: unknown
+  Dispatcher->>DB: hold
+  Reconciler->>Provider: query reference
+  Reconciler->>DB: confirm and post once

@@ -1,0 +1,5 @@
+flowchart LR
+  GitHubActions --> Registry --> Staging --> Approval --> Production
+  Production --> PrivateDatabase --> EncryptedBackup
+  Production --> PrivateMetrics
+  Staging --> FixtureDatabase

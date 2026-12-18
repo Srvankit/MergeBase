@@ -1,0 +1,8 @@
+sequenceDiagram
+  Hunter->>Recruitment: opt in
+  Recruiter->>Recruitment: request candidate
+  Recruitment->>DB: verify membership and publication
+  Hunter->>Recruitment: revoke
+  Recruitment->>DB: remove visibility now
+  Recruiter->>Recruitment: request again
+  Recruitment->>Recruiter: hidden

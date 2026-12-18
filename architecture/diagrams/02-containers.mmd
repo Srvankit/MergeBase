@@ -1,0 +1,8 @@
+flowchart LR
+  Browser --> Edge --> Next
+  Edge --> SpringMVC --> Application --> PostgreSQL
+  Worker --> PostgreSQL
+  Worker --> GitHub
+  Worker --> PaymentAdapter
+  Worker --> OptionalMail
+  Application --> Metrics

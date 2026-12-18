@@ -1,0 +1,6 @@
+sequenceDiagram
+  Domain->>DB: commit event with command
+  Worker->>DB: lease and resolve recipients
+  Worker->>DB: insert unique notice
+  Member->>Notifications: open
+  Notifications->>Domain: reauthorize destination

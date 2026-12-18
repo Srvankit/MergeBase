@@ -1,0 +1,20 @@
+{
+  "Identity.capture": "Capture principal and epoch, invalidate stale continuations",
+  "Identity.subscribe": "Listen for tab changes then reload session",
+  "Identity.hasRegistration": "Remove device account probe, use authenticated session",
+  "Identity.expire": "Fixture only, server expiry drives 401",
+  "Identity.restore": "Local recovery only, require new OAuth",
+  "Identity.scenario": "Never ship provider switches",
+  "Admin.operators": "Fixture directory only",
+  "Marketplace.categories": "Static category keys",
+  "Marketplace.options": "Filter metadata from facets",
+  "Preview.getMilestone": "Build-time sample labels",
+  "Funder.preview": "Local nonbinding simulation only",
+  "Funder.period": "Local series window",
+  "Hunter.period": "Local series window",
+  "Hunter.preview": "Syntax hints only, verification on submit",
+  "Maintainer.preference": "Local repository filter",
+  "Maintainer.select": "Local selection constrained to governance response",
+  "Workflow.validate": "Client policy hints repeated on propose",
+  "Workflow.needsRecovery": "Block damaged local writes and isolate legacy data"
+}

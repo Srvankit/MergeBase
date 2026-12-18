@@ -1,0 +1,6 @@
+sequenceDiagram
+  Adjudicator->>Contributions: propose independent resolution
+  Contributions->>DB: lock bounty and inspect acceptance
+  Contributions->>DB: insert unique decision
+  Contributions->>DB: append outbox in same transaction
+  Worker->>Finance: request eligibility check only

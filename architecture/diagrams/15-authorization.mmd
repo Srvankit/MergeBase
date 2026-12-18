@@ -1,0 +1,6 @@
+sequenceDiagram
+  Operator->>Admin: confirm settlement
+  Admin->>Finance: verify fresh capability
+  Finance->>DB: lock winner and funds
+  Finance->>DB: reserve once and append audit
+  Finance->>Operator: authorized only
