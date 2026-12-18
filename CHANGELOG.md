@@ -1,5 +1,17 @@
 # Changelog
 
+## F17 · Backend architecture and integration preparation · Finalized locally
+
+- Closed F00–F17 with documented limitations. Accepted the initial stack and managed Jupiter direction. Corrected ER cardinalities and OAuth sequencing, expanded validation and documented notification focus timing.
+
+- Mapped the current TypeScript services to proposed API operations and client-only handling. Added the PostgreSQL draft, authorization and event contracts, Mermaid diagrams and architecture consistency checker.
+- Defined B-series delivery and production gates. No application source, runtime dependency, browser data or security header changes.
+
+## F16 · Cumulative engineering and security audit · Product-owner accepted and finalized locally within the frontend simulation scope
+
+- Reconciled F00–F15 history and documented security, compatibility and integration risks.
+- Added response headers and expanded production smoke assertions without changing product behavior or dependencies.
+
 ## F15 · Premium visual refinement · 2026-12-18 · Visually approved and finalized locally
 
 - Added an animated contribution network and ten keyboard-selectable sample checkpoints. Kept technical acceptance, winner selection, settlement authorization and completion independent.

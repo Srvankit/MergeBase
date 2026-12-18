@@ -1,5 +1,9 @@
 # Frontend ownership
 
+## F16 · Response policy · Product-owner accepted and finalized locally within the frontend simulation scope
+
+The Next configuration applies document and asset headers across paths. The production smoke test verifies home and marketplace responses. The [browser boundary](FRONTEND_SECURITY_BOUNDARIES.md) and [server requirements](BACKEND_SECURITY_REQUIREMENTS.md) distinguish response policy from domain authorization. Provider ownership and persistence formats remain unchanged.
+
 ## F15 · Presentation boundaries
 
 Network renders static SVG. Checkpoints owns only the selected sample index. Shell receives a typed public section and marketplace selection follows the existing URL query. EmptyTrace is independent of data. Hunter and Funder share plot geometry and keyboard inspection. Profile and company views consume current authorized projections. No changes to service contracts, identity, ownership, canonical references, storage schemas or recovery rules.

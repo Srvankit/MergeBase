@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> account_pending
+  account_pending --> account_active: self
+  account_active --> account_restricted: security
+  account_restricted --> account_active: security
+  account_active --> account_closed: self
+  account_active --> session_live: login
+  session_live --> session_rotated: privilegeChange
+  session_rotated --> session_live: reissue
+  session_live --> session_closed: revokeOrExpire

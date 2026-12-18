@@ -1,5 +1,15 @@
 # MergeBase
 
+## F17 · Backend preparation · Finalized locally with documented limitations
+
+The [F-series completion report](docs/F_SERIES_COMPLETION.md) records the accepted engineering direction, outstanding release gates and B00 prerequisites.
+
+Start with the [architecture report](docs/F17_BACKEND_PREPARATION_REPORT.md), [OpenAPI draft](contracts/openapi/mergebase.json) and [B00 gates](docs/B00_READINESS_CHECKLIST.md). With the existing frontend dependencies installed, run `node architecture/verify.mjs` from the repository root to check source mappings and artifact consistency. The app still uses the same simulated providers. No live integration or backend is enabled.
+
+## F16 · Engineering and security audit · Product-owner accepted and finalized locally within the frontend simulation scope
+
+See the [cumulative report](docs/F16_ENGINEERING_SECURITY_AUDIT_REPORT.md) and [frontend trust boundaries](docs/FRONTEND_SECURITY_BOUNDARIES.md). Use fictional data only. Run `.\scripts\web.ps1 build` before `.\scripts\web.ps1 test` so the HTTP smoke checks exercise the current response policy.
+
 ## F15 · Visual transformation · Approved and finalized locally
 
 Start locally with `.\scripts\web.ps1 dev` from the repository root. Run `.\scripts\web.ps1 test:visual` in another PowerShell terminal with Chrome available. See the [visual review report](docs/F15_VISUAL_TRANSFORMATION_REPORT.md) for the VR01–VR42 audit, performance and limitations. The gallery includes three matched moderator views from development alongside the production restriction. The local gallery in frontend/coverage/f15-review.html is intentionally excluded from source control.

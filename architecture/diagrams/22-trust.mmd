@@ -1,0 +1,4 @@
+flowchart LR
+  UntrustedBrowser --> TLSedge --> CSRF --> Authorizer --> Domain --> PrivateDB
+  ExternalEvent --> SignatureCheck --> DurableInbox --> Domain
+  Staff --> StaffIngress --> IsolatedMFA --> StaffCSRF --> Authorizer

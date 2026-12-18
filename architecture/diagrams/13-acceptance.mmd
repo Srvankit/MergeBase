@@ -1,0 +1,7 @@
+sequenceDiagram
+  Hunter->>Contributions: submit pinned revision
+  Contributions->>GitHub: verify actor repo merge and checks
+  Reviewer->>Contributions: accept latest
+  Contributions->>DB: lock attempt and append review
+  Contributions->>DB: append outbox in same transaction
+  Worker->>Reputation: project verified review

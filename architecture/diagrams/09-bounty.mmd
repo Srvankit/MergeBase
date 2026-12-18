@@ -1,0 +1,17 @@
+stateDiagram-v2
+  [*] --> proposal_draft
+  proposal_draft --> proposal_submitted: funder
+  proposal_submitted --> proposal_approved: maintainer
+  proposal_submitted --> proposal_denied: maintainer
+  proposal_approved --> proposal_activated: activation
+  proposal_approved --> proposal_blocked: maintainer
+  [*] --> maintainer_consent_required
+  maintainer_consent_required --> maintainer_consent_pending: funder
+  maintainer_consent_pending --> maintainer_consent_granted: maintainer
+  maintainer_consent_pending --> maintainer_consent_denied: maintainer
+  maintainer_consent_granted --> maintainer_consent_revoked: maintainer
+  [*] --> bounty_active
+  bounty_active --> bounty_paused: governance
+  bounty_paused --> bounty_active: activation
+  bounty_active --> bounty_closed: deadline
+  bounty_paused --> bounty_closed: deadline

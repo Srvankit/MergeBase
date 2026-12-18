@@ -1,0 +1,506 @@
+[
+  {
+    "entity": "account",
+    "owner": "identity",
+    "initial": "pending",
+    "event": "account.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "active",
+        "actor": "self"
+      },
+      {
+        "from": "active",
+        "to": "restricted",
+        "actor": "security"
+      },
+      {
+        "from": "restricted",
+        "to": "active",
+        "actor": "security"
+      },
+      {
+        "from": "active",
+        "to": "closed",
+        "actor": "self"
+      }
+    ]
+  },
+  {
+    "entity": "organization",
+    "owner": "organizations",
+    "initial": "pending",
+    "event": "organization.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "verified",
+        "actor": "verification"
+      },
+      {
+        "from": "pending",
+        "to": "failed",
+        "actor": "verification"
+      },
+      {
+        "from": "verified",
+        "to": "restricted",
+        "actor": "security"
+      },
+      {
+        "from": "restricted",
+        "to": "pending",
+        "actor": "verification"
+      }
+    ]
+  },
+  {
+    "entity": "repository",
+    "owner": "repositories",
+    "initial": "pending",
+    "event": "repository.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "verified",
+        "actor": "sync"
+      },
+      {
+        "from": "verified",
+        "to": "suspended",
+        "actor": "sync"
+      },
+      {
+        "from": "suspended",
+        "to": "pending",
+        "actor": "sync"
+      },
+      {
+        "from": "verified",
+        "to": "removed",
+        "actor": "sync"
+      }
+    ]
+  },
+  {
+    "entity": "proposal",
+    "owner": "bounties",
+    "initial": "draft",
+    "event": "proposal.changed.v1",
+    "transitions": [
+      {
+        "from": "draft",
+        "to": "submitted",
+        "actor": "funder"
+      },
+      {
+        "from": "submitted",
+        "to": "approved",
+        "actor": "maintainer"
+      },
+      {
+        "from": "submitted",
+        "to": "denied",
+        "actor": "maintainer"
+      },
+      {
+        "from": "approved",
+        "to": "activated",
+        "actor": "activation"
+      },
+      {
+        "from": "approved",
+        "to": "blocked",
+        "actor": "maintainer"
+      }
+    ]
+  },
+  {
+    "entity": "maintainer_consent",
+    "owner": "bounties",
+    "initial": "required",
+    "event": "maintainer_consent.changed.v1",
+    "transitions": [
+      {
+        "from": "required",
+        "to": "pending",
+        "actor": "funder"
+      },
+      {
+        "from": "pending",
+        "to": "granted",
+        "actor": "maintainer"
+      },
+      {
+        "from": "pending",
+        "to": "denied",
+        "actor": "maintainer"
+      },
+      {
+        "from": "granted",
+        "to": "revoked",
+        "actor": "maintainer"
+      }
+    ]
+  },
+  {
+    "entity": "funding",
+    "owner": "finance",
+    "initial": "pending",
+    "event": "funding.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "confirmed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "pending",
+        "to": "failed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "pending",
+        "to": "unknown",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "confirmed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "failed",
+        "actor": "reconciler"
+      }
+    ]
+  },
+  {
+    "entity": "bounty",
+    "owner": "bounties",
+    "initial": "active",
+    "event": "bounty.changed.v1",
+    "transitions": [
+      {
+        "from": "active",
+        "to": "paused",
+        "actor": "governance"
+      },
+      {
+        "from": "paused",
+        "to": "active",
+        "actor": "activation"
+      },
+      {
+        "from": "active",
+        "to": "closed",
+        "actor": "deadline"
+      },
+      {
+        "from": "paused",
+        "to": "closed",
+        "actor": "deadline"
+      }
+    ]
+  },
+  {
+    "entity": "claim",
+    "owner": "competition",
+    "initial": "active",
+    "event": "claim.changed.v1",
+    "transitions": [
+      {
+        "from": "active",
+        "to": "withdrawn",
+        "actor": "claimant"
+      },
+      {
+        "from": "active",
+        "to": "expired",
+        "actor": "expiry"
+      },
+      {
+        "from": "active",
+        "to": "submitted",
+        "actor": "claimant"
+      }
+    ]
+  },
+  {
+    "entity": "queue_entry",
+    "owner": "competition",
+    "initial": "waiting",
+    "event": "queue_entry.changed.v1",
+    "transitions": [
+      {
+        "from": "waiting",
+        "to": "offered",
+        "actor": "allocator"
+      },
+      {
+        "from": "waiting",
+        "to": "left",
+        "actor": "hunter"
+      },
+      {
+        "from": "offered",
+        "to": "accepted",
+        "actor": "hunter"
+      },
+      {
+        "from": "offered",
+        "to": "expired",
+        "actor": "expiry"
+      },
+      {
+        "from": "offered",
+        "to": "left",
+        "actor": "hunter"
+      }
+    ]
+  },
+  {
+    "entity": "submission",
+    "owner": "contributions",
+    "initial": "submitted",
+    "event": "submission.changed.v1",
+    "transitions": [
+      {
+        "from": "submitted",
+        "to": "changes",
+        "actor": "reviewer"
+      },
+      {
+        "from": "changes",
+        "to": "submitted",
+        "actor": "claimant"
+      },
+      {
+        "from": "submitted",
+        "to": "rejected",
+        "actor": "reviewer"
+      },
+      {
+        "from": "submitted",
+        "to": "accepted",
+        "actor": "reviewer"
+      }
+    ]
+  },
+  {
+    "entity": "technical_review",
+    "owner": "contributions",
+    "initial": "pending",
+    "event": "technical_review.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "changes",
+        "actor": "reviewer"
+      },
+      {
+        "from": "pending",
+        "to": "rejected",
+        "actor": "reviewer"
+      },
+      {
+        "from": "pending",
+        "to": "accepted",
+        "actor": "reviewer"
+      }
+    ]
+  },
+  {
+    "entity": "winner_decision",
+    "owner": "contributions",
+    "initial": "unresolved",
+    "event": "winner_decision.changed.v1",
+    "transitions": [
+      {
+        "from": "unresolved",
+        "to": "resolved",
+        "actor": "adjudicator"
+      }
+    ]
+  },
+  {
+    "entity": "settlement",
+    "owner": "finance",
+    "initial": "eligible",
+    "event": "settlement.changed.v1",
+    "transitions": [
+      {
+        "from": "eligible",
+        "to": "authorized",
+        "actor": "finance"
+      },
+      {
+        "from": "authorized",
+        "to": "processing",
+        "actor": "dispatcher"
+      },
+      {
+        "from": "processing",
+        "to": "completed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "processing",
+        "to": "held",
+        "actor": "reconciler"
+      },
+      {
+        "from": "held",
+        "to": "processing",
+        "actor": "reconciler"
+      }
+    ]
+  },
+  {
+    "entity": "payout",
+    "owner": "finance",
+    "initial": "pending",
+    "event": "payout.changed.v1",
+    "transitions": [
+      {
+        "from": "pending",
+        "to": "unknown",
+        "actor": "reconciler"
+      },
+      {
+        "from": "pending",
+        "to": "failed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "pending",
+        "to": "completed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "completed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "failed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "failed",
+        "to": "pending",
+        "actor": "finance"
+      }
+    ]
+  },
+  {
+    "entity": "refund",
+    "owner": "finance",
+    "initial": "requested",
+    "event": "refund.changed.v1",
+    "transitions": [
+      {
+        "from": "requested",
+        "to": "approved",
+        "actor": "refundReviewer"
+      },
+      {
+        "from": "requested",
+        "to": "denied",
+        "actor": "refundReviewer"
+      },
+      {
+        "from": "approved",
+        "to": "processing",
+        "actor": "dispatcher"
+      },
+      {
+        "from": "processing",
+        "to": "completed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "processing",
+        "to": "unknown",
+        "actor": "reconciler"
+      },
+      {
+        "from": "processing",
+        "to": "failed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "completed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "unknown",
+        "to": "failed",
+        "actor": "reconciler"
+      }
+    ]
+  },
+  {
+    "entity": "evidence",
+    "owner": "reputation",
+    "initial": "eligible",
+    "event": "evidence.changed.v1",
+    "transitions": [
+      {
+        "from": "eligible",
+        "to": "recorded",
+        "actor": "projector"
+      },
+      {
+        "from": "recorded",
+        "to": "invalidated",
+        "actor": "projector"
+      }
+    ]
+  },
+  {
+    "entity": "recruitment_consent",
+    "owner": "recruitment",
+    "initial": "private",
+    "event": "recruitment_consent.changed.v1",
+    "transitions": [
+      {
+        "from": "private",
+        "to": "granted",
+        "actor": "hunter"
+      },
+      {
+        "from": "granted",
+        "to": "private",
+        "actor": "hunter"
+      }
+    ]
+  },
+  {
+    "entity": "interest",
+    "owner": "recruitment",
+    "initial": "sent",
+    "event": "interest.changed.v1",
+    "transitions": [
+      {
+        "from": "sent",
+        "to": "withdrawn",
+        "actor": "recruiter"
+      },
+      {
+        "from": "sent",
+        "to": "accepted",
+        "actor": "recipient"
+      },
+      {
+        "from": "sent",
+        "to": "declined",
+        "actor": "recipient"
+      }
+    ]
+  }
+]

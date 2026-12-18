@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "enum": [
+        "account.changed.v1",
+        "organization.changed.v1",
+        "repository.changed.v1",
+        "proposal.changed.v1",
+        "maintainer_consent.changed.v1",
+        "funding.changed.v1",
+        "bounty.changed.v1",
+        "claim.changed.v1",
+        "queue_entry.changed.v1",
+        "submission.changed.v1",
+        "technical_review.changed.v1",
+        "winner_decision.changed.v1",
+        "settlement.changed.v1",
+        "payout.changed.v1",
+        "refund.changed.v1",
+        "evidence.changed.v1",
+        "recruitment_consent.changed.v1",
+        "interest.changed.v1",
+        "notification.changed.v1",
+        "learning.progress.v1",
+        "profile.changed.v1",
+        "issue.synced.v1",
+        "session.revoked.v1",
+        "membership.changed.v1",
+        "journal.posted.v1",
+        "installation.changed.v1",
+        "attempt.created.v1",
+        "audit.recorded.v1"
+      ]
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "aggregateId",
+    "version",
+    "correlationId",
+    "occurredAt"
+  ]
+}

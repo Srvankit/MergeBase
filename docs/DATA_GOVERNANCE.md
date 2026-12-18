@@ -1,0 +1,19 @@
+# Data governance, privacy and revocation
+
+Recruitment status sent maps to Pending. Only sent allows withdrawal or a recipient response. Only accepted permits the separate internal stage to move among Accepted, Discussion, Evaluation preview and Closed. Reject unchanged stage. Recipient Interest excludes stage and candidate alias. RecruiterInterest is organization-only. The proposed unique tenant and recipient pair preserves the provisional one-send rule through opt-out and re-consent. Changing this policy requires review and migration.
+
+BP10, BP19 and BP33. Default private. No client-provided affiliation proves ownership. Obtain distinct affirmative choices and record subject, scope, revision, source and time in audit. Revocation commits the authoritative denial synchronously, increments visibility epoch and emits invalidation. Re-read grants on every query, detail, shortlist, notice, print, export and download. Filter before counting or paging. Never rely solely on index deletion. Discard stale browser results on identity or tenant switch. Public snapshots are unsigned point-in-time statements and prior downloads cannot be recalled.
+
+|Records|Access and minimization|Proposed disposition pending review|
+|---|---|---|
+|Identity, GitHub and session|Account owner, restricted support. Keep immutable subject, minimum scopes, token ciphertext separate from login profile|Delete expired flows and secrets promptly, revoke links and anonymize subject mapping where permitted|
+|Profile and Passport|Active explicit publication plus individual bio, interests, skills, history, badges, connection, learning, milestones, education and Passport flags. Financial field is eligible count only|Unpublish immediately, remove from caches and rebuild derived evidence|
+|Company and candidates|Active verified tenant owner or recruiter with live profile and recruitment consent. Viewers see own org seats only. Public company profile requires separate approval by owner|Hide candidate joins and related communications on revocation, retain minimum restricted provenance as approved|
+|Education, drafts and history|Account-only, no raw answers in public summaries. Anonymous collections stay on device|Export authorized rows only, delete or deidentify after retention and hold review|
+|Financial, dispute and audit|Scoped owner and purpose-limited operator. No public amounts, raw provider payloads or identity documents|Preserve required immutable records with segregated personal mapping and legal holds|
+|Notifications and deliveries|Current recipient and target permission only. Store references and minimal template data|Expire by category, suppress withdrawn subjects immediately|
+|Backups|Encrypted, isolated credentials, access logged|Rotate to approved retention, reapply erasure and revocation log before restored reads|
+
+Account export and deletion remain previews. Future requests require reauthentication, scoped asynchronous export, short-lived retrieval and audit. Freeze access first for deletion, reconcile obligations, separate held data, purge eligible rows and redact downstream copies. Privacy and counsel must approve purposes, jurisdiction, actual periods and exceptions before live data. No legal duration is assumed.
+
+Recruitment requires Company workspace access plus an active matching membership. Owner edits organization profile. Verified owners and recruiters can search, shortlist, compare and send only visible projections. Enforce tenant scope on every collection and candidate join. Viewer cannot recruit. Acknowledgement belongs to the addressed developer only. Never expose contact details or recruiter-private notes. Validate outreach title 4–80 and message 20–500. One-send limit remains provisional. No organization sponsorship or trial derives funding authority. See [existing rules](ORGANIZATION_IDENTITY_AND_ACCESS.md).

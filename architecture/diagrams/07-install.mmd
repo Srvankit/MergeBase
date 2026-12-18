@@ -1,0 +1,9 @@
+sequenceDiagram
+  RepositoryOwner->>GitHub: install scoped App
+  GitHub->>Repositories: signed installation event
+  Repositories->>DB: record receipt
+  Worker->>GitHub: verify owner and scope
+  Worker->>DB: activate grant
+  GitHub->>Repositories: signed suspension
+  Repositories->>DB: durable receipt
+  Worker->>DB: invalidate scope
