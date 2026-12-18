@@ -527,3 +527,68 @@
     transition: none !important;
   }
 }
+
+.board :is(.pane, .metrics) {
+  border-radius: 12px;
+  box-shadow: var(--relief);
+}
+.board > .between:first-child {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.board .metrics > a:focus-visible,
+.board .entry:focus-within,
+.board .entry:hover {
+  background: var(--tint);
+}
+.board .metrics > a:first-child strong {
+  color: var(--highlight);
+}
+.board .radar {
+  background: var(--sheen), var(--surface);
+  border-top: 2px solid var(--primary);
+}
+.board .chart {
+  background:
+    linear-gradient(25deg, var(--tint), transparent 55%), var(--surface);
+}
+.board .chart .figure {
+  font-size: clamp(1.6rem, 2.7vw, 2.4rem);
+  letter-spacing: -0.045em;
+}
+.board .chart output {
+  font: 500 0.8rem var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  max-width: 90%;
+}
+.board .chart .plot small {
+  font-size: 12px;
+}
+.event-guide {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--highlight);
+  pointer-events: none;
+}
+.board .segments [aria-pressed="true"] {
+  box-shadow: var(--relief);
+}
+.board .quiet .empty-trace {
+  width: 84px;
+  height: auto;
+}
+.board .entry {
+  padding-block: 14px;
+}
+@media (max-width: 640px) {
+  .board .between {
+    row-gap: 12px;
+  }
+  .board .segments button {
+    min-height: 38px;
+  }
+  .board .pane {
+    padding: 16px;
+  }
+}

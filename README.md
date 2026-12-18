@@ -1,5 +1,9 @@
 # MergeBase
 
+## F15 · Visual transformation · Approved and finalized locally
+
+Start locally with `.\scripts\web.ps1 dev` from the repository root. Run `.\scripts\web.ps1 test:visual` in another PowerShell terminal with Chrome available. See the [visual review report](docs/F15_VISUAL_TRANSFORMATION_REPORT.md) for the VR01–VR42 audit, performance and limitations. The gallery includes three matched moderator views from development alongside the production restriction. The local gallery in frontend/coverage/f15-review.html is intentionally excluded from source control.
+
 ## F14 · End-to-end mock integration
 
 See the [guided demonstration](docs/PLATFORM_DEMONSTRATION_GUIDE.md), [integration architecture](docs/UNIFIED_MOCK_DATA_ARCHITECTURE.md) and [test instructions](docs/INTEGRATION_TESTING_ARCHITECTURE.md). With the development server running, use `.\scripts\web.ps1 test:integration` for the checkpoint journey and `.\scripts\web.ps1 test:journey` for the fresh browser workflow. Demo records remain local and all financial operations are simulations.

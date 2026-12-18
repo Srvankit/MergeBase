@@ -1,10 +1,10 @@
 "use client";
 import { LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 // Static HTML and CSS render the hero. Defer layout animation code until
 // a visitor approaches the first interactive preview, including hash jumps.
-async function load() {
+async function load(pending: { current: IntersectionObserver | null }) {
   const previews = document.querySelectorAll("#discover, #modes, #learn");
   if (previews.length && "IntersectionObserver" in window) {
     await new Promise<void>((resolve) => {
@@ -17,6 +17,8 @@ async function load() {
         },
         { rootMargin: "400px" },
       );
+      pending.current?.disconnect();
+      pending.current = observer;
       previews.forEach((preview) => observer.observe(preview));
     });
   }
@@ -24,6 +26,14 @@ async function load() {
 }
 const transition = { duration: 0.28, ease: [0.22, 0.68, 0.25, 1] as const };
 export function Motion({ children }: { children: React.ReactNode }) {
+  const pending = useRef<IntersectionObserver | null>(null);
+  useEffect(
+    () => () => {
+      pending.current?.disconnect();
+      pending.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     const hero = document.querySelector(".hero");
     if (!hero || !("IntersectionObserver" in window)) return;
@@ -37,7 +47,7 @@ export function Motion({ children }: { children: React.ReactNode }) {
     };
   }, []);
   return (
-    <LazyMotion features={load} strict>
+    <LazyMotion features={() => load(pending)} strict>
       <MotionConfig transition={transition} reducedMotion="user">
         {children}
       </MotionConfig>

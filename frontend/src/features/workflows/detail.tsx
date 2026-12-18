@@ -4,7 +4,7 @@ import { ChallengeBrief } from "../learning/brief";
 import { identity, useIdentity } from "../identity/session";
 import { useEffect, useState } from "react";
 import { Bookmark, Copy, Activity, ArrowUpRight } from "lucide-react";
-import { Badge, Button } from "@/components/ui/core";
+import { Badge, Button, Skeleton } from "@/components/ui/core";
 import {
   detailPath,
   type Actor,
@@ -110,7 +110,23 @@ export function Detail({
         setScenario(demo);
     });
   }, [id, o, currentSession]);
-  if (!library) return <p role="status">Loading opportunity…</p>;
+  if (!library)
+    return (
+      <div role="status" className="stack min-h-screen">
+        <p>Loading opportunity…</p>
+        <div className="flow-grid">
+          <div className="well stack">
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+          <div className="well stack">
+            <Skeleton />
+            <Skeleton />
+          </div>
+        </div>
+      </div>
+    );
   if (!o)
     return (
       <div className="stack">

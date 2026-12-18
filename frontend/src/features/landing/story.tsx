@@ -1,3 +1,4 @@
+import { Checkpoints } from "./checkpoints";
 import {
   Check,
   GitMerge,
@@ -22,7 +23,7 @@ import {
 } from "@/components/shared/domain";
 import { AvatarGroup } from "@/components/ui/core";
 import { brand } from "@/config/brand";
-import { journey, workflow, finance, roadmap } from "./content";
+import { journey, finance, roadmap } from "./content";
 import { Intro } from "./heading";
 import { Competition, Lessons } from "./interactive";
 import type { LandingData } from "./data";
@@ -140,15 +141,7 @@ export function Process({ sample: s }: LandingData) {
             <span className="text-primary">→</span> PR #{s.pull} · Sample
           </div>
         </div>
-        <ol className="rail">
-          {workflow.map(([name, text], i) => (
-            <li className="enter" key={name}>
-              <span>0{i + 1}</span>
-              <h3>{name}</h3>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
+        <Checkpoints />
       </section>
       <section id="modes" className="band wrap split">
         <Intro tag="Competition modes" title="Who else can take part?">

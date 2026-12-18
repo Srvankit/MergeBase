@@ -21,28 +21,9 @@
       animation-timeline: --career;
       animation-range: entry 25% exit 65%;
     }
-    .rail li:after {
-      content: "";
-      position: absolute;
-      top: 14px;
-      bottom: -4px;
-      left: -1px;
-      border-left: 1px solid var(--primary);
-      transform-origin: top;
-      animation: connect linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 58%;
-    }
   }
 }
-@keyframes connect {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
+
 .public .wrap {
   padding-inline: clamp(20px, 5vw, 64px);
 }
@@ -122,7 +103,6 @@
   color: var(--primary);
 }
 .copy,
-.public .rail p,
 .public .flow p,
 .bento p,
 .public details p {
@@ -335,32 +315,6 @@
   position: sticky;
   top: 24vh;
   align-self: start;
-}
-.rail li {
-  position: relative;
-  border-left: 1px solid var(--border);
-  padding: 0 0 36px 32px;
-}
-.rail li:last-child {
-  padding-bottom: 0;
-}
-.rail li::before {
-  position: absolute;
-  left: -6px;
-  top: 6px;
-  content: "";
-  width: 11px;
-  height: 11px;
-  background: var(--primary);
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px var(--background);
-}
-.rail span {
-  font: 500 12px var(--font-mono);
-  color: var(--primary);
-}
-.rail h3 {
-  margin: 6px 0;
 }
 .passport {
   background:
@@ -614,11 +568,7 @@
       animation-timeline: view();
       animation-range: entry 0% entry 85%;
     }
-    .rail li:before {
-      animation: highlight linear both;
-      animation-timeline: view();
-      animation-range: entry 10% cover 52%;
-    }
+
     @media (min-width: 901px) {
       .instrument {
         animation: drift linear both;
@@ -671,15 +621,7 @@
     stroke-dasharray: 1 0;
   }
 }
-@keyframes highlight {
-  from {
-    background: var(--input);
-  }
-  to {
-    background: var(--primary);
-    box-shadow: 0 0 0 6px var(--active);
-  }
-}
+
 @keyframes drift {
   to {
     transform: translateY(38px);
@@ -695,4 +637,105 @@
 }
 .hero[data-offscreen] :is(.lead > *, .pin, .chip, .signal, .pulse) {
   animation-play-state: paused;
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse at 74% 48%, var(--active), transparent 49%),
+    linear-gradient(180deg, var(--background), var(--surface));
+}
+.hero .pin:hover,
+.hero .pin:focus-visible {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+.hero .pin {
+  transition:
+    border-color var(--normal),
+    color var(--normal);
+}
+.hero .repo {
+  top: 14%;
+}
+.hero .pull {
+  top: 23%;
+}
+.hero .merge {
+  bottom: 16%;
+}
+.hero .reward {
+  bottom: 20%;
+}
+.hero .lead h1 span {
+  color: var(--highlight);
+}
+.checkpoints {
+  padding: var(--panel);
+  background: var(--sheen), var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.checkpoints [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 8px;
+  counter-reset: stage;
+}
+.checkpoints button {
+  counter-increment: stage;
+  display: grid;
+  text-align: left;
+  background: var(--background);
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-weight: 550;
+}
+.checkpoints button:before {
+  content: counter(stage, decimal-leading-zero);
+  font: 12px var(--font-mono);
+  color: var(--secondary-text);
+  margin-bottom: 10px;
+}
+.checkpoints button:hover,
+.checkpoints button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--active);
+}
+.checkpoints [aria-live] {
+  margin-top: 20px;
+  min-height: 11rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.checkpoints h3 {
+  margin-block: 8px;
+}
+.checkpoints p {
+  color: var(--secondary-text);
+  font-size: 1rem;
+}
+@media (max-width: 600px) {
+  .checkpoints [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .checkpoints button {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .checkpoints button:before {
+    margin-bottom: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .checkpoints button[aria-pressed="true"] {
+    animation: mb-rise var(--normal) var(--ease);
+  }
+  @supports (animation-timeline: view()) {
+    .checkpoints {
+      animation: mb-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
 }

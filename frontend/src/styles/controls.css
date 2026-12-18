@@ -171,3 +171,106 @@
     transform: translateY(4px);
   }
 }
+
+@layer components {
+  .action[data-look="primary"] {
+    box-shadow: inset 0 1px 0 #ffffff40;
+    background-image: linear-gradient(#ffffff0d, transparent);
+  }
+  .field:focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 5px var(--tint);
+  }
+  :where(select, input, textarea) {
+    accent-color: var(--primary);
+  }
+  :where(table) {
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  :where(th) {
+    color: var(--secondary-text);
+    font-weight: 550;
+    background: var(--elevated);
+  }
+  tbody tr:hover,
+  tbody tr:focus-within {
+    background: var(--tint);
+  }
+  .empty-trace {
+    color: var(--primary);
+    max-width: 100%;
+  }
+  :where([role="alert"]:not(:empty)) {
+    border-inline-start: 3px solid var(--error);
+    padding-inline-start: 12px;
+  }
+  nav[aria-label="Workspace"] .item[aria-current] {
+    box-shadow: inset 3px 0 var(--primary);
+    font-weight: 600;
+  }
+  nav[aria-label="Workspace"] .item:not([aria-current]) svg {
+    color: var(--secondary-text);
+  }
+  .public > header {
+    background-image: linear-gradient(90deg, var(--tint), transparent 38%);
+    box-shadow: 0 4px 16px #0000000a;
+  }
+  .public > header nav .item:hover {
+    color: var(--highlight);
+  }
+  nav .item[aria-current] {
+    color: var(--highlight);
+  }
+  @media (max-width: 767px) {
+    .sheet {
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    }
+    nav .item,
+    .sheet .action {
+      min-height: 44px;
+    }
+    .sheet nav .item {
+      justify-content: flex-start;
+      border-bottom: 1px solid var(--border);
+    }
+    .field {
+      font-size: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .action:not(:disabled):active {
+      scale: 0.98;
+    }
+    .action,
+    .item {
+      transition:
+        background-color var(--fast),
+        box-shadow var(--fast),
+        scale var(--fast),
+        color var(--fast);
+    }
+    .empty-trace {
+      animation: mb-rise var(--slow) var(--ease);
+    }
+    .loading-line {
+      animation: mb-breathe 1.2s ease-in-out 3;
+    }
+    .dialog[data-state="open"],
+    .float[data-state="open"],
+    .sheet[data-state="open"],
+    [role="tabpanel"]:not([hidden]) {
+      animation: mb-rise var(--normal) var(--ease);
+    }
+  }
+}
+@keyframes mb-rise {
+  from {
+    translate: 0 5px;
+  }
+}
+@keyframes mb-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}

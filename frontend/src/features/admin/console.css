@@ -187,3 +187,30 @@
     transform: scaleX(0);
   }
 }
+
+.ops .ops-panel {
+  border-radius: var(--radius);
+  box-shadow: var(--relief);
+}
+.ops .ops-kpis {
+  font-variant-numeric: tabular-nums;
+}
+.ops .ops-fact {
+  border-inline-start: 2px solid var(--rule);
+  padding-inline-start: 12px;
+}
+.ops .ops-line:focus-within,
+.ops .ops-line:hover {
+  background-color: var(--tint);
+}
+.ops .ops-tools {
+  padding-block: 12px;
+  border-block: 1px solid var(--border);
+}
+.ops .ops-gate {
+  background-image: var(--sheen);
+}
+.ops table :is(th, td) {
+  padding-block: 12px;
+  vertical-align: top;
+}

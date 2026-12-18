@@ -42,6 +42,7 @@ export function Explore({
     <>
       {practice ? (
         <Hero
+          practice
           tag="Practice Arena / 20 local exercises"
           title="Trace a failure. Test a fix."
         >

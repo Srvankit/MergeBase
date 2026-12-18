@@ -1,5 +1,9 @@
 # Frontend architecture decisions
 
+## F15 · Native technical illustrations and inspectable geometry
+
+Use inline SVG, CSS view timelines and the existing lazy Motion boundary. This avoids a new dependency and preserves the first render without scripting for essential copy. A native button group and live description provide keyboard inspection. Use the same integer ledger inputs for table, chart and tooltip. Keep account transitions immediate. Consequences include static storytelling in browsers without timeline support and a continuing need for browser and print review.
+
 ## F03 marketplace
 
 - Use one route with typed parameters so back, forward and shared links reproduce browsing criteria. Native history updates notify subscribers synchronously to keep controlled inputs aligned with the URL.
@@ -107,3 +111,7 @@ Project authorized updates from validated domain histories and persist only flag
 Use scoped domain projections and explicit fixture mappings. Avoid mutable global copies or heuristic joins. Separate historical exceptions from linked USD arithmetic. Reject unsafe writes while preserving the original workflow log. Keep reconciliation within administrative grants. The tradeoff is repeated synchronous local projection pending a transactional backend. See [initial findings](UNIFIED_MOCK_DATA_ARCHITECTURE.md).
 
 The final audit retains rejected log positions to preserve stable references during partial replay. Recovery remains read-only for unsafe history. A fresh browser journey complements checkpoint scenarios so cross-role lifecycle decisions can be verified without injecting successful decisions.
+
+## F15 final audit
+
+Consolidate the two mb-rise keyframe definitions. Next can emit route CSS in different orders, so a duplicate name could change dialog and workspace motion after navigation. Remove opacity interpolation from this shared entrance and leave timing with the consumer.

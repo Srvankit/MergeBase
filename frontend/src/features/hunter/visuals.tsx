@@ -1,3 +1,4 @@
+import { projectEvents, stepPath } from "./plot";
 import { useState } from "react";
 import { GitCommitHorizontal } from "lucide-react";
 import { base, type Props, Head, money, Empty } from "./common";
@@ -70,14 +71,7 @@ export function CashChart({
   const start = period
     ? (Math.floor(today / day) - period + 1) * day
     : series[0]!.p.at - day;
-  const points = series.map(({ p, total }) => {
-    return {
-      p,
-      total,
-      x: (100 * (p.at - start)) / (today - start),
-      y: 100 - (100 * total) / (settled || 1),
-    };
-  });
+  const points = projectEvents(series, start, today);
   const index = Math.min(focus ?? points.length - 1, points.length - 1);
   function inspect(e: React.PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -90,8 +84,7 @@ export function CashChart({
       ),
     );
   }
-  const line =
-    "M0 100 " + points.map(({ x, y }) => "H" + x + "V" + y).join(" ") + " H100";
+  const line = stepPath(points);
   return (
     <>
       <strong className="figure">{money(settled)}</strong>
@@ -99,6 +92,13 @@ export function CashChart({
         Cumulative · {series.length} simulated {label} events · UTC
       </small>
       <div className="plot">
+        {focus !== undefined && (
+          <div
+            aria-hidden="true"
+            className="event-guide"
+            style={{ left: points[index]!.x + "%" }}
+          />
+        )}
         <svg
           aria-label={"Cumulative " + label + " USD by date, starting at zero"}
           role="img"
@@ -120,7 +120,7 @@ export function CashChart({
             vectorEffect="non-scaling-stroke"
           />
         </svg>
-        {[0, 50, 100].map((n) => (
+        {(settled ? [0, 50, 100] : [100]).map((n) => (
           <small key={n} style={{ top: n + "%" }}>
             {((settled * (100 - n)) / 10000).toLocaleString("en-US")}
           </small>
@@ -128,7 +128,7 @@ export function CashChart({
         {points.map(({ x, y, p }, i) => (
           <span
             className="dot"
-            data-selected={focus === i}
+            data-selected={focus !== undefined && index === i}
             key={p.id}
             style={{ left: x + "%", top: y + "%" }}
           />
@@ -173,9 +173,12 @@ export function CashChart({
         <small>{utc(start)}</small>
         <small>{utc(today)}</small>
       </div>
+      <small className="plot-help">
+        Focus the chart and use arrow keys to inspect events.
+      </small>
       {focus !== undefined && (
         <output>
-          {utc(points[focus]!.p.at)} · {money(points[focus]!.total)}
+          {utc(points[index]!.p.at)} · {money(points[index]!.total)}
         </output>
       )}
       <details>

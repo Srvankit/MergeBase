@@ -425,3 +425,50 @@
 .fp summary {
   scroll-margin-top: 90px;
 }
+
+@media screen {
+  .fp-paper .fp-hero {
+    border-top: 3px solid var(--primary);
+    border-radius: 4px 4px 12px 12px;
+    background-image: var(--sheen);
+  }
+  .fp-paper .fp-panel {
+    border-radius: 4px;
+    border-inline-start: 3px solid var(--rule);
+  }
+  .fp .fp-radar {
+    background: radial-gradient(circle at center, var(--tint), transparent 68%);
+  }
+  .fp .fp-radar strong {
+    color: var(--highlight);
+    font-family: var(--font-mono);
+  }
+  .fp .orb g.chosen path {
+    stroke: var(--highlight);
+    stroke-width: 2px;
+  }
+  .fp :is(.fp-option, .fp-chip)[aria-pressed="true"] {
+    box-shadow: inset 3px 0 var(--primary);
+    background: var(--active);
+  }
+  .fp .fp-tree > div:first-child {
+    padding: var(--panel);
+    background: var(--tint);
+    border-radius: var(--radius);
+  }
+  .fp .fp-tree > div + div {
+    border-top: 1px solid var(--border);
+  }
+}
+@media print {
+  .fp-paper :is(h2, h3, summary) {
+    break-after: avoid;
+  }
+  .fp-paper p {
+    orphans: 2;
+    widows: 2;
+  }
+  .fp-paper .fp-hero {
+    border-top: 2pt solid currentColor;
+  }
+}

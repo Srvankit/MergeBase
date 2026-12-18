@@ -249,7 +249,6 @@
 @keyframes flow-in {
   from {
     transform: translateY(6px);
-    opacity: 0.2;
   }
 }
 @media (max-width: 900px) {
@@ -294,4 +293,32 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.flow .well {
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--relief);
+}
+.flow .bodycol header {
+  padding-block: 8px 18px;
+  border-bottom: 1px solid var(--rule);
+}
+.flow .bodycol p {
+  max-width: var(--reading);
+}
+.flow .etched .figure {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  color: var(--highlight);
+}
+.flow .track li {
+  padding-block: 6px;
+}
+.flow .choices [aria-pressed="true"],
+.flow [aria-current="step"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.flow .meter {
+  accent-color: var(--primary);
 }

@@ -1,4 +1,12 @@
-# Development status · 2026-12-17
+# Development status · 2026-12-18
+
+## F15 · Visual refinement · Finalized locally · Product-owner visual approval received
+
+Recovery checked on 2026-12-18. All 57 restored files matched backup/f15-recovery at 79d9b49 before this documentation update. The 43rd modified file was frontend/src/features/landing/motion.tsx, added to the change set for observer cleanup during the first audit. The 14 new files were unchanged at recovery. The post-recovery rerun passed 603 Node tests, 16 development suites, 10 production suites and all ten integration scenarios. The homepage heading timing increase was 18.7 percent in six pairs and 11.2 percent in a 16-pair follow-up. See the report for the measured conditions. The product owner approved the existing visuals, recovery documentation and local commit on 2026-12-18.
+
+Started clean on feature/f15-visual-refinement at 8e111df. F00–F14 ancestry verified, including finalized F14 at 57a5742. The reproduced baseline was 599 tests. Four additional tests bring the passing total to 603 with no skips. Formatting, ESLint, strict TypeScript, peers, production build, all 15 prior development browser scripts, F15 and all nine prior production suites plus F15 passed after investigation and reruns.
+
+See the [implementation report](docs/F15_VISUAL_TRANSFORMATION_REPORT.md) and local frontend/coverage/f15-review.html for 39 paired views, 154 final screenshots and 24 recordings. The final audit added three development operator comparisons and extended the browser tests with ten-stage storage isolation and cross-tab session expiry. No Node tests were added during the audit. All ten F14 scenarios passed. Layout shift for bounty detail repeated at 0.293 → 0.001. Sequential timing outliers did not recur above the 15 percent threshold when alternating builds. Cross-browser review and hardware testing remain pending. No push, merge or F16 work.
 
 ## F14 · End-to-end mock integration · Engineering finalized locally
 

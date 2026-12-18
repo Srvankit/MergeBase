@@ -1,5 +1,15 @@
 # Delivery plan
 
+## F15 review and proposed F16 audit order
+
+F15 evidence is in the [transformation report](F15_VISUAL_TRANSFORMATION_REPORT.md). Product-owner review remains pending. The following inventory is planning only.
+
+1. P0 · Trace service contracts and canonical records across each authorization boundary. Recheck repository grants, administrative sessions, owner and organization isolation, privacy revocation, exports and notification projections.
+2. P0 · Reconcile every financial state and scope. Review stale writes, duplicate effects, damaged persistence and backend requirements for server authorization, idempotency, transactions and recovery.
+3. P1 · Review dependency security, ignored installation hooks, lockfile reproducibility, bundled runtime portability, production restrictions and build output.
+4. P1 · Test assistive technology, zoom, high contrast, Firefox, Safari and real touch devices. Profile CPU, memory, offscreen animation and layout on production-like hardware.
+5. P2 · Review component boundaries and overlapping feature styles. Check browser timing reliability, fixture isolation, handoff to server adapters and repeatable visual evidence generation.
+
 ## FRONTEND DEVELOPMENT ROADMAP
 
 Approved sequence. F05 engineering is finalized locally. F06 engineering is finalized locally. F07 engineering is finalized locally. F08 engineering is finalized locally. F09 engineering is finalized locally. F10 engineering is finalized locally. F11 engineering is finalized locally. F12 requires separate authorization.
@@ -93,3 +103,7 @@ These design observations are proposals for review. P0 addresses task completion
 | P2 · Landing | Long vertical rhythm and variable headline scale | Repeated sections could follow one contribution | Original SVG issue-to-review sequence with a static alternative | Shorten the sequence and avoid scroll capture |
 | P2 · Learning Centre | Similar headings and compact module lists | Repeated hero grid competes with progress | Explore an accessible interactive path map with a list fallback | Lead with the next incomplete lesson |
 | P2 · Practice Arena | Dense task instructions and editor spacing | Repeated learning cards obscure unpaid scope | Use restrained feedback and announce assessment status | Keep instructions visible beside the response on narrow screens |
+
+## F15 final audit
+
+F16 planning only. Confirmed F15 defects involving duplicate animation names, observer lifecycle and zero-axis labels were corrected. P0 risks to verify include input validation, unsafe rendering, stale authorization, audit attribution and error handling during recovery. P1 unverified areas include production configuration, dependency advisories, bundle optimization and browser compatibility. The priority order above remains in force. No F16 execution is authorized.
