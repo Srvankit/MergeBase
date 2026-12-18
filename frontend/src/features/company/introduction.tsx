@@ -4,7 +4,7 @@ import { Weave } from "./shared";
 import "./company.css";
 export function Introduction({ talent }: { talent: boolean }) {
   return (
-    <Shell>
+    <Shell section={talent ? "talent" : "companies"}>
       <div className="wrap co co-public">
         <section className="co-hero">
           <Weave />

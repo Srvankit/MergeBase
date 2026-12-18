@@ -1,4 +1,4 @@
-import { GitBranch } from "lucide-react";
+import { EmptyTrace } from "@/components/ui/empty-trace";
 import type {
   Snapshot,
   FunderService,
@@ -18,7 +18,7 @@ export type Props = {
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="quiet">
-      <GitBranch aria-hidden />
+      <EmptyTrace kind="funding" />
       {children}
       <a href="/marketplace?category=discover">Explore issues ↗</a>
     </div>

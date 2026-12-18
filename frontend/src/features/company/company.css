@@ -244,3 +244,49 @@
     translate: 0 8px;
   }
 }
+
+.co .co-hero {
+  border-left: 3px solid var(--primary);
+}
+.co .co-metrics {
+  font-variant-numeric: tabular-nums;
+}
+.co .co-grid > article {
+  background-image: var(--sheen);
+  box-shadow: var(--relief);
+  border-radius: 12px;
+}
+.co .co-grid > article:focus-within {
+  border-color: var(--primary);
+}
+.co .co-line {
+  padding-block: 12px;
+}
+.co .co-table th[scope="row"] {
+  background: var(--elevated);
+  position: sticky;
+  left: 0;
+  color: var(--foreground);
+}
+.co .co-table caption {
+  text-align: left;
+  padding: 12px 0;
+  color: var(--secondary-text);
+}
+.co .co-table th[scope="col"] {
+  background: var(--surface);
+}
+.co .co-table tr:hover td {
+  background: var(--tint);
+}
+@media (max-width: 640px) {
+  .co .co-table :is(td, th) {
+    padding: 10px;
+    min-width: 122px;
+  }
+  .co .co-table th[scope="row"] {
+    min-width: 92px;
+    max-width: 110px;
+    font-size: 13px;
+  }
+}

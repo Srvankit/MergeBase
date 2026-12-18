@@ -8,7 +8,7 @@ export default async function Page({
 }) {
   const path: string[] = (await params).path ?? [];
   return (
-    <Shell>
+    <Shell section="learn">
       <Studio key={JSON.stringify(path)} path={path} workspace={false} />
     </Shell>
   );

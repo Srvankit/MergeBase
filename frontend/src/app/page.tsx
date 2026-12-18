@@ -40,8 +40,8 @@ export default async function Home() {
                 <span>{brand.headline.split(" ").slice(2).join(" ")}</span>
               </h1>
               <p className="copy">
-                Discover open-source issues, solve meaningful problems and build
-                a verified track record. Earn rewards on eligible funded work.
+                Find a project. Practice a skill. Turn reviewed pull requests
+                into a portfolio and explore eligible funded rewards.
               </p>
               <Calls />
               <p className="caption">

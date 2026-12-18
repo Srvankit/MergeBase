@@ -433,3 +433,35 @@
     transform: none !important;
   }
 }
+
+.id-page {
+  background:
+    radial-gradient(ellipse at 22% 18%, var(--tint), transparent 58%),
+    var(--background);
+}
+.entry-grid .illustration {
+  background-image:
+    var(--sheen), radial-gradient(var(--rule) 0.7px, transparent 0.8px);
+  background-size:
+    auto,
+    20px 20px;
+}
+.id-page .account-option:hover,
+.id-page .pick[aria-pressed="true"],
+.role-grid button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--primary);
+  background: var(--active);
+}
+.id-page .setup-steps li[aria-current] {
+  color: var(--highlight);
+  font-weight: 600;
+}
+.id-page .setup-form h1 {
+  max-width: 22ch;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .id-page :is(.pick, .role-grid button)[aria-pressed="true"] {
+    animation: mb-rise var(--normal) var(--ease);
+  }
+}

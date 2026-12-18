@@ -1,5 +1,12 @@
 # Changelog
 
+## F15 · Premium visual refinement · 2026-12-18 · Visually approved and finalized locally
+
+- Added an animated contribution network and ten keyboard-selectable sample checkpoints. Kept technical acceptance, winner selection, settlement authorization and completion independent.
+- Refined shared styles, navigation, discovery, creation, identity, workspace analytics, professional evidence, learning, practice, recruiting, notifications and settings. Added original empty-state art and reserved space during opportunity loading.
+- Extracted cumulative chart geometry with tests, added visual browser coverage and documented performance, accessibility and review evidence. No new dependencies or business service changes.
+- Final audit consolidated route keyframes, cleaned up the preview observer, added finite empty-state motion, corrected zero-value axes and selection handling, and covered every checkpoint and cross-tab expiry in Chrome. Added authorized operator comparisons to the local gallery.
+
 ## F14 · End-to-end mock integration · Engineering finalized locally · 2026-12-17
 
 - Unified account, repository and sponsor references across existing providers. Added catalogue integrity checks and rejected mismatched participant identities.

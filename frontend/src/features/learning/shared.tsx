@@ -103,10 +103,12 @@ export function Circuit() {
   );
 }
 export function Hero({
+  practice = false,
   tag,
   title,
   children,
 }: {
+  practice?: boolean;
   tag: string;
   title: string;
   children: React.ReactNode;
@@ -118,7 +120,34 @@ export function Hero({
         <h1>{title}</h1>
         {children}
       </div>
-      <Circuit />
+      {practice ? (
+        <svg
+          className="lc-circuit"
+          viewBox="0 0 400 245"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <rect
+            x="28"
+            y="25"
+            width="344"
+            height="195"
+            rx="14"
+            fill="var(--surface)"
+          />
+          <path d="M28 60H372M49 42h6m8 0h6m8 0h6" strokeWidth="3" />
+          <path d="m59 90 15 12-15 12M88 115h24" strokeWidth="4" />
+          <path d="M58 160h280M58 185h280" opacity=".3" />
+          <path
+            className="wire"
+            strokeWidth="3"
+            d="M58 174h85l13-35 20 55 18-44 11 24h43l28-74 26 74h39"
+          />
+        </svg>
+      ) : (
+        <Circuit />
+      )}
     </section>
   );
 }
@@ -179,7 +208,7 @@ export function Roadmap({ p }: { p: Path }) {
       )}
       <ol className="lc-route">
         {p.units.map((u, i) => (
-          <li key={u.id}>
+          <li key={u.id} aria-current={current === u ? "step" : undefined}>
             <details open={current === u}>
               <summary>
                 <small>

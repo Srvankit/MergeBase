@@ -37,6 +37,9 @@ export function Orbit({ selected = -1 }: { selected?: number }) {
           <path d="M0 -34V-132M0 -115Q58 -112 92 -57" />
           <circle cy="-115" r="6" />
           <circle cy="-115" r="13" />
+          {selected === i && (
+            <path strokeWidth="3" d="M-23 -121v12m46 -12v12M-7 -142h14" />
+          )}
         </g>
       ))}
       <path className="core" d="M-11 -14V14M11 -14V-6Q11 2 0 2H-11" />
@@ -74,6 +77,7 @@ export function Dimensions({ card }: { card: PublicCard }) {
         <div className="fp-grid">
           <div className="fp-radar">
             <Orbit selected={index} />
+            <strong>{s.parts[index]?.name}</strong>
             <h3>
               {s.coverage} of {dimensions.length} dimensions with evidence
             </h3>

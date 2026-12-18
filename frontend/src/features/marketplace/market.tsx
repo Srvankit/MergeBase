@@ -238,7 +238,11 @@ export function Market() {
         </div>
       ) : (
         <>
-          <nav aria-label="Opportunity categories" className="categories">
+          <nav
+            aria-label="Opportunity categories"
+            className="categories"
+            data-category={category}
+          >
             {marketplace.categories.map((c) => {
               const Icon = icons[c];
               return (

@@ -15,7 +15,14 @@ function destination(id: string) {
   if (id === "bounties") return "/marketplace?category=funded";
   return "/#" + id;
 }
-function Nav({ mobile = false }: { mobile?: boolean }) {
+type Section = (typeof navigation)[number][1];
+function Nav({
+  mobile = false,
+  section,
+}: {
+  mobile?: boolean;
+  section?: Section;
+}) {
   return (
     <nav
       aria-label="Product overview"
@@ -25,6 +32,7 @@ function Nav({ mobile = false }: { mobile?: boolean }) {
         const link = (
           <a
             key={id}
+            aria-current={id === section ? "page" : undefined}
             className="item secondary hover:text-foreground"
             href={destination(id)}
           >
@@ -52,8 +60,10 @@ function Start() {
 export function Shell({
   children,
   auth,
+  section,
 }: {
   children: React.ReactNode;
+  section?: Section;
   auth?: React.ReactNode;
 }) {
   const account = auth ?? <AccountMenu />;
@@ -68,7 +78,7 @@ export function Shell({
             <Logo compact />
           </Link>
           <div className="hidden lg:flex">
-            <Nav />
+            <Nav section={section} />
           </div>
           <div className="flex items-center gap-2">
             <div className="hidden xl:block">
@@ -88,7 +98,7 @@ export function Shell({
                   </IconButton>
                 }
               >
-                <Nav mobile />
+                <Nav mobile section={section} />
                 <ThemePicker />
                 {account}
                 <DialogClose asChild>

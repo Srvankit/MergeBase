@@ -36,36 +36,44 @@ export const journey = [
   ],
 ];
 export const workflow = [
-  ["Discover", "Find an issue by language, difficulty or funding status."],
   [
-    "Read the brief",
-    "Check scope, acceptance criteria, deadline and reward terms.",
+    "Discover",
+    "Read the issue, scope and acceptance criteria. Check whether the opportunity has funding.",
   ],
   [
-    "Check participation",
-    "Claim a slot or join the race according to the bounty mode.",
+    "Claim",
+    "Check eligibility and capacity. A place in the queue is separate from an active claim.",
+  ],
+  ["Submit PR", "Link the pull request and include reproducible tests."],
+  [
+    "Verify",
+    "Simulated checks inspect the submission. Verification alone cannot establish acceptance.",
   ],
   [
-    "Contribute on GitHub",
-    "Work on a branch, write tests and follow the repository policy.",
+    "Review",
+    "An authorized repository maintainer reviews the proposed change.",
   ],
   [
-    "Submit a pull request",
-    "Link the proposed change to the issue and explain how to verify it.",
+    "Revise",
+    "Address requested changes. Earlier attempts stay in the history.",
   ],
   [
-    "Pass review",
-    "Eligibility checks and maintainer acceptance are both required.",
+    "Accept",
+    "Technical acceptance records the review outcome. Payment remains undecided.",
   ],
   [
-    "Await settlement",
-    "A merge creates a candidate for review. Only an authorized settlement can release a reward.",
+    "Resolve winner",
+    "An independent decision identifies an eligible winner. The first submission has no automatic priority.",
   ],
   [
-    "Build a record",
-    "Keep verified contributions alongside the repositories and skills they demonstrate.",
+    "Authorize",
+    "A separate settlement decision is required. Authorization alone records no completed payout.",
   ],
-];
+  [
+    "Payout",
+    "Only a supported completion record counts as paid. This walkthrough moves no money.",
+  ],
+] as const;
 export const modes = [
   [
     "Open Race",

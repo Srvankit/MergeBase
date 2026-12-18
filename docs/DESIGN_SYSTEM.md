@@ -1,5 +1,9 @@
 # MergeBase interface guide · F03
 
+## F15 · Shared foundations
+
+Use [the revised palette and typography](PREMIUM_VISUAL_DESIGN_SYSTEM.md) alongside [responsive behaviour](RESPONSIVE_EXPERIENCE_ARCHITECTURE.md). Shared controls provide press feedback, form focus, table hover and a finite loading treatment. Keep domain styles scoped. Continue using Geist Variable and JetBrains Mono Variable.
+
 ## Marketplace components
 
 OpportunityCard uses category-specific metadata, shared money, deadline and tag primitives, a separate bookmark control and a title-triggered summary. The shared Dialog accepts an optional onOpenChange callback. Filters reuse native checkboxes and disclosure controls in a desktop sidebar and mobile sheet. Use the marketplace styles for these compositions. Keep layout interpolation tied to view changes, with stable record keys and reduced motion. See [marketplace frontend](MARKETPLACE_FRONTEND.md).
@@ -91,3 +95,7 @@ The Company surfaces use Geist, mono provenance labels, the semantic emerald pal
 ## F13 · Notifications and settings
 
 Notification rows pair provenance and relative time with explicit read labels. A numeric bell badge shares its value with the accessible name. Active and archived states have textual actions. Settings cards use responsive container queries and the existing theme tokens.
+
+## F15 final audit
+
+The shared mb-rise definition now owns the vertical entrance across route chunks. Keep its text at normal opacity. Use --slow and --ease for the single EmptyTrace entrance. Critical screen state remains independent of completion events.

@@ -1,3 +1,4 @@
+import { Network } from "./network";
 import { brand } from "@/config/brand";
 import {
   GitMerge,
@@ -144,25 +145,25 @@ export function HeroArt({ sample: s }: { sample: Sample }) {
       className="instrument"
       aria-label="Illustrative contribution diagram"
     >
-      <Circuit id="hero" />
-      <div className="pin repo">
+      <Network />
+      <a href="#workflow" className="pin repo">
         <BookMarked />
         {s.repository.fullName}
-      </div>
-      <div className="pin pull">
+      </a>
+      <a href="#workflow" className="pin pull">
         <GitPullRequest />
         PR #{s.pull}
-      </div>
-      <div className="pin reward">
+      </a>
+      <a href="#workflow" className="pin reward">
         <span className="text-primary font-semibold">
           {formatMoney(s.bounty.reward)}
         </span>{" "}
         Funded
-      </div>
-      <div className="pin merge">
+      </a>
+      <a href="#workflow" className="pin merge">
         <GitMerge />
-        Merged <ShieldCheck /> Verified
-      </div>
+        Review <ShieldCheck /> Evidence
+      </a>
       <figcaption>Illustration · Sample data</figcaption>
     </figure>
   );

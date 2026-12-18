@@ -1,10 +1,11 @@
+import { EmptyTrace } from "@/components/ui/empty-trace";
 import type { Account } from "@/services/contracts/identity";
 import type {
   Governance,
   DecisionInput,
 } from "@/services/contracts/maintainer";
 import type { BoardData, Task } from "./policy";
-import { GitBranch, GitPullRequest } from "lucide-react";
+import { GitPullRequest } from "lucide-react";
 import { stamp } from "../hunter/analytics";
 export const base = "/workspace/maintainer";
 export type Props = {
@@ -24,7 +25,7 @@ export function Empty({
 }) {
   return (
     <section className="pane">
-      <GitBranch size={34} />
+      <EmptyTrace kind="review" />
       <p>{text}</p>
       <a href="/workspace">Workspace settings →</a>
     </section>
