@@ -39,6 +39,22 @@ test("production homepage renders branding and the mock milestone", async (t) =>
     }
   }
   assert.equal(response?.status, 200);
+  for (const page of [
+    response,
+    await fetch(new URL("/marketplace", response.url)),
+  ]) {
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.has("x-powered-by"), false);
+    assert.equal(page.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(
+      page.headers.get("referrer-policy"),
+      "strict-origin-when-cross-origin",
+    );
+    const policy = page.headers.get("content-security-policy")?.split(/;\s*/);
+    for (const directive of ["base-uri", "object-src", "frame-ancestors"]) {
+      assert.ok(policy?.includes(`${directive} 'none'`), directive);
+    }
+  }
   for (const route of ["/design-system", "/design-system/application"]) {
     assert.equal((await fetch(new URL(route, response.url))).status, 404);
   }

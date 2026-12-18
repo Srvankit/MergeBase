@@ -1,5 +1,9 @@
 # Development status · 2026-12-18
 
+## F16 · Engineering and security audit · Product-owner accepted and finalized locally within the frontend simulation scope
+
+Working baseline 425a0cb includes approved F15. The [audit](docs/F16_ENGINEERING_SECURITY_AUDIT_REPORT.md) records the 603-test replay and production response hardening. No live services are authorized. [F17 prerequisites](docs/F17_READINESS_CHECKLIST.md) describe future gates only.
+
 ## F15 · Visual refinement · Finalized locally · Product-owner visual approval received
 
 Recovery checked on 2026-12-18. All 57 restored files matched backup/f15-recovery at 79d9b49 before this documentation update. The 43rd modified file was frontend/src/features/landing/motion.tsx, added to the change set for observer cleanup during the first audit. The 14 new files were unchanged at recovery. The post-recovery rerun passed 603 Node tests, 16 development suites, 10 production suites and all ten integration scenarios. The homepage heading timing increase was 18.7 percent in six pairs and 11.2 percent in a 16-pair follow-up. See the report for the measured conditions. The product owner approved the existing visuals, recovery documentation and local commit on 2026-12-18.
