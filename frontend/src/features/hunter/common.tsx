@@ -1,4 +1,5 @@
-import { GitBranch, ArrowUpRight } from "lucide-react";
+import { EmptyTrace } from "@/components/ui/empty-trace";
+import { ArrowUpRight } from "lucide-react";
 import type {
   Snapshot,
   HunterService,
@@ -22,7 +23,7 @@ export const reward = (w: Work) =>
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="quiet">
-      <GitBranch aria-hidden />
+      <EmptyTrace kind="work" />
       {children}
       <a href="/marketplace?category=funded">
         Discover opportunities <ArrowUpRight size={14} />

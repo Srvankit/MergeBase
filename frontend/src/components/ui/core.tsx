@@ -114,7 +114,7 @@ export function Separator() {
   return <hr />;
 }
 export function Skeleton() {
-  return <div aria-hidden className="h-5 animate-pulse rounded bg-elevated" />;
+  return <div aria-hidden className="h-5 loading-line rounded bg-elevated" />;
 }
 export function Progress({ label, value }: { label: string; value: number }) {
   return (

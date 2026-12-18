@@ -1,5 +1,9 @@
 # Visual direction for F01 and beyond
 
+## F15 · Visual hierarchy
+
+Lead with the next decision. Use the linked repository network for discovery, a selectable sequence for the sample lifecycle and quiet data surfaces in role workspaces. Preserve simulation boundaries beside reward, review and evidence. See [visual accessibility](VISUAL_ACCESSIBILITY_GUIDELINES.md) and [component patterns](VISUAL_COMPONENT_GUIDELINES.md).
+
 ## F03 marketplace
 
 Use compact search, a small branch diagram and counts derived from matching examples. Prioritize repository identity, title, availability and reward. Reserve the accent amount for confirmed sample funding. Label requests as unfunded and practice as unpaid. Keep simulated trust labels and the fixed UTC snapshot visible. Preserve the same information when switching between grid and list. Keep mobile drawer actions outside the scrolling options so they cannot obscure touch targets.
@@ -121,3 +125,7 @@ Use the finite layered line entrance on Business and Talent. Cards have a short 
 ## F13 · Notifications and settings
 
 Keep inbox motion finite. The banner uses a short concentric sweep, rows enter with a small offset and settings cards lift on hover. Reduced motion removes entrance keyframes. Keep operational events legible without artificial urgency.
+
+## F15 final audit
+
+The F15 audit retained dense operational views where reviewers compare statuses and scope side by side. Review long forms at mobile width, with explicit recovery, keyboard focus and conditions visible. The authorized moderator review and production restriction are separate gallery entries.

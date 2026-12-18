@@ -232,3 +232,28 @@
     display: none;
   }
 }
+
+@media screen {
+  .funder .board .allocation {
+    background: var(--sheen), var(--surface);
+  }
+  .funder .allocation .orbit {
+    background: radial-gradient(circle, var(--tint), transparent 64%);
+  }
+  .funder .chart-keys button[aria-pressed="true"] {
+    box-shadow: inset 0 -2px var(--primary);
+  }
+  .funder .board .metrics strong {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+  }
+  .funder .ledger td {
+    padding-block: 14px;
+  }
+}
+@media print {
+  .plot-help,
+  .event-guide {
+    display: none;
+  }
+}

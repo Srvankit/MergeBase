@@ -1,5 +1,11 @@
 # Frontend ownership
 
+## F15 · Presentation boundaries
+
+Network renders static SVG. Checkpoints owns only the selected sample index. Shell receives a typed public section and marketplace selection follows the existing URL query. EmptyTrace is independent of data. Hunter and Funder share plot geometry and keyboard inspection. Profile and company views consume current authorized projections. No changes to service contracts, identity, ownership, canonical references, storage schemas or recovery rules.
+
+See [motion](MOTION_DESIGN_ARCHITECTURE.md), [visualization](DATA_VISUALIZATION_GUIDELINES.md) and [animation performance](ANIMATION_PERFORMANCE_GUIDELINES.md).
+
 ## Marketplace
 
 The public /marketplace page shares Shell and loads the marketplace client behind a skeleton. See [Marketplace frontend](MARKETPLACE_FRONTEND.md) for the URL schema and component map. The browser URL is the committed query. A useSyncExternalStore subscription reads location.search on history writes and popstate. Only the typed search draft and unsubmitted reward bounds are transient. The controller discards obsolete service responses. The library adapter persists only IDs and the view preference.
@@ -73,3 +79,7 @@ Account workspaces share the [notification provider](NOTIFICATION_ENGINE_ARCHITE
 Pure helpers in frontend/src/features/integration/references.ts resolve account IDs, participant tokens, sponsorship and repository aliases. Fixture integrity scans run outside render paths. Existing providers retain their own write boundaries. The [domain matrix](DOMAIN_SOURCE_OF_TRUTH_MATRIX.md) lists consumers and [persistence](LOCAL_PERSISTENCE_COMPATIBILITY.md) documents recovery.
 
 The workflow studio and participation detail consume the provider recovery flag. Invalid history retains its original bytes. The fresh browser test starts with only identities and drives lifecycle commands through existing controls. See [demonstration boundaries](PLATFORM_DEMONSTRATION_GUIDE.md).
+
+## F15 final audit
+
+The F15 audit changed presentation and browser tests only. A component-local ref holds the pending preview observer until intersection or unmount. The ten-stage sample has no provider, write command or storage dependency. Cross-tab session changes remove the Funder chart in the new regression.

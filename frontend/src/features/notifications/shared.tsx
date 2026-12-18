@@ -1,4 +1,5 @@
 "use client";
+import { EmptyTrace } from "@/components/ui/empty-trace";
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -8,7 +9,6 @@ import {
   Briefcase,
   Wallet,
   Layers,
-  Inbox,
 } from "lucide-react";
 import { Popover, Dialog, DialogClose } from "@/components/ui/interactive";
 import { IconButton } from "@/components/ui/core";
@@ -226,7 +226,7 @@ export function Row({ x, compact = false }: { x: Notice; compact?: boolean }) {
 export function Empty() {
   return (
     <section>
-      <Inbox size={28} aria-hidden />
+      <EmptyTrace kind="inbox" />
       <h2>No updates here</h2>
       <p>Only eligible activity from your simulated workspaces appears here.</p>
     </section>

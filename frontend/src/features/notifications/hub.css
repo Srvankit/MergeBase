@@ -249,7 +249,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .mb-hub :is(article, .mb-banner, .mb-card) {
-    animation: mb-rise 0.3s ease-out backwards;
+    animation: mb-rise var(--slow) var(--ease) backwards;
   }
   .mb-hub .mb-card:nth-child(3n) {
     animation-delay: 0.08s;
@@ -261,12 +261,7 @@
     translate: 0 -2px;
   }
 }
-@keyframes mb-rise {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
-}
+
 @keyframes mb-sweep {
   from {
     opacity: 0;
@@ -285,5 +280,49 @@ html[data-quiet-motion] *::before {
 @media (prefers-reduced-motion: reduce) {
   .mb-hub * {
     transition: none !important;
+  }
+}
+
+.mb-hub .mb-day {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.mb-hub article {
+  border-radius: var(--radius);
+  box-shadow: var(--relief);
+  transition: border-color var(--normal);
+}
+.mb-hub article[data-new="true"] {
+  border-inline-start: 3px solid var(--primary);
+  background-image: var(--sheen);
+}
+.mb-hub article:focus-within,
+.mb-hub .mb-card:focus-visible {
+  border-color: var(--primary);
+}
+.mb-hub .mb-toggle {
+  padding: 14px 8px;
+}
+.mb-hub .mb-toggle:focus-within,
+.mb-hub .mb-toggle:hover {
+  background: var(--tint);
+}
+.mb-hub .mb-toggle input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.mb-hub .mb-card h3 {
+  letter-spacing: -0.02em;
+}
+.mb-hub .mb-theme[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--primary);
+}
+@media (max-width: 480px) {
+  .mb-hub article .mb-line {
+    gap: 8px;
+  }
+  .mb-hub article button {
+    min-height: 42px;
   }
 }
