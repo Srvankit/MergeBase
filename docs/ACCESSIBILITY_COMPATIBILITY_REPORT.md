@@ -1,0 +1,9 @@
+# F16 accessibility and compatibility
+
+Chrome 159.0.8154.108 ran the regression suites on Windows. The shared harness scans WCAG 2 A/AA, 2.1 A/AA and 2.2 AA tags with axe. Development examples include 46 admin, 19 maintainer, 17 profile, 19 learning, 27 company, 20 notifications and eight integration scans. The visual suite passed keyboard, chart, reduced-motion, theme and reflow checks. These are repeated state samples, not unique pages or a conformance certificate.
+
+Chrome and cached WebKit 27.2 returned HTTP 200 and expected headings for /, /marketplace, /auth/sign-in, /bounties/funded-1, /workspace/hunter (session required), /learn and /talent. No page or console errors and no document overflow at 320, 375, 390, 768, 1024, 1280, 1440 and 1920 pixels. Additional home and marketplace axe scans were clear in both engines. Width checks do not detect every clipped child or small target.
+
+Playwright expected Firefox 1586 and WebKit 2405 builds. Explicit cached WebKit 2388 worked. Firefox 1572 (159.0) crashed during page creation, then lost its context or timed out on retries. Direct headless Firefox produced a recognizable full homepage capture outside the sandbox with shutdown warnings. Only initial rendering was observed. Firefox interactions, Safari, physical touch devices, screen reader announcements, forced colors and exhaustive focus restoration remain unverified.
+
+The F15 manifest in ignored frontend/coverage lists 39 before views and 154 final views. All 193 PNG hashes were distinct and images decoded. All 24 listed MP4s had positive duration. The extra f15-video-f09-moderation and f15-video-f13-preferences files were excluded. Reviewed a representative contact sheet and reran visual tests. No source changes under frontend/src and no visible remediation required. The historical gallery was verified in place, without recreating every recording or pixel comparison.

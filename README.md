@@ -1,5 +1,9 @@
 # MergeBase
 
+## F16 · Engineering and security audit · Product-owner accepted and finalized locally within the frontend simulation scope
+
+See the [cumulative report](docs/F16_ENGINEERING_SECURITY_AUDIT_REPORT.md) and [frontend trust boundaries](docs/FRONTEND_SECURITY_BOUNDARIES.md). Use fictional data only. Run `.\scripts\web.ps1 build` before `.\scripts\web.ps1 test` so the HTTP smoke checks exercise the current response policy.
+
 ## F15 · Visual transformation · Approved and finalized locally
 
 Start locally with `.\scripts\web.ps1 dev` from the repository root. Run `.\scripts\web.ps1 test:visual` in another PowerShell terminal with Chrome available. See the [visual review report](docs/F15_VISUAL_TRANSFORMATION_REPORT.md) for the VR01–VR42 audit, performance and limitations. The gallery includes three matched moderator views from development alongside the production restriction. The local gallery in frontend/coverage/f15-review.html is intentionally excluded from source control.
