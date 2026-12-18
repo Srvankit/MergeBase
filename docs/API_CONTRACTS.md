@@ -1,5 +1,7 @@
 # Contract status
 
+F17 proposes [OpenAPI 3.1](../contracts/openapi/mergebase.json) for the future HTTP boundary. The [method index](F17_SOURCE_INDEX.md) and [mapping rules](FRONTEND_BACKEND_TRACEABILITY.md) distinguish it from the implemented local interfaces below.
+
 ## F03 marketplace read contract
 
 MarketplaceService in frontend/src/services/contracts/marketplace.ts exposes category and filter metadata, browse(query, library) and summary(id). Results include discriminated items, the effective page and size, total pages, matching total, category counts, facet counts and an asOf UTC timestamp. Unknown IDs return undefined. The catalog has no mutation endpoint. Local membership is supplied to the mock read for saved and recent views.

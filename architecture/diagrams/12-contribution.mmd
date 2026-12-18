@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> submission_submitted
+  submission_submitted --> submission_changes: reviewer
+  submission_changes --> submission_submitted: claimant
+  submission_submitted --> submission_rejected: reviewer
+  submission_submitted --> submission_accepted: reviewer
+  [*] --> technical_review_pending
+  technical_review_pending --> technical_review_changes: reviewer
+  technical_review_pending --> technical_review_rejected: reviewer
+  technical_review_pending --> technical_review_accepted: reviewer

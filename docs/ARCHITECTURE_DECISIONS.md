@@ -1,5 +1,7 @@
 # Frontend architecture decisions
 
+See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
+
 ## F15 · Native technical illustrations and inspectable geometry
 
 Use inline SVG, CSS view timelines and the existing lazy Motion boundary. This avoids a new dependency and preserves the first render without scripting for essential copy. A native button group and live description provide keyboard inspection. Use the same integer ledger inputs for table, chart and tooltip. Keep account transitions immediate. Consequences include static storytelling in browsers without timeline support and a continuing need for browser and print review.

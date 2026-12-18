@@ -1,5 +1,9 @@
 # Development status · 2026-12-18
 
+## F17 · F-series closed locally with documented limitations
+
+The [preparation report](docs/F17_BACKEND_PREPARATION_REPORT.md) covers BP01–40, architecture validation, the notification focus retry and the remaining launch gates. The product owner accepted the initial engineering direction. [Closure evidence](docs/F_SERIES_COMPLETION.md) distinguishes simulation coverage from future implementation. B00 requires separate authorization.
+
 ## F16 · Engineering and security audit · Product-owner accepted and finalized locally within the frontend simulation scope
 
 Working baseline 425a0cb includes approved F15. The [audit](docs/F16_ENGINEERING_SECURITY_AUDIT_REPORT.md) records the 603-test replay and production response hardening. No live services are authorized. [F17 prerequisites](docs/F17_READINESS_CHECKLIST.md) describe future gates only.

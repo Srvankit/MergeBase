@@ -1,0 +1,86 @@
+erDiagram
+  command_receipt {
+    uuid id PK
+    text principal
+    uuid idem_key
+  }
+  webhook_receipt {
+    uuid id PK
+    text provider
+    text delivery_id
+  }
+  account ||--o{ external_identity : user_id
+  account ||--o{ user_role : user_id
+  account ||--o{ browser_session : user_id
+  browser_session |o--o{ oauth_flow : session_id
+  organization ||--o{ membership : org_id
+  account ||--o{ membership : user_id
+  installation |o--o{ repository : installation_id
+  repository ||--o{ repository_grant : repo_id
+  account ||--o{ repository_grant : user_id
+  repository ||--o{ issue : repo_id
+  issue ||--o{ issue_request : issue_id
+  account ||--o{ issue_request : requester_id
+  account ||--o{ library_item : user_id
+  account ||--o{ draft : owner_id
+  issue ||--o{ draft : issue_id
+  issue ||--o{ proposal : issue_id
+  account ||--o{ proposal : sponsor_id
+  proposal ||--o{ specification : proposal_id
+  specification ||--o{ maintainer_consent : spec_id
+  account ||--o{ maintainer_consent : reviewer_id
+  specification ||--o{ funding : spec_id
+  proposal ||--o| bounty : proposal_id
+  issue ||--o{ bounty : issue_id
+  specification ||--o| bounty : spec_id
+  funding ||--o| bounty : funding_id
+  bounty ||--o{ queue_entry : bounty_id
+  account ||--o{ queue_entry : hunter_id
+  bounty ||--o{ claim : bounty_id
+  account ||--o{ claim : hunter_id
+  specification ||--o{ claim : spec_id
+  claim ||--o| submission : claim_id
+  repository ||--o{ submission : repo_id
+  submission ||--o{ attempt : submission_id
+  attempt ||--o{ technical_review : attempt_id
+  account ||--o{ technical_review : reviewer_id
+  bounty ||--o| winner_decision : bounty_id
+  claim ||--o| winner_decision : claim_id
+  technical_review ||--o| winner_decision : review_id
+  operator ||--o{ operator_session : operator_id
+  winner_decision ||--o| settlement : winner_id
+  operator ||--o{ settlement : approver_id
+  settlement ||--o| payout : settlement_id
+  funding ||--o{ refund : funding_id
+  funding ||--o{ dispute : funding_id
+  account ||--o{ dispute : opened_by
+  journal |o--o| journal : reversal_of
+  journal ||--o{ posting : journal_id
+  ledger_account ||--o{ posting : ledger_id
+  account ||--o| developer_profile : user_id
+  account ||--o{ evidence : user_id
+  content |o--o{ content : parent_id
+  account ||--o{ progress : user_id
+  content ||--o{ progress : content_id
+  account ||--o{ assessment_attempt : user_id
+  content ||--o{ assessment_attempt : content_id
+  account ||--o{ practice_attempt : user_id
+  content ||--o{ practice_attempt : content_id
+  account ||--o{ achievement : user_id
+  account ||--o| recruitment_consent : user_id
+  organization ||--o{ collection : org_id
+  organization ||--o{ candidate : org_id
+  account ||--o{ candidate : user_id
+  collection ||--o{ collection_member : collection_id
+  candidate ||--o{ collection_member : tenant_candidate
+  membership ||--o{ interest : tenant_sender
+  organization ||--o{ collection_member : org_id
+  account ||--o{ collection_member : user_id
+  organization ||--o{ interest : org_id
+  account ||--o{ interest : sender_id
+  account ||--o{ interest : recipient_id
+  account ||--o{ notification : recipient_id
+  account ||--o| notification_preference : user_id
+  account |o--o{ audit_event : user_id
+  operator |o--o{ audit_event : operator_id
+  outbox ||--o{ consumer_receipt : event_id

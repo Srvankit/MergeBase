@@ -1,0 +1,6 @@
+sequenceDiagram
+  Worker->>DB: lease checkpoint
+  Worker->>GitHub: conditional page
+  GitHub->>Worker: issues and cursor
+  Worker->>DB: upsert by github ID and advance
+  Worker->>Marketplace: publish issue change

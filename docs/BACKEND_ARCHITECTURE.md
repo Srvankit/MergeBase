@@ -1,0 +1,19 @@
+# Backend blueprint · F17 engineering baseline
+
+BP02–04. Today Next renders the shell and calls local mock providers. No trusted server identity, GitHub integration, job queue or payment execution exists. Target one Java deployment with one PostgreSQL transaction boundary behind an HTTPS origin. Route /api/v1 to Spring MVC and page requests to Next. An independent administrative ingress restricts staff access. Background workers use the same codebase and database, with separate privileges and bounded concurrency. [System](../architecture/diagrams/01-context.mmd) · [containers](../architecture/diagrams/02-containers.mmd) · [dependencies](../architecture/diagrams/03-dependencies.mmd) · [trust](../architecture/diagrams/22-trust.mmd).
+
+## Platform baseline
+
+Use Java 21 LTS and a maintained Spring Boot 4.x patch. The [official system requirements](https://docs.spring.io/spring-boot/system-requirements.html) reviewed for 4.2.0 include Java 21. Pin a supported patch and verify the complete managed dependency tree with Maven Wrapper at B00. No version is installed or guaranteed here. Use Spring Security for filter chains and principal binding, Spring Data JPA with Hibernate for ordinary persistence, explicit SQL for queue locks, ledger and constraint-heavy writes, Flyway as sole DDL owner, Actuator for internal probes and OpenAPI 3.1 for HTTP. JUnit Jupiter tests, Mockito for ports and PostgreSQL Testcontainers for transaction behavior. Use the Spring Boot-managed Jupiter version with no forced JUnit 5 downgrade. Docker and GitHub Actions are the approved delivery direction.
+
+## Package and call rules
+
+Toolchain decision for B00 entry. The reviewed Spring Boot 4.2.0 [managed coordinates](https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html) list JUnit Jupiter 6.1.3. The initial JUnit 5 proposal would depart from that managed set. The product owner accepted the managed train, including Jupiter 6 when managed. Verify compatibility and pin the stable patch, BOM and effective test versions during B00. No dependency override has been made.
+
+Retain the existing proposed com.mergebase namespace and mergebase_db logical database name, subject to ownership confirmation. Use com.mergebase.competition.application.ClaimSeat as a naming example.
+
+Use an owned reverse-DNS root after domain approval. Under each [module](DOMAIN_OWNERSHIP_MATRIX.md), api contains controllers, request validation and DTO mappers. application contains named command handlers such as AcceptAttempt, read services and transaction boundaries. domain contains aggregates, value objects, policies and repository ports. infrastructure implements repositories, GitHub or provider clients, schedulers and typed configuration. Security filters supply authenticated context. Controller advice maps domain errors to stable public problems. Controllers never accept persistence entities. Keep entity graphs inside their module. Disable open-session-in-view and schema auto-update. Cross-module calls use exported application interfaces, IDs and immutable projections. One coordinator owns each transaction. Verify import direction in CI.
+
+Use Money, SpecificationEdition, Eligibility and immutable LedgerPosting where invalid combinations would be costly. Use straightforward validated reads for lists. No generic aggregate framework, event sourcing mandate or distributed transactions. Event handlers maintain derived views and must re-read live access where stale data could expose a record. Reconsider extraction only after measured contention, ownership or regulatory isolation warrants it.
+
+The [decision register](../architecture/decisions/F17.md) records alternatives. [Open decisions](B00_READINESS_CHECKLIST.md) gate implementation. Existing [business policy](BUSINESS_RULES.md) overrides draft implementation choices.

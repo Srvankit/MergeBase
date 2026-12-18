@@ -1,0 +1,6 @@
+sequenceDiagram
+  Projector->>DB: read eligible review
+  Projector->>Reputation: deduplicate evidence
+  Reputation->>DB: update dimension and version
+  Visitor->>Reputation: request Passport
+  Reputation->>DB: recheck publication
