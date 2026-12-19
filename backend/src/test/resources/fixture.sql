@@ -26,6 +26,9 @@ CREATE TRIGGER reject_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FU
 CREATE TRIGGER reject_event BEFORE INSERT ON outbox FOR EACH ROW EXECUTE FUNCTION test_failure();
 -- Disposable native tests only. Known account parents for the B01 attribution matrix.
 INSERT INTO account(handle,status) VALUES ('audit-one','pending'),('audit-two','pending');
+INSERT INTO operator(subject,credential_id) VALUES ('audit.fixture',gen_random_uuid());
+CREATE VIEW test_operator_parent AS SELECT id FROM operator WHERE subject='audit.fixture';
+GRANT SELECT ON test_operator_parent TO mergebase_test_app;
 CREATE VIEW test_parents AS SELECT id FROM account WHERE handle IN ('audit-one','audit-two');
 GRANT SELECT ON test_parents TO mergebase_test_app;
 CREATE FUNCTION test_identity_snapshot() RETURNS jsonb LANGUAGE sql SECURITY DEFINER
@@ -125,4 +128,51 @@ BEGIN
         IF SQLERRM<>'Invalid account transition' THEN RAISE; END IF;
     END;
 END $$;
+-- Disposable operator administration test authority. Never packaged or migrated.
+CREATE FUNCTION test_operator_snapshot() RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT jsonb_build_array(
+      (SELECT jsonb_agg(jsonb_build_array(id,credential_id,version,disabled,grants) ORDER BY id) FROM operator),
+      (SELECT jsonb_agg(jsonb_build_array(id,operator_id,authority_version,mfa_at,last_seen,expires_at,revoked_at,exchanged)
+        ORDER BY id) FROM operator_session))
+$$;
+CREATE FUNCTION test_manage(task text, sub text, enrollment uuid, label text, epoch bigint)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF sub NOT LIKE 'fixture.%' THEN RAISE EXCEPTION 'Synthetic subjects only'; END IF;
+    RETURN mergebase.manage_operator(task,sub,enrollment,label,epoch,gen_random_uuid());
+END $$;
+CREATE FUNCTION test_expire(uid uuid, mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF mode='challenge' THEN
+        UPDATE operator_session SET created_at=now()-interval '3 minutes',last_seen=now()-interval '3 minutes',
+            expires_at=now() WHERE id=uid AND mfa_at IS NULL;
+    ELSIF mode IN ('age','idle','absolute') THEN
+        UPDATE operator_session SET created_at=now()-interval '10 minutes',last_seen=now()-interval '1 minute',
+            mfa_at=now()-interval '2 minutes',expires_at=CASE WHEN mode='age' THEN now()+interval '1 minute' ELSE now() END,
+            absolute_end=CASE WHEN mode='absolute' THEN now() ELSE absolute_end END
+            WHERE operator_id=uid AND mfa_at IS NOT NULL AND revoked_at IS NULL;
+    ELSE RAISE EXCEPTION 'Bad test control'; END IF;
+END $$;
+-- Exercise the reservation lock from two independent connections without exporting a digest.
+CREATE FUNCTION test_contend(proof text, uid uuid, cid uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT mergebase.ops_reserve(proof,uid,authority_version,cid,digest)
+    FROM mergebase.operator_session WHERE id=cid AND operator_id=uid AND mfa_at IS NULL
+$$;
+REVOKE ALL ON FUNCTION test_contend(text,uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_contend(text,uuid,uuid) TO mergebase_test_app;
+CREATE FUNCTION test_operator_storage(marker text) RETURNS boolean LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT test_check_storage(marker)
+       AND NOT EXISTS(SELECT FROM operator_session s WHERE strpos(s::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM operator o WHERE strpos(o::text,marker)>0)
+$$;
+REVOKE ALL ON FUNCTION test_operator_snapshot(),test_operator_storage(text),test_manage(text,text,uuid,text,bigint),
+    test_expire(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_operator_snapshot(),test_operator_storage(text),test_manage(text,text,uuid,text,bigint),
+    test_expire(uuid,text) TO mergebase_test_app;
+CREATE TRIGGER test_staff BEFORE INSERT OR UPDATE ON operator FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_staff_session BEFORE INSERT ON operator_session FOR EACH ROW EXECUTE FUNCTION test_stage();
 COMMIT;

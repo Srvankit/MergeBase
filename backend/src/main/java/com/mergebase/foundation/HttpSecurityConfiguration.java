@@ -29,6 +29,43 @@ class HttpSecurityConfiguration {
     }
 
     @Bean
+    @org.springframework.core.annotation.Order(1)
+    SecurityFilterChain staffChain(HttpSecurity http, Problems problems,
+            com.mergebase.admin.application.StaffAccess access) throws Exception {
+        var filter=new StaffFilter(access,problems);
+        var source=new UrlBasedCorsConfigurationSource();
+        var browser=cors(access.origin());
+        browser.setAllowCredentials(true);
+        browser.setExposedHeaders(List.of(CorrelationFilter.HEADER,"ETag","X-CSRF-Token","X-Staff-CSRF-Token"));
+        for (String path:List.of(StaffFilter.SESSION,StaffFilter.START,StaffFilter.END,StaffFilter.REPORTS))
+            source.registerCorsConfiguration(path,browser);
+        return http.securityMatcher(StaffFilter.ROOT+"/**")
+                .cors(c -> c.configurationSource(source))
+                .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
+                .addFilterBefore(filter,org.springframework.security.web.csrf.CsrfFilter.class)
+                .csrf(c -> c.csrfTokenRepository(filter)
+                        .csrfTokenRequestHandler(new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler()))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(a -> a
+                    .requestMatchers(HttpMethod.POST,StaffFilter.START,StaffFilter.SESSION)
+                        .access((authentication,context) -> new org.springframework.security.authorization.AuthorizationDecision(
+                                context.getRequest().getAttribute("staffCookie")!=null))
+                    .requestMatchers(HttpMethod.GET,StaffFilter.SESSION,StaffFilter.REPORTS).authenticated()
+                    .requestMatchers(HttpMethod.POST,StaffFilter.END).authenticated()
+                    .anyRequest().denyAll())
+                .exceptionHandling(e -> e
+                    .authenticationEntryPoint((req,res,cause) -> problems.reject(req,res,401))
+                    .accessDeniedHandler((req,res,cause) -> problems.reject(req,res,403)))
+                .headers(h -> h
+                    .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))
+                    .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)))
+                .build();
+    }
+
+    @Bean
     SecurityFilterChain filterChain(HttpSecurity http, Problems problems, com.mergebase.identity.application.Identity identity,
             @Value("${mergebase.origin}") String origin) throws Exception {
         var source = new UrlBasedCorsConfigurationSource();

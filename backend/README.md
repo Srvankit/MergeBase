@@ -1,12 +1,12 @@
 # MergeBase backend runbook
 
-B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
+B03 adds the [isolated operator security boundary](../docs/B03_IMPLEMENTATION_REPORT.md). B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
 
 ## B01 command and delivery infrastructure
 
 Read the [B01 transaction and recovery report](../docs/B01_IMPLEMENTATION_REPORT.md) before integrating a caller. No worker is scheduled and no audit, receipt or dispatch HTTP route exists. Only trusted server code can supply the authorization callback. Never accept an actor, operation label or digest from the browser.
 
-The integration launcher upgrades a separate V0003 test database via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
+The integration launcher upgrades a separate V0003 test database through V0005 and V0008 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql and operator-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
 
 The native launcher also checks B01-only startup rejection and compares durable state across an orderly restart of its isolated server. No persistent service is restarted. Use poll with a handler for dispatch, consume for atomic local writes and finish only for RETRY or PARK. Do not log or transfer claims. The runtime is trusted to perform the declared processing. An ACK is a local declaration and cannot prove any remote outcome. See the [B01 audit](../docs/B01_FINAL_AUDIT.md).
 
@@ -26,7 +26,7 @@ Run from the repository root with JDK 21 on PATH and JAVA_HOME set to that JDK. 
 
 Ready checks socket availability only. Package again after source edits. Integration launches verify-native.ps1 in a child shell. Use a fresh terminal without existing PG or MB variables. It runs initdb with SCRAM and a temporary bootstrap password file removed immediately after initialization. A fresh loopback port, private random credentials and the new cluster isolate both databases. Only the new server is stopped. Its printed TEMP directory and data remain for owner review. Each run consumes additional disk. No automatic database cleanup or reuse. On interruption check pg_ctl status with the printed data path before stopping that instance. Never point pg_ctl at the installed service.
 
-On Unix use sh ./mvnw from backend with test, clean package or -Pnative-it verify. Surefire runs *Test including ArchUnit. Failsafe requires the disposable migrated test database and owner-installed test fixture, SPRING_PROFILES_ACTIVE=test, MB_DB_PASSWORD for mergebase_test_app, the matching MB_IDENTITY_PROOF, and the default test origin and timeout. It checks a real random-port server twice. No container fallback or silent skip. A future PostgreSQL 17 Testcontainers fixture can pass its mapped loopback port and provisioning environment into the same test process after migration. Keep credentials in separate processes.
+On Unix use sh ./mvnw from backend with test, clean package or -Pnative-it verify. Surefire runs *Test including ArchUnit. Failsafe requires the disposable migrated test database and owner-installed test fixture, SPRING_PROFILES_ACTIVE=test, MB_DB_PASSWORD for mergebase_test_app, the matching MB_IDENTITY_PROOF and MB_OPERATOR_PROOF, and the default test origin and timeout. It checks a real random-port server twice. No container fallback or silent skip. A future PostgreSQL 17 Testcontainers fixture can pass its mapped loopback port and provisioning environment into the same test process after migration. Keep credentials in separate processes.
 
 ## Persistent local database, optional manual checkpoint
 
@@ -40,6 +40,46 @@ $env:MB_DB_PORT = '5432' # substitute the approved port for a separate instance
 ```
 
 Enter the administrator credential privately in the local prompt. The maintenance connection issues cluster-level creation commands only. Follow the four password prompts in order for mergebase_dev_owner, mergebase_dev_app, mergebase_test_owner and mergebase_test_app. Use independent random credentials stored in a password manager. Never set automated for manual use. Creation stops on error and is not atomic. Inspect partial creation with the administrator before continuing. Never drop or silently reuse existing objects.
+
+## B03 operator setup and release gates
+
+Staff authentication is off by default. Use the isolated integration command for verification. It generates fresh independent capabilities and a test issuer. Never point it at a persistent environment. Test-only SQL includes privileged helpers. Never install fixture.sql, upgrade.sql or operator-upgrade.sql in persistent databases.
+
+### Before enabling a real gateway
+
+1. Obtain separate environment approval. Pin one trusted issuer to a database. MB_STAFF_ENABLED defaults to false. Production profile and non-loopback deployment remain blocked. The real gateway must implement phishing-resistant MFA enrollment, independent identity proof, prompt revocation, recovery and signing-key custody. Never use a participant GitHub session, fixture identity, role header or a default administrator.
+2. Generate MB_OPERATOR_PROOF as an independent random 32-byte Base64 secret per database. Keep it in restricted secret storage, distinct from MB_IDENTITY_PROOF and all DB passwords. Supply it during migration and enabled runtime. Migrations store the digest only. Rotation requires a reviewed forward migration, coordinated replacement and invalidation of outstanding sessions. Changing the local signing pin does not invalidate previously issued operator cookies. Disable affected operators first.
+3. Before persistent upgrade, inventory non-null audit_event.operator_id and OPERATOR IDs in command_receipt.principal. Stop for separately authorized V0006 import and reconciliation if any exist. Preserve authoritative historical UUIDs and do not create dummy identities. V0007 validates without cascading or deleting evidence. V0008 installs guarded session operations.
+4. Configure an independent TLS staff ingress. MB_STAFF_ORIGIN is one HTTPS loopback origin, default https://127.0.0.1:3443, on a different hostname from the participant origin. Preserve the expected Host and strip untrusted forwarding headers. Expose only staff routes there. Block /api/v1/admin on the participant ingress. Never publish the loopback server directly. Disable URL query, token, cookie, header, request-body and SQL bind logging. Do not cache or record login responses.
+5. Set MB_STAFF_ISSUER to the exact trusted HTTPS gateway origin without trailing slash. MB_STAFF_PUBLIC_KEY is Base64 DER SubjectPublicKeyInfo for its RSA verification key, 2048–4096 bits. Never configure private signing material on MergeBase. MB_STAFF_FRESH_SECONDS defaults to 120, permitted range 30–300. Set MB_STAFF_ENABLED=true only in the approved isolated runtime after reviewing these controls. Do not place secrets in source, command arguments, browser code or chat.
+
+### Explicit owner provisioning
+
+Use only a separately authorized migration-owner connection over the approved local database transport. Verify database, current_user and schema first. Obtain the immutable subject and a **non-secret gateway enrollment UUID** independently from an authorized enrollment record. Never store an authenticator secret or a recovery code. Provide the reviewed values as bound parameters to the owner connection, for example using this statement template:
+
+```sql
+SELECT mergebase.manage_operator(:task, :subject, :enrollment_id, :role_label, :expected_version, :correlation_id);
+```
+
+- Use provision with version 0, a fresh correlation UUID and exactly one named role from the [permission table](../docs/ADMINISTRATIVE_ACCESS_ARCHITECTURE.md). This creates a disabled record. Empty inventory is a simulation fixture only. Verify the returned operator UUID and independent enrollment before proceeding. Repeated provisioning fails.
+- Use activate with current version and matching enrollment only after approval. Each change advances version. Use a new correlation UUID per action. Verify the audit row and its corresponding audit.recorded.v1 event. Management operations carry SYSTEM attribution, so retain the approving human and database access trail separately.
+- Use disable to suspend access immediately, grant to replace the single role, or replace with a new unique enrollment UUID to invalidate the old one and disable access until explicit activation. Revoke old factors at the gateway as well. No public or startup enrollment exists. For recovery, verify identity independently before replacement. Never reuse retired enrollment IDs. Stop on stale versions and investigate rather than retrying automatically.
+
+### Signing-key rotation and emergency shutdown
+
+Accept one fixed RSA pin only. Allow RS256 and an optional JWT type header. No kid, key URLs, embedded keys or overlap. Require canonical compact Base64url, unique JSON fields, integral epoch seconds and zero clock skew. Keep issuer and audience stable. Before planned rotation, authenticate the new public key out of band, pause ingress, coordinate signer replacement and restart all instances with the replacement pin. Check new proof acceptance and retired proof refusal before reopening. Never log assertions, redirect queries or bindings.
+
+On compromise, isolate ingress immediately. Set MB_STAFF_ENABLED=false and restart every instance. Disable affected operators through the owner procedure to revoke outstanding challenges and sessions before restoring service. Pin replacement alone leaves existing sessions active. Review issuer and database audit evidence, replace affected enrollments and rotate compromised capabilities through approved change control. Require explicit reactivation. See the [final audit](../docs/B03_FINAL_AUDIT.md).
+
+### Signed gateway handoff
+
+The staff ingress sets __Host-staff on the staff host after primary verification. Use HttpOnly, Secure, Path=/, SameSite=Strict, no Domain and at most the signed lifetime. The issuer on a different host cannot set this cookie directly. Gateway and client integration are separate release gates.
+
+Both proofs are RS256 JWTs signed by the pinned key with exactly one audience equal to MB_STAFF_ORIGIN. Require iss, sub, enrollment UUID, iat and exp. Staff proof uses purpose=staff, a distinct random UUID jti per browser pre-session and a maximum five-minute lifetime. GET /api/v1/admin/session may return 401 with X-CSRF-Token before login. Use X-Staff-CSRF-Token for reauthentication when both cookies exist. Use exact Origin and fresh UUID Idempotency-Key for each intended POST. Keep tokens out of storage and log capture.
+
+POST /api/v1/admin/challenges with returnPath /admin or a known /admin area. Follow the returned gateway URL only on the pinned issuer. Preserve the challenge UUID and nonce. The gateway must verify ownership of the original staff context and perform fresh phishing-resistant MFA, then deliver the assertion privately, never in a URL. The assertion has purpose=mfa, the same sub and enrollment, staff_jti, challenge UUID, nonce, acr=phishing-resistant-mfa, auth_time as epoch seconds of the actual factor verification and lifetime at most 60 seconds. POST challengeId and assertion to /api/v1/admin/session. Invalid assertions are rejected before reservation. Once both proofs are verified and the challenge is reserved, it cannot be retried even if persistence later fails. Repeat the flow with the current operator cookie to rotate. Lost response after rotation requires fresh authentication.
+
+The server sets __Host-ops with Secure, HttpOnly, Strict, Path=/ and no Domain. Use its X-CSRF-Token for POST /api/v1/admin/logout with confirmed true. Clear the gateway pre-session at the ingress as well. Local operator logout does not terminate participant sessions or upstream access. A 401 requires reauthentication, 403 requires checking the current grant, binding or origin, 409 requires reconciling the intended command, 410 requires a new challenge, 429 requires backing off, and 503 requires checking database readiness and capabilities without printing credentials.
 
 ## B02 GitHub OAuth setup and release gate
 
@@ -61,6 +101,7 @@ The following is a shell example. Supply secrets only at the prompts, never in c
 ```powershell
 $env:SPRING_PROFILES_ACTIVE = 'local'
 try {
+  $env:MB_OPERATOR_PROOF = (Get-Credential -UserName operator -Message 'Independent operator database capability').GetNetworkCredential().Password
   $env:MB_IDENTITY_PROOF = (Get-Credential -UserName identity -Message 'Database-specific identity capability').GetNetworkCredential().Password
   $env:MB_MIGRATION_PASSWORD = (Get-Credential -UserName mergebase_dev_owner -Message 'Migration').GetNetworkCredential().Password
   .\scripts\backend.ps1 migrate
@@ -68,7 +109,7 @@ try {
 try {
   $env:MB_DB_PASSWORD = (Get-Credential -UserName mergebase_dev_app -Message 'Runtime').GetNetworkCredential().Password
   .\scripts\backend.ps1 run
-} finally { $env:MB_DB_PASSWORD = $null; $env:MB_IDENTITY_PROOF = $null }
+} finally { $env:MB_DB_PASSWORD = $null; $env:MB_IDENTITY_PROOF = $null; $env:MB_OPERATOR_PROOF = $null }
 ```
 
 Repeat the migration block with SPRING_PROFILES_ACTIVE set to test and the mergebase_test_owner credential. After both migrations verify runtime identities independently in the terminal. Each prompt takes that environment's app password. Expect the matching database, role, mergebase schema, PostgreSQL 17 and a successful DO result. Stop on any error. Restore local before ordinary development.
@@ -96,12 +137,12 @@ Use one build at a time. Maven and forked tests each cap heap at 384 MiB and pro
 
 ## Contracts and recovery
 
-Flyway alone changes schema. V0001 establishes migration visibility. V0002 adds the audit tables. V0003 restricts lease visibility, validates references and strengthens completion. V0004 adds identity and owner-validated domain events. V0005 validates historical accounts. Startup requires all five. Use increasing V0006__description.sql style filenames under src/main/resources/db/migration, reviewed against domain ownership. Run migrate before starting and again to confirm zero pending changes. Runtime checks identity and the baseline marker. Only the owner command validates checksums. Hibernate validates mapped entities with open-in-view disabled. On failure stop rollout, verify target and role, inspect owner history and compare versioned files with the released artifact. Restore original files for checksum drift. Review a forward migration for schema defects. Require separate authorization for repair or restore. Never edit applied migrations, clean or auto-recreate.
+Flyway alone changes schema. V0001 establishes migration visibility. V0002 adds the audit tables. V0003 restricts lease visibility, validates references and strengthens completion. V0004 adds identity and owner-validated domain events. V0005 validates historical accounts. V0006–8 add operator storage, provenance and session functions. Startup requires all eight. Use increasing V0009__description.sql style filenames under src/main/resources/db/migration, reviewed against domain ownership. Run migrate before starting and again to confirm zero pending changes. Runtime checks identity and the baseline marker. Only the owner command validates checksums. Hibernate validates mapped entities with open-in-view disabled. On failure stop rollout, verify target and role, inspect owner history and compare versioned files with the released artifact. Restore original files for checksum drift. Review a forward migration for schema defects. Require separate authorization for repair or restore. Never edit applied migrations, clean or auto-recreate.
 
-GET /actuator/health, /actuator/health/liveness and /actuator/health/readiness are public locally. Readiness includes database availability. Request application/json for the [operational contract](openapi/operations.json). Only the 11 identity routes under /api/v1 are mapped. All other platform operations remain denied. For each future operation match [the canonical draft](../contracts/openapi/mergebase.json), ownership, policy, test cases and DTO constraints before enabling a route. Keep the simulated provider through the B16 decision gate.
+GET /actuator/health, /actuator/health/liveness and /actuator/health/readiness are public locally. Readiness includes database availability. Request application/json for the [operational contract](openapi/operations.json). Under /api/v1 there are 11 identity operations and five administrative mappings, including a partial report skeleton. All other platform operations remain denied. For each future operation match [the canonical draft](../contracts/openapi/mergebase.json), ownership, policy, test cases and DTO constraints before enabling a route. Keep the simulated provider through the B16 decision gate.
 
 Use @Valid request records with bounded fields and Bean Validation. Unknown JSON properties are rejected. Map errors to the canonical Problem shape using fixed codes and field messages. Security masks missing routes before MVC. CORS rejection uses the framework's transport response. Keep CSRF protection for unsafe methods. Review session cookies, credentialed CORS and CSRF issuance together before authentication. Never log bodies, headers or rejected values. X-Correlation-ID accepts UUID text only and carries no authority. Synchronous filter scope clears MDC on exit. Define explicit context transfer before adding async work.
 
 ## CI and packaging
 
-The backend workflow checks architecture and both OpenAPI artifacts, packages with Java 21, provisions a job-local PostgreSQL 17 container, runs migrations twice and verifies runtime access. It has read-only repository access and no deployment step. Check Docker availability and cold-cache downloads on the hosted runner. The independent future image build from backend is docker build -t mergebase-b02 . after package. The image runs UID 10001. Loopback restrictions require a shared network namespace for a database and probe client. Probe readiness before routing and liveness for process health. Do not expose the management port publicly. Container networking, image pinning, production profiles and deployment need separate review.
+The backend workflow checks architecture and both OpenAPI artifacts, packages with Java 21, provisions a job-local PostgreSQL 17 container, runs migrations twice and verifies runtime access. It has read-only repository access and no deployment step. Check Docker availability and cold-cache downloads on the hosted runner. The independent future image build from backend is docker build -t mergebase-b03 . after package. The image runs UID 10001. Loopback restrictions require a shared network namespace for a database and probe client. Probe readiness before routing and liveness for process health. Do not expose the management port publicly. Container networking, image pinning, production profiles and deployment need separate review.

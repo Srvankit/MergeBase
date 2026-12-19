@@ -21,7 +21,7 @@ class ArchitectureTest {
         assertThat(classes.contain(Database.class)).isTrue();
         assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
         for (var source : classes) {
-            if (!source.getName().equals(ROOT+"identity.api.IdentityController"))
+            if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -87,6 +87,22 @@ class ArchitectureTest {
                 .isInstanceOf(AssertionError.class).hasMessageContaining(description);
     }
 
+    static class UnapprovedDecoder {
+        org.springframework.security.oauth2.jwt.JwtDecoder decoder;
+    }
+
+    @Test void rejectsGatewayVerificationOutsideStaffGateway() {
+        reject(UnapprovedDecoder.class,"gateway verifier ownership");
+    }
+
+    static class ForgedStaff {
+        Object operator() { return new com.mergebase.admin.application.StaffAccess.Principal(null,1,null); }
+    }
+
+    @Test void rejectsConstructingOperatorOutsideResolver() {
+        reject(ForgedStaff.class,"staff principal construction");
+    }
+
     private void checkCycles(JavaClasses classes) {
         slices().matching(ROOT + "(*)..").should().beFreeOfCycles().check(classes);
     }
@@ -102,9 +118,18 @@ class ArchitectureTest {
                             .isNotEqualTo(ROOT+"identity.application.Identity$Principal");
                 }
             }
+            if (!source.getName().equals(ROOT+"admin.infrastructure.Operators")) {
+                for (var call:source.getConstructorCallsFromSelf()) {
+                    assertThat(call.getTargetOwner().getName()).as("staff principal construction")
+                            .isNotEqualTo(ROOT+"admin.application.StaffAccess$Principal");
+                }
+            }
             for (var dependency : source.getDirectDependenciesFromSelf()) {
                 String target = dependency.getTargetClass().getName();
                 var check = assertThat(target).as(dependency.getDescription());
+                if (target.startsWith("org.springframework.security.oauth2.jwt.") || target.startsWith("com.nimbusds."))
+                    assertThat(source.getName()).as("gateway verifier ownership")
+                            .isEqualTo(ROOT+"admin.infrastructure.StaffGateway");
                 if (target.startsWith("java.net.http.HttpClient"))
                     assertThat(source.getName()).as("java.net.http.HttpClient owner")
                             .isEqualTo(ROOT+"identity.infrastructure.GitHub$Direct");
@@ -112,7 +137,10 @@ class ArchitectureTest {
                     if (Set.of(ROOT+"foundation.ParticipantFilter",ROOT+"foundation.HttpSecurityConfiguration",
                             ROOT+"foundation.Problems").contains(source.getName())
                             && target.startsWith(ROOT+"identity.application.")) continue;
-                    if (source.getPackageName().equals(ROOT+"identity.infrastructure")
+                    if (Set.of(ROOT+"foundation.StaffFilter",ROOT+"foundation.HttpSecurityConfiguration",
+                            ROOT+"foundation.Problems").contains(source.getName())
+                            && target.startsWith(ROOT+"admin.application.StaffAccess")) continue;
+                    if (Set.of(ROOT+"identity.infrastructure",ROOT+"admin.infrastructure").contains(source.getPackageName())
                             && target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)")) continue;
                     check.startsWith(ROOT + "foundation.api.");
                 }

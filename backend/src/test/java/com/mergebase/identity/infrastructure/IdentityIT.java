@@ -1,6 +1,7 @@
 package com.mergebase.identity.infrastructure;
 
 import com.mergebase.MergeBaseApplication;
+import com.mergebase.verification.GatewayFixture;
 import com.mergebase.identity.application.Identity;
 import java.io.*;
 import java.net.*;
@@ -48,8 +49,10 @@ class IdentityIT {
 
     @BeforeAll void start() {
         var app=new SpringApplication(MergeBaseApplication.class);
-        app.setDefaultProperties(Map.of("MB_GITHUB_ENABLED","true","MB_GITHUB_CLIENT_ID","fixture",
+        var properties=new HashMap<>(GatewayFixture.properties());
+        properties.putAll(Map.of("MB_GITHUB_ENABLED","true","MB_GITHUB_CLIENT_ID","fixture",
                 "MB_GITHUB_REDIRECT",ORIGIN+"/api/v1/oauth/callback","MB_GITHUB_CLIENT_SECRET",secret));
+        app.setDefaultProperties(properties);
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean("isolated",GitHub.Transport.class,
                 () -> this::provider,definition -> definition.setPrimary(true)));
         context=app.run("--spring.profiles.active=test","--server.port=0","--mergebase.origin="+ORIGIN);
@@ -618,6 +621,44 @@ class IdentityIT {
                        'aggregateId',id,'version',1,'correlationId',gen_random_uuid(),'occurredAt',now()),5
                 FROM (SELECT gen_random_uuid() eid,id FROM test_parents LIMIT 1) x
                 """)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test void participantAndOperatorRemainIndependent() throws Exception {
+        var gateway=new GatewayFixture(sql,http,base,mapper);
+        var operator=gateway.active("Moderator");
+        var ops=gateway.login(operator);
+        var user=login("971");
+        var uid=id(user);
+        String both=user.cookie+"; "+ops.cookies();
+        check(send("/admin/session",user.cookie,null),401);
+        check(send("/session",ops.cookies(),null),401);
+        check(send("/admin/session","__Host-ops="+user.cookie.split("=")[1],null),401);
+        check(send("/session","__Host-mb="+ops.cookies().split("=")[1],null),401);
+        check(send("/admin/session",null,null),401);
+        String invalid="__Host-ops=invalid; __Host-mb=invalid";
+        check(send("/admin/session",invalid,null),401);
+        check(send("/session",invalid,null),401);
+        check(send("/admin/session",user.cookie+"; __Host-ops=invalid",null),401);
+        check(send("/session",ops.cookies()+"; __Host-mb=invalid",null),401);
+        for (int i=0;i<3;i++) {
+            assertThat(check(send("/session",both,null),200).path("accountId").asString()).isEqualTo(uid.toString());
+            assertThat(check(send("/admin/session",both,null),200).path("operatorId").asString()).isEqualTo(operator.id().toString());
+            check(send("/admin/session",user.cookie,null),401);
+        }
+        check(send("/session",user.cookie+"; __Host-ops=invalid",null),200);
+        check(send("/admin/session",ops.cookies()+"; __Host-mb=invalid",null),200);
+        check(send("/admin/challenges",user.cookie,"{\"returnPath\":\"/admin\"}","Origin",GatewayFixture.ORIGIN,
+                "X-CSRF-Token",user.csrf,"Idempotency-Key",UUID.randomUUID().toString()),401);
+        check(send("/admin/logout",both,CONFIRM,"Origin",GatewayFixture.ORIGIN,"X-CSRF-Token",user.csrf),403);
+        check(send("/session/end",both,CONFIRM,"Origin",ORIGIN,"X-CSRF-Token",ops.csrf()),403);
+        check(gateway.post(new GatewayFixture.Browser(both,ops.csrf()),"/admin/logout",CONFIRM),200);
+        check(send("/admin/session",both,null),401);
+        check(send("/session",both,null),200);
+        var next=gateway.login(operator);
+        var combined=new Browser(user.cookie+"; "+next.cookies(),user.csrf,user.tag);
+        check(post(combined,"/session/end",CONFIRM),200);
+        check(send("/admin/session",combined.cookie,null),200);
+        check(send("/session",combined.cookie,null),401);
     }
 
     @Test void runtimeCannotBypassIdentityGuards() {

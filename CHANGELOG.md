@@ -1,5 +1,11 @@
 # Changelog
 
+## B03 · Administrative security boundary · Audited locally
+
+- Added disabled-by-default operator access with pinned gateway verification, a single-use MFA challenge, isolated sessions and versioned permissions.
+- Added V0006–V0008, historical operator references, owner-only provisioning and B01 command integration. Added four working API operations and a partial report permission gate.
+- [Final audit](docs/B03_FINAL_AUDIT.md) tightened assertion parsing and challenge binding, preserved pending challenges on invalid proofs and tested pin replacement. Passed 96 backend and 603 frontend tests. Live gateway verification remains open.
+
 ## B02 · Identity and authentication · Audited locally
 
 - [Final audit](docs/B02_FINAL_AUDIT.md) hardened failed callback handling, idle expiry, settings grant checks and provider validation. Added database failure, concurrency and architecture regressions. Passed 70 backend and 603 frontend tests.

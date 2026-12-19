@@ -1,5 +1,9 @@
 # MergeBase
 
+## B03 · Administrative security boundary · Accepted locally with limitations
+
+The [final audit](docs/B03_FINAL_AUDIT.md) covers separate operator identity, signed gateway proofs, MFA, sessions and scoped read authorization. Staff access defaults off. See the [operator runbook](backend/README.md#b03-operator-setup-and-release-gates) before any isolated verification. No live staff gateway, production operators or financial actions are enabled.
+
 ## B02 · Participant identity · Accepted locally with limitations
 
 The [final audit](docs/B02_FINAL_AUDIT.md) covers nine working identity operations and two policy refusals, GitHub OAuth with PKCE, PostgreSQL sessions, least-privilege database access and B01 integration. OAuth is disabled by default. [Setup and safety](backend/README.md) covers isolated verification and the separate live-provider gate. The frontend continues to use simulated providers. No production authentication, staff access or money movement is enabled.
