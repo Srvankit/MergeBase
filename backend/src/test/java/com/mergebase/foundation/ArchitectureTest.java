@@ -21,7 +21,8 @@ class ArchitectureTest {
         assertThat(classes.contain(Database.class)).isTrue();
         assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
         for (var source : classes) {
-            assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
+            if (!source.getName().equals(ROOT+"identity.api.IdentityController"))
+                assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
                 for (var dependency : source.getDirectDependenciesFromSelf()) {
@@ -60,6 +61,32 @@ class ArchitectureTest {
                 .isInstanceOf(AssertionError.class).hasMessageContaining("javax.sql.DataSource");
     }
 
+    static class ConstructedPrincipal {
+        Object fabricated() { return new com.mergebase.identity.application.Identity.Principal(null,null,null); }
+    }
+
+    static class ProviderBypass {
+        java.net.http.HttpClient transport;
+    }
+
+    @Test void rejectsParticipantConstructionOutsideResolver() {
+        reject(ConstructedPrincipal.class,"principal construction");
+    }
+
+    @Test void rejectsUnapprovedIdentityImport() {
+        reject(com.mergebase.bounties.application.ForbiddenIdentity.class,"identity.application.Identity");
+    }
+
+    @Test void rejectsUnapprovedProviderTransport() {
+        reject(ProviderBypass.class,"java.net.http.HttpClient");
+    }
+
+    private void reject(Class<?> fixture,String description) {
+        var classes=new ClassFileImporter().importClasses(fixture);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checkDependencies(classes))
+                .isInstanceOf(AssertionError.class).hasMessageContaining(description);
+    }
+
     private void checkCycles(JavaClasses classes) {
         slices().matching(ROOT + "(*)..").should().beFreeOfCycles().check(classes);
     }
@@ -69,11 +96,24 @@ class ArchitectureTest {
             if (source.getName().equals(ROOT + "MergeBaseApplication")) continue;
             String owner = source.getName().substring(ROOT.length()).split("[.]")[0];
             assertThat(OWNERS).contains(owner);
+            if (!source.getName().equals(ROOT+"identity.infrastructure.Participants")) {
+                for (var call:source.getConstructorCallsFromSelf()) {
+                    assertThat(call.getTargetOwner().getName()).as("principal construction")
+                            .isNotEqualTo(ROOT+"identity.application.Identity$Principal");
+                }
+            }
             for (var dependency : source.getDirectDependenciesFromSelf()) {
                 String target = dependency.getTargetClass().getName();
                 var check = assertThat(target).as(dependency.getDescription());
+                if (target.startsWith("java.net.http.HttpClient"))
+                    assertThat(source.getName()).as("java.net.http.HttpClient owner")
+                            .isEqualTo(ROOT+"identity.infrastructure.GitHub$Direct");
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
-                    // B00 exports no business interfaces. Review every future export explicitly.
+                    if (Set.of(ROOT+"foundation.ParticipantFilter",ROOT+"foundation.HttpSecurityConfiguration",
+                            ROOT+"foundation.Problems").contains(source.getName())
+                            && target.startsWith(ROOT+"identity.application.")) continue;
+                    if (source.getPackageName().equals(ROOT+"identity.infrastructure")
+                            && target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)")) continue;
                     check.startsWith(ROOT + "foundation.api.");
                 }
                 String layer = source.getPackageName() + ".";

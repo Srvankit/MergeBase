@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for key in POSTGRES_PASSWORD MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER; do
+          for key in POSTGRES_PASSWORD MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER MB_IDENTITY_PROOF; do
             value=$(openssl rand -hex 32)
             echo "::add-mask::$value"
             export "$key=$value"
@@ -51,7 +51,7 @@ jobs:
           app=$MB_TEST_APP
           unset MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER POSTGRES_PASSWORD
           export SPRING_PROFILES_ACTIVE=test
-          for count in 3 0; do
+          for count in 5 0; do
             MB_MIGRATION_PASSWORD="$owner" java -jar target/mergebase.jar migrate | grep -Fx "Migration validated. Applied $count"
           done
           PGPASSWORD="$owner" docker exec -i -e PGPASSWORD "$db" \

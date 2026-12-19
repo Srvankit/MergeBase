@@ -6,6 +6,13 @@ BEGIN
         RAISE EXCEPTION 'Isolated test owner required';
     END IF;
 END $$;
+DO $$
+BEGIN
+    IF session_live(now(),now()) OR session_live(now(),now()+interval '1 microsecond')
+       OR NOT session_live(now(),now()-interval '1 microsecond') THEN
+        RAISE EXCEPTION 'Session expiration boundary failed';
+    END IF;
+END $$;
 CREATE TABLE test_effect (id uuid PRIMARY KEY);
 GRANT INSERT,SELECT ON test_effect TO mergebase_test_app;
 CREATE FUNCTION test_failure() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -17,4 +24,105 @@ BEGIN
 END $$;
 CREATE TRIGGER reject_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION test_failure();
 CREATE TRIGGER reject_event BEFORE INSERT ON outbox FOR EACH ROW EXECUTE FUNCTION test_failure();
+-- Disposable native tests only. Known account parents for the B01 attribution matrix.
+INSERT INTO account(handle,status) VALUES ('audit-one','pending'),('audit-two','pending');
+CREATE VIEW test_parents AS SELECT id FROM account WHERE handle IN ('audit-one','audit-two');
+GRANT SELECT ON test_parents TO mergebase_test_app;
+CREATE FUNCTION test_identity_snapshot() RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path = pg_catalog,mergebase,pg_temp AS $$
+    SELECT jsonb_build_array(
+      (SELECT jsonb_agg(jsonb_build_array(id,status,version) ORDER BY id) FROM account),
+      (SELECT jsonb_agg(jsonb_build_array(id,user_id) ORDER BY id) FROM external_identity),
+      (SELECT jsonb_agg(jsonb_build_array(id,user_id,role_name,revoked_at) ORDER BY id) FROM user_role),
+      (SELECT jsonb_agg(jsonb_build_array(id,user_id,revoked_at,rotated_at,expires_at) ORDER BY id) FROM browser_session),
+      (SELECT jsonb_agg(jsonb_build_array(id,used_at,finalized) ORDER BY id) FROM oauth_flow))
+$$;
+REVOKE ALL ON FUNCTION test_identity_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_identity_snapshot() TO mergebase_test_app;
+-- Only test data and clocks can be perturbed here. No such functions ship in the JAR.
+CREATE FUNCTION test_control(subject_id uuid, mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
+    ELSIF mode='corrupt' THEN
+        UPDATE oauth_flow SET verifier_cipher=decode(repeat('00',64),'hex') WHERE id=subject_id;
+    ELSIF mode='flow' THEN
+        UPDATE oauth_flow SET created_at=now()-interval '5 minutes',expires_at=now() WHERE id=subject_id;
+    ELSIF mode IN ('idle','absolute') THEN
+        UPDATE browser_session SET created_at=now()-interval '1 day',last_seen=now()-interval '1 hour',
+            expires_at=now(),absolute_end=CASE WHEN mode='absolute' THEN now() ELSE absolute_end END WHERE user_id=subject_id;
+    ELSIF mode='age' THEN
+        UPDATE browser_session SET created_at=now()-interval '60 seconds',last_seen=now()-interval '40 seconds',
+            expires_at=now()+interval '10 minutes' WHERE user_id=subject_id;
+    ELSIF mode='remove' THEN
+        UPDATE user_role SET revoked_at=now() WHERE user_id=subject_id AND role_name='Learner';
+    ELSE RAISE EXCEPTION 'Unsupported fixture';
+    END IF;
+END $$;
+CREATE FUNCTION test_check_storage(marker text) RETURNS boolean LANGUAGE sql SECURITY DEFINER
+SET search_path = pg_catalog,mergebase,pg_temp AS $$
+    SELECT NOT EXISTS(SELECT FROM browser_session s WHERE strpos(s::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM oauth_flow f WHERE strpos(f::text,marker)>0 OR
+           strpos(encode(verifier_cipher,'hex'),encode(convert_to(marker,'UTF8'),'hex'))>0)
+       AND NOT EXISTS(SELECT FROM account a WHERE strpos(a::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM external_identity i WHERE strpos(i::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM audit_event a WHERE strpos(a::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM command_receipt r WHERE strpos(r::text,marker)>0)
+       AND NOT EXISTS(SELECT FROM outbox o WHERE strpos(o::text,marker)>0)
+$$;
+REVOKE ALL ON FUNCTION test_control(uuid,text),test_check_storage(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_control(uuid,text),test_check_storage(text) TO mergebase_test_app;
+
+CREATE TABLE test_fault (action text PRIMARY KEY);
+GRANT SELECT,INSERT,DELETE ON test_fault TO mergebase_test_app;
+CREATE FUNCTION test_abort() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS(SELECT FROM mergebase.test_fault WHERE action=NEW.action) THEN RAISE EXCEPTION 'Injected identity rollback'; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER abort_identity BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION test_abort();
+CREATE SEQUENCE test_winner;
+CREATE FUNCTION test_stage() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF TG_TABLE_NAME='external_identity' AND EXISTS(SELECT FROM mergebase.test_fault WHERE action='winner') THEN
+        IF nextval('mergebase.test_winner')=1 THEN RAISE EXCEPTION 'Winner rollback'; END IF;
+    END IF;
+    IF EXISTS(SELECT FROM mergebase.test_fault WHERE action=TG_TABLE_NAME)
+        OR (TG_TABLE_NAME='outbox' AND EXISTS(SELECT FROM mergebase.test_fault WHERE action=to_jsonb(NEW)->>'event_type'))
+    THEN RAISE EXCEPTION 'Injected persistence fault'; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER test_creation BEFORE INSERT ON account FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_link BEFORE INSERT ON external_identity FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_issue BEFORE INSERT ON browser_session FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_role BEFORE INSERT ON user_role FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_publish BEFORE INSERT ON outbox FOR EACH ROW EXECUTE FUNCTION test_stage();
+
+DO $$
+DECLARE parent uuid;
+BEGIN
+    SELECT id INTO parent FROM account WHERE handle='audit-one';
+    BEGIN
+        INSERT INTO account(handle,status) VALUES ('bad','unknown');
+        RAISE EXCEPTION 'Invalid status accepted';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO account(handle,status) VALUES ('audit-two','active');
+        RAISE EXCEPTION 'Duplicate handle accepted';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO account(handle,status) VALUES (NULL,'active');
+        RAISE EXCEPTION 'Missing handle accepted';
+    EXCEPTION WHEN not_null_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO user_role(user_id,role_name) VALUES (parent,'Admin');
+        RAISE EXCEPTION 'Staff grant accepted';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE account SET status='closed' WHERE id=parent;
+        RAISE EXCEPTION 'Unexpected pending closure' USING ERRCODE='23514';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM<>'Invalid account transition' THEN RAISE; END IF;
+    END;
+END $$;
 COMMIT;
