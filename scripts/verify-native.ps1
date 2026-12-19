@@ -50,10 +50,34 @@ try {
     foreach ($profileName in 'local','test') {
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        foreach ($expected in 1,0) {
+        $counts = if ($profileName -eq 'test') { 1,2,0 } else { 3,0 }
+        $baseline = $profileName -eq 'test'
+        foreach ($expected in $counts) {
+            if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
+            $env:MB_VERIFY_BASELINE = $null
+            if ($baseline) {
+                $env:MB_MIGRATION_PASSWORD = $null
+                $env:MB_DB_PASSWORD = $testApp
+                try {
+                    $output = & java -Xmx256m -XX:ActiveProcessorCount=2 -jar target/mergebase.jar --spring.main.web-application-type=none
+                    if (!$LASTEXITCODE -or !($output -match 'Database unavailable, uninitialized or unsafe identity')) {
+                        throw 'Expected database guard to reject the B00-only schema'
+                    }
+                    Write-Output 'Runtime rejected B00-only schema'
+                } finally {
+                    $env:MB_DB_PASSWORD = $null
+                    $env:MB_MIGRATION_PASSWORD = $testOwner
+                }
+            }
+            $baseline = $false
             if ($result -notcontains "Migration validated. Applied $expected") { throw 'Migration count mismatch' }
             Write-Output "$profileName validated, applied $expected"
+        }
+        if ($profileName -eq 'test') {
+            $env:PGPASSWORD = $testOwner
+            Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
+                '-d','mergebase_test','-f','src/test/resources/fixture.sql')
         }
         $env:PGPASSWORD = if ($profileName -eq 'test') { $testApp } else { $devApp }
         $database = if ($profileName -eq 'test') { 'mergebase_test' } else { 'mergebase_dev' }
@@ -66,6 +90,29 @@ try {
     $env:MB_DB_PASSWORD = $testApp
     $env:MB_CHECK_WINDOWS = 'true'
     Invoke-Checked '.\mvnw.cmd' @('-B','-ntp','-Pnative-it','verify')
+
+    # Compare durable state across an orderly restart of only this invocation's cluster.
+    $env:MB_DB_PASSWORD = $null
+    $snapshot = @'
+SELECT jsonb_build_array(
+  (SELECT jsonb_agg(id ORDER BY id) FROM command_receipt),
+  (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),
+  (SELECT jsonb_agg(jsonb_build_array(id,next_run,attempts,leased,delivered_at,parked) ORDER BY id) FROM outbox),
+  (SELECT jsonb_agg(event_id ORDER BY event_id) FROM consumer_receipt))
+'@
+    function Get-DurableState {
+        $env:PGPASSWORD = $testApp
+        try {
+            Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_app',
+                '-d','mergebase_test','-At','-c',$snapshot)
+        } finally { $env:PGPASSWORD = $null }
+    }
+    $before = Get-DurableState
+    Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')
+    Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-l', "$dir\server.log", '-w', '-o',
+        "-p $port -h 127.0.0.1 -c shared_buffers=32MB -c max_connections=20", 'start')
+    if (!$before -or $before -cne (Get-DurableState)) { throw 'Restart snapshot mismatch' }
+    Write-Output 'PostgreSQL restart snapshot matched'
 } finally {
     if (Test-Path "$dir\data\postmaster.pid") {
         Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')

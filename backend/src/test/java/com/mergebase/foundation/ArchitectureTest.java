@@ -19,9 +19,30 @@ class ArchitectureTest {
         var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.mergebase");
         assertThat(classes.contain(Database.class)).isTrue();
+        assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
+        for (var source : classes) {
+            assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
+                    || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
+            if (source.getPackageName().equals(ROOT + "audit.application")) {
+                for (var dependency : source.getDirectDependenciesFromSelf()) {
+                    assertThat(dependency.getTargetClass().getName())
+                            .doesNotStartWith("org.springframework.").doesNotStartWith("java.sql.");
+                }
+            }
+        }
         assertThat(classes.contain(ForbiddenController.class)).isFalse();
         checkCycles(classes);
         checkDependencies(classes);
+    }
+
+    static class BypassProbe {
+        com.mergebase.audit.application.Dispatch dispatch;
+    }
+
+    @Test void rejectsUnapprovedDispatchCallers() {
+        var fixture=new ClassFileImporter().importClasses(BypassProbe.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checkDependencies(fixture))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("audit.application.Dispatch");
     }
 
     @Test void rejectsCrossOwnerCycle() {
