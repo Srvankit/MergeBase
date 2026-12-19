@@ -58,6 +58,12 @@ final class PostgresCommands implements Commands {
         return new Result(id,false);
     }
 
+    public void appendAtomic(Actor actor, Target target, UUID correlation) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Local transaction required");
+        append(UUID.randomUUID(),actor,target,correlation,Source.INTERNAL,Outcome.SUCCESS);
+    }
+
     public void record(Actor actor, Target target, UUID correlation, Source source, Outcome outcome) {
         tx.run(() -> {
             append(UUID.randomUUID(),actor,target,correlation,source,outcome);

@@ -58,5 +58,7 @@ public interface Commands {
     interface LocalWrite { void apply(UUID resultReference); }
     final class Conflict extends RuntimeException {}
     Result execute(Request request, Authority authority, LocalWrite effect);
+    /** Join an existing local write, including its rollback. */
+    void appendAtomic(Actor actor, Target target, UUID correlation);
     void record(Actor actor, Target target, UUID correlation, Source source, Outcome outcome);
 }

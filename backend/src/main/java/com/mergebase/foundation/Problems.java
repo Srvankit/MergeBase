@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +32,11 @@ final class Problems {
             case 401 -> "SESSION";
             case 403 -> "DENIED";
             case 404 -> "ABSENT";
+            case 409 -> "DUPLICATE";
+            case 410 -> "TRANSITION";
+            case 412 -> "STALE";
+            case 429 -> "LIMIT";
+            case 502 -> "UPSTREAM";
             case 413 -> "TOO_LARGE";
             case 503 -> "UNAVAILABLE";
             default -> status >= 500 ? "UNAVAILABLE" : "INVALID";
@@ -51,7 +55,10 @@ final class Problems {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Body> handle(Exception failure, HttpServletRequest request) {
         int status = switch (failure) {
-            case DataAccessResourceFailureException unavailable -> 503;
+            case com.mergebase.identity.application.Identity.Failure error -> error.status;
+            case org.springframework.dao.DuplicateKeyException duplicate -> 409;
+            case org.springframework.dao.DataAccessException database -> 503;
+            case org.springframework.transaction.TransactionException transaction -> 503;
             case ConstraintViolationException invalid -> 400;
             case org.springframework.http.converter.HttpMessageNotReadableException malformed -> 400;
             case ErrorResponse problem -> problem.getStatusCode().value();

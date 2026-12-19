@@ -1,5 +1,13 @@
 # Changelog
 
+## B02 · Identity and authentication · Audited locally
+
+- [Final audit](docs/B02_FINAL_AUDIT.md) hardened failed callback handling, idle expiry, settings grant checks and provider validation. Added database failure, concurrency and architecture regressions. Passed 70 backend and 603 frontend tests.
+
+- Mapped 11 canonical participant operations (nine successful paths and two policy refusals) with GitHub-only subject resolution, one-use state, S256, secure cookies, server-side session checks, CSRF and exact browser origin checks.
+- Added five identity tables, historical USER integrity checks, scoped database functions and atomic identity, audit and outbox writes. Preserved independent operator attribution for B03.
+- Expanded native upgrade, restart, rollback, concurrency and HTTP checks. The [report](docs/B02_IMPLEMENTATION_REPORT.md) records controlled verification and remaining gates. The frontend remains simulated.
+
 ## B01 · Audit, idempotency and transaction infrastructure · Audited locally
 
 - Added V0003 to protect fencing tokens, enforce canonical scope and link command receipts and outbox references to audit records. Tightened acknowledgements, rollback detection and restart checks. See the [final audit](docs/B01_FINAL_AUDIT.md).

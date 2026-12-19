@@ -1,5 +1,9 @@
 # MergeBase
 
+## B02 · Participant identity · Accepted locally with limitations
+
+The [final audit](docs/B02_FINAL_AUDIT.md) covers nine working identity operations and two policy refusals, GitHub OAuth with PKCE, PostgreSQL sessions, least-privilege database access and B01 integration. OAuth is disabled by default. [Setup and safety](backend/README.md) covers isolated verification and the separate live-provider gate. The frontend continues to use simulated providers. No production authentication, staff access or money movement is enabled.
+
 ## B01 · Transaction infrastructure · Audited locally
 
 The [B01 final audit](docs/B01_FINAL_AUDIT.md) describes durable command replay, audit records and fenced outbox delivery. The [backend runbook](backend/README.md) covers isolated PostgreSQL verification. No business endpoints, authentication, financial activity or scheduled event delivery are enabled.

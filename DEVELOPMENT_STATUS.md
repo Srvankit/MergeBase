@@ -1,8 +1,14 @@
 # Development status · 2026-12-19
 
+## B02 · Accepted locally with documented limitations
+
+The [final audit](docs/B02_FINAL_AUDIT.md) passed 70 backend tests and 603 frontend tests, including all ten F14 groups. Nine operations have reachable success paths and two enforce credential protection by refusal. All nine disposable clusters are stopped and retained.
+
+[Identity report](docs/B02_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md) cover the V0004 and V0005 migrations, participant OAuth, session rotation and command authorization. Native verification uses disposable PostgreSQL and controlled provider responses. Live GitHub, persistent provisioning, host patching, hosted CI, container verification and frontend integration are still open. No B03 authorization or work.
+
 ## B01 · Accepted locally with documented limitations
 
-The [B01 final audit](docs/B01_FINAL_AUDIT.md) covers V0002 and V0003, scoped command transactions, restricted lease access and PostgreSQL restart verification. All 43 backend and 603 frontend tests passed. No live integration, scheduled worker or frontend change. Hosted CI, container validation and persistent setup remain pending. B02 is unstarted and requires separate authorization.
+The [B01 final audit](docs/B01_FINAL_AUDIT.md) covers V0002 and V0003, scoped command transactions, restricted lease access and PostgreSQL restart verification. All 43 backend and 603 frontend tests passed. No live integration, scheduled worker or frontend change. Hosted CI, container validation and persistent setup remain pending. This was the pre-B02 checkpoint.
 
 ## B00 · Accepted locally with documented limitations
 

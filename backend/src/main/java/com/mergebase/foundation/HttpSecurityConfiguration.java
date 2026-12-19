@@ -29,12 +29,21 @@ class HttpSecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, Problems problems,
+    SecurityFilterChain filterChain(HttpSecurity http, Problems problems, com.mergebase.identity.application.Identity identity,
             @Value("${mergebase.origin}") String origin) throws Exception {
         var source = new UrlBasedCorsConfigurationSource();
+        var participants=new ParticipantFilter(identity,problems,origin);
+        var browser=cors(origin);
+        browser.setAllowCredentials(true);
+        browser.setExposedHeaders(List.of(CorrelationFilter.HEADER,"ETag","X-CSRF-Token"));
+        ParticipantFilter.PATHS.forEach(path -> source.registerCorsConfiguration(path,browser));
         source.registerCorsConfiguration("/api/v1/**", cors(origin));
         return http
                 .cors(c -> c.configurationSource(source))
+                .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
+                .addFilterBefore(participants,org.springframework.security.web.csrf.CsrfFilter.class)
+                .csrf(c -> c.csrfTokenRepository(participants)
+                    .csrfTokenRequestHandler(new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler()))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -42,6 +51,10 @@ class HttpSecurityConfiguration {
                 .authorizeHttpRequests(a -> a
                     .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                             "/actuator/health/readiness").permitAll()
+                    .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK).permitAll()
+                    .requestMatchers(HttpMethod.POST, ParticipantFilter.START).permitAll()
+                    .requestMatchers(HttpMethod.GET, ParticipantFilter.READ).authenticated()
+                    .requestMatchers(HttpMethod.POST, ParticipantFilter.WRITE).authenticated()
                     .anyRequest().denyAll())
                 .exceptionHandling(e -> e
                     .authenticationEntryPoint((req, res, cause) -> problems.reject(req, res, 401))

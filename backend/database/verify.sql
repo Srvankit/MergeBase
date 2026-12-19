@@ -21,6 +21,16 @@ BEGIN
        OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0001' AND success)
        OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0002' AND success)
        OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0003' AND success)
+       OR (SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('0004','0005'))<>2
+       OR EXISTS (SELECT FROM pg_class WHERE relnamespace='mergebase'::regnamespace
+           AND relname IN ('account','external_identity','user_role','browser_session','oauth_flow')
+           AND (has_any_column_privilege(oid,'INSERT,SELECT,UPDATE,REFERENCES') OR has_table_privilege(oid,'DELETE,TRUNCATE,TRIGGER')))
+       OR (SELECT count(*) FROM pg_proc p WHERE pronamespace='mergebase'::regnamespace
+           AND proname IN ('participant','change_identity','start_flow','read_flow','finish_login')
+           AND prosecdef AND proowner::regrole::text=current_database()||'_owner'
+           AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+           AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
+               (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>5
        OR has_column_privilege('outbox','lease_token','SELECT')
        OR has_any_column_privilege('webhook_receipt','SELECT,INSERT,UPDATE')
        OR has_any_column_privilege('consumer_receipt','INSERT,UPDATE')

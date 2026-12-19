@@ -120,6 +120,18 @@ class NativeIT {
         assertThat(output.getAll().contains(marker)).as("request credentials logged").isFalse();
     }
 
+    @Test void providerDisabledWithoutCredentials() throws Exception {
+        var guest=request("GET","/api/v1/session",401);
+        String flow=guest.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        var response=client.send(HttpRequest.newBuilder(URI.create(url+"/api/v1/oauth/start"))
+                .header("Cookie",flow).header("Origin","http://localhost:3000")
+                .header("X-CSRF-Token",guest.headers().firstValue("X-CSRF-Token").orElseThrow())
+                .header("Idempotency-Key",UUID.randomUUID().toString()).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"returnPath\":\"/\"}")).build(),HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(response.body()).contains("UNAVAILABLE");
+    }
+
     @Test void requestIsolation() throws Exception {
         String id = UUID.randomUUID().toString();
         request("GET", "/", 401, CorrelationFilter.HEADER, id);
