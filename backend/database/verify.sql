@@ -19,6 +19,27 @@ BEGIN
        OR has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')
        OR has_column_privilege('mergebase.flyway_schema_history','checksum','SELECT')
        OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0001' AND success)
+       OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0002' AND success)
+       OR NOT EXISTS (SELECT FROM mergebase.flyway_schema_history WHERE version='0003' AND success)
+       OR has_column_privilege('outbox','lease_token','SELECT')
+       OR has_any_column_privilege('webhook_receipt','SELECT,INSERT,UPDATE')
+       OR has_any_column_privilege('consumer_receipt','INSERT,UPDATE')
+       OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
+                   WHERE n.nspname='mergebase' AND c.relkind IN ('r','S')
+                     AND (c.relowner::regrole::text<>current_database()||'_owner' OR
+                          EXISTS (SELECT FROM aclexplode(c.relacl) acl WHERE acl.grantee=0)))
+       OR (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='mergebase' AND p.proname IN ('claim_event','finish_event')
+                AND p.prosecdef AND p.proowner::regrole::text=current_database()||'_owner'
+                AND p.proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+                AND has_function_privilege(p.oid,'EXECUTE')
+                AND NOT EXISTS (SELECT FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+                                WHERE acl.grantee=0))<>2
+       OR has_table_privilege('audit_event','UPDATE,DELETE,TRUNCATE')
+       OR has_table_privilege('command_receipt','UPDATE,DELETE,TRUNCATE')
+       OR has_table_privilege('outbox','UPDATE,DELETE,TRUNCATE')
+       OR has_table_privilege('consumer_receipt','INSERT,UPDATE,DELETE,TRUNCATE')
+       OR has_table_privilege('webhook_receipt','SELECT,INSERT,UPDATE,DELETE')
     THEN
         RAISE EXCEPTION 'Unsafe database identity, grants or baseline';
     END IF;

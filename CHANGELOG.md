@@ -1,5 +1,12 @@
 # Changelog
 
+## B01 · Audit, idempotency and transaction infrastructure · Audited locally
+
+- Added V0003 to protect fencing tokens, enforce canonical scope and link command receipts and outbox references to audit records. Tightened acknowledgements, rollback detection and restart checks. See the [final audit](docs/B01_FINAL_AUDIT.md).
+- Added the five audit-owned tables in V0002, scoped UUID receipts, versioned semantic fingerprints and atomic audit and outbox writes.
+- Added one-event leasing, fenced completion, consumer acknowledgements, bounded retries, parking and internal counters. No automatic dispatcher.
+- Extended native migration, concurrency, failure, restart and permission verification. The frontend remains simulated.
+
 ## B00 · Backend foundation · Audited locally
 
 - Hardened name preflight, database privileges, process isolation and shutdown. Added negative architecture fixtures and expanded security regression checks. See the [final audit](docs/B00_FINAL_AUDIT.md).

@@ -69,10 +69,17 @@ public class Database {
             }
             if (!migration) {
                 try (var rows = stmt.executeQuery(
-                        "SELECT version FROM mergebase.flyway_schema_history WHERE success AND version='0001'"
+                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003')"
+                        + " AND to_regclass('mergebase.audit_event') IS NOT NULL"
+                        + " AND to_regclass('mergebase.command_receipt') IS NOT NULL"
+                        + " AND to_regclass('mergebase.consumer_receipt') IS NOT NULL"
+                        + " AND to_regclass('mergebase.webhook_receipt') IS NOT NULL"
+                        + " AND NOT has_column_privilege('mergebase.outbox','lease_token','SELECT')"
+                        + " AND has_function_privilege('mergebase.claim_event(uuid,integer)','EXECUTE')"
+                        + " AND has_function_privilege('mergebase.finish_event(uuid,uuid,text,integer)','EXECUTE')"
                         + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
                         + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
-                    if (!rows.next()) throw new SQLException();
+                    if (!rows.next() || rows.getInt(1)!=3) throw new SQLException();
                 }
             }
             return pool;
@@ -84,8 +91,11 @@ public class Database {
 
     public static void migrate(Map<String,String> env) {
         try (var pool = open(env.getOrDefault("SPRING_PROFILES_ACTIVE", ""), env, true, 2, 3000)) {
-            var flyway = Flyway.configure().dataSource(pool).defaultSchema("mergebase")
-                    .createSchemas(false).cleanDisabled(true).validateOnMigrate(true).load();
+            var config = Flyway.configure().dataSource(pool).defaultSchema("mergebase")
+                    .createSchemas(false).cleanDisabled(true).validateOnMigrate(true);
+            if ("true".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("1");
+            var flyway = config.load();
             var result = flyway.migrate();
             flyway.validate();
             System.out.println("Migration validated. Applied " + result.migrationsExecuted);

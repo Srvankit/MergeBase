@@ -1,5 +1,9 @@
 # MergeBase
 
+## B01 · Transaction infrastructure · Audited locally
+
+The [B01 final audit](docs/B01_FINAL_AUDIT.md) describes durable command replay, audit records and fenced outbox delivery. The [backend runbook](backend/README.md) covers isolated PostgreSQL verification. No business endpoints, authentication, financial activity or scheduled event delivery are enabled.
+
 ## B00 · Backend foundation · Audited locally with documented limitations
 
 The [Windows runbook](backend/README.md) covers the Java 21 build, isolated PostgreSQL tests and local probes. See the [final audit](docs/B00_FINAL_AUDIT.md) for validation and open gates. The backend exposes health only. The frontend continues to use simulated providers.
