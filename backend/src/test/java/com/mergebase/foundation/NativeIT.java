@@ -106,7 +106,8 @@ class NativeIT {
     @Test void denied(CapturedOutput output) throws Exception {
         String id = UUID.randomUUID().toString();
         String marker = UUID.randomUUID().toString();
-        for (String path : new String[]{"/api/v1/me", "/actuator/env", "/actuator/configprops", "/actuator/threaddump", "/actuator/mappings", "/actuator/heapdump", "/actuator/health/db", "/"}) {
+        for (String path : new String[]{"/api/v1/me", "/api/v1/audit", "/api/v1/outbox",
+                "/api/v1/receipts", "/actuator/metrics", "/actuator/env", "/actuator/configprops", "/actuator/threaddump", "/actuator/mappings", "/actuator/heapdump", "/actuator/health/db", "/"}) {
             var response = request("GET", path, 401, CorrelationFilter.HEADER, id,
                     "Authorization", "Bearer " + marker, "Cookie", "probe=" + marker);
             assertThat(response.headers().firstValue("Content-Type").orElseThrow()).startsWith("application/problem+json");

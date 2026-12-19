@@ -1,5 +1,9 @@
 # Development status · 2026-12-19
 
+## B01 · Accepted locally with documented limitations
+
+The [B01 final audit](docs/B01_FINAL_AUDIT.md) covers V0002 and V0003, scoped command transactions, restricted lease access and PostgreSQL restart verification. All 43 backend and 603 frontend tests passed. No live integration, scheduled worker or frontend change. Hosted CI, container validation and persistent setup remain pending. B02 is unstarted and requires separate authorization.
+
 ## B00 · Accepted locally with documented limitations
 
 Java 21, the Maven Wrapper and native PostgreSQL 17 verification passed with 5 unit tests, 3 architecture tests and 7 integration tests. All 603 frontend tests passed. [Final B00 audit](docs/B00_FINAL_AUDIT.md) records the limits of the local verification. No hosted CI, container execution, product API, live provider or frontend cutover. The [runbook](backend/README.md) uses isolated credentials. F17 entries below describe the earlier checkpoint. B01 is unstarted and requires separate authorization.
