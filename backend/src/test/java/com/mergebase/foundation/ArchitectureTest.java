@@ -1,0 +1,74 @@
+package com.mergebase.foundation;
+
+import com.tngtech.archunit.core.importer.*;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.mergebase.audit.api.ForbiddenController;
+import com.mergebase.finance.domain.ForbiddenAggregate;
+import org.junit.jupiter.api.Test;
+import java.util.Set;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ArchitectureTest {
+    private static final String ROOT = "com.mergebase.";
+    private static final Set<String> OWNERS = Set.of("identity", "organizations", "repositories", "marketplace",
+            "bounties", "competition", "contributions", "finance", "reputation", "learning", "recruitment",
+            "notifications", "admin", "audit", "foundation");
+
+    @Test void enforceOwnershipAndLayers() {
+        var classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages("com.mergebase");
+        assertThat(classes.contain(Database.class)).isTrue();
+        assertThat(classes.contain(ForbiddenController.class)).isFalse();
+        checkCycles(classes);
+        checkDependencies(classes);
+    }
+
+    @Test void rejectsCrossOwnerCycle() {
+        var fixtures = new ClassFileImporter().importClasses(ForbiddenController.class, ForbiddenAggregate.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checkCycles(fixtures))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("Cycle detected");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checkDependencies(
+                new ClassFileImporter().importClasses(ForbiddenAggregate.class)))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("ForbiddenController");
+    }
+
+    @Test void rejectsControllerPersistence() {
+        var fixture = new ClassFileImporter().importClasses(ForbiddenController.PersistenceProbe.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> checkDependencies(fixture))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("javax.sql.DataSource");
+    }
+
+    private void checkCycles(JavaClasses classes) {
+        slices().matching(ROOT + "(*)..").should().beFreeOfCycles().check(classes);
+    }
+
+    private void checkDependencies(JavaClasses classes) {
+        for (var source : classes) {
+            if (source.getName().equals(ROOT + "MergeBaseApplication")) continue;
+            String owner = source.getName().substring(ROOT.length()).split("[.]")[0];
+            assertThat(OWNERS).contains(owner);
+            for (var dependency : source.getDirectDependenciesFromSelf()) {
+                String target = dependency.getTargetClass().getName();
+                var check = assertThat(target).as(dependency.getDescription());
+                if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
+                    // B00 exports no business interfaces. Review every future export explicitly.
+                    check.startsWith(ROOT + "foundation.api.");
+                }
+                String layer = source.getPackageName() + ".";
+                if (!owner.equals("foundation")) {
+                    assertThat(layer).matches("com[.]mergebase[.]" + owner + "[.](api|application|domain|infrastructure)[.].*");
+                }
+                if (layer.contains(".domain.")) {
+                    check.doesNotContain(".application.", ".infrastructure.", ".api.", ".foundation.")
+                            .doesNotStartWith("org.springframework.").doesNotStartWith("jakarta.persistence.").doesNotStartWith("java.sql.");
+                }
+                if (layer.contains(".application.")) check.doesNotContain(".infrastructure.", ".api.");
+                if (layer.contains(".api.") || source.isAnnotatedWith(org.springframework.web.bind.annotation.RestController.class)) {
+                    check.doesNotContain(".infrastructure.", ".domain.", ".persistence.", "org.springframework.data.repository", "javax.sql.DataSource",
+                            "java.sql.", "org.springframework.jdbc", "org.springframework.data");
+                }
+            }
+        }
+    }
+}

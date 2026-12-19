@@ -1,5 +1,9 @@
 # MergeBase
 
+## B00 · Backend foundation · Audited locally with documented limitations
+
+The [Windows runbook](backend/README.md) covers the Java 21 build, isolated PostgreSQL tests and local probes. See the [final audit](docs/B00_FINAL_AUDIT.md) for validation and open gates. The backend exposes health only. The frontend continues to use simulated providers.
+
 ## F17 · Backend preparation · Finalized locally with documented limitations
 
 The [F-series completion report](docs/F_SERIES_COMPLETION.md) records the accepted engineering direction, outstanding release gates and B00 prerequisites.
