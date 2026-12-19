@@ -73,11 +73,11 @@ final class PostgresCommands implements Commands {
 
     private void append(UUID id, Actor actor, Target target, UUID correlation, Source source, Outcome outcome) {
         int recorded = tx.sql.update("""
-                INSERT INTO audit_event(id,user_id,operator_id,actor_kind,action,resource_key,correlation,outcome,metadata)
-                VALUES (?,?,?,?,?,?,?,?,jsonb_build_object('source',?::text))
+                INSERT INTO audit_event(id,user_id,operator_id,actor_kind,action,resource_key,correlation,outcome,org_id,metadata)
+                VALUES (?,?,?,?,?,?,?,?,?,jsonb_build_object('source',?::text))
                 """,id,actor.kind()==Kind.USER ? actor.identity() : null,
                 actor.kind()==Kind.OPERATOR ? actor.identity() : null,actor.kind().name(),
-                target.action(),target.key(),correlation,outcome.name(),source.name());
+                target.action(),target.key(),correlation,outcome.name(),actor.organization(),source.name());
         UUID event = UUID.randomUUID();
         int published = tx.sql.update("""
                 INSERT INTO outbox(id,aggregate_key,aggregate_version,event_type,envelope,max_attempts)

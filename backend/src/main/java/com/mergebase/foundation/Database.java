@@ -69,7 +69,9 @@ public class Database {
             }
             if (!migration) {
                 try (var rows = stmt.executeQuery(
-                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008')"
+                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012')"
+                        + " AND NOT has_any_column_privilege('mergebase.organization','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.membership','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.operator','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.operator_session','INSERT,UPDATE,SELECT')"
                         + " AND to_regclass('mergebase.account') IS NOT NULL"
@@ -85,7 +87,7 @@ public class Database {
                         + " AND has_function_privilege('mergebase.finish_event(uuid,uuid,text,integer)','EXECUTE')"
                         + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
                         + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
-                    if (!rows.next() || rows.getInt(1)!=8) throw new SQLException();
+                    if (!rows.next() || rows.getInt(1)!=12) throw new SQLException();
                 }
             }
             return pool;
@@ -103,6 +105,8 @@ public class Database {
                 config.target("3");
             if ("b02".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
                 config.target("5");
+            if ("b03".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("8");
             String staff=env.getOrDefault("MB_OPERATOR_PROOF","");
             if (!staff.matches("[A-Za-z0-9+/=_-]{43,128}") || staff.equals(env.get("MB_IDENTITY_PROOF")))
                 throw new IllegalStateException("Independent operator capability required");

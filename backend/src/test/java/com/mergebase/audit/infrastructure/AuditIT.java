@@ -455,7 +455,7 @@ class AuditIT {
         var refs=new HashSet<UUID>();
         for (Actor a : List.of(actor,new Actor(Kind.WORKER,null,null),
                 new Actor(Kind.USER,subject,null), new Actor(Kind.USER,parents.getLast(),null),
-                new Actor(Kind.USER,subject,randomUUID()),new Actor(Kind.OPERATOR,sql.queryForObject("SELECT id FROM test_operator_parent",UUID.class),null))) {
+                new Actor(Kind.USER,subject,new UUID(0,1)),new Actor(Kind.OPERATOR,sql.queryForObject("SELECT id FROM test_operator_parent",UUID.class),null))) {
             var fresh=commands.execute(r,t -> a,this::effect);
             assertThat(refs.add(fresh.reference())).isTrue();
             assertThat(commands.execute(r,t -> a,this::effect)).isEqualTo(new Result(fresh.reference(),true));

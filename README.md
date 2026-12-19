@@ -1,5 +1,9 @@
 # MergeBase
 
+## B04 · Company tenancy · [Local audit passed with limitations](docs/B04_FINAL_AUDIT.md)
+
+The [implementation report](docs/B04_IMPLEMENTATION_REPORT.md) covers published company profiles, live participant seats and owner profile editing. The [internal runbook](backend/README.md#b04-company-tenancy) describes audited provisioning and membership controls. No invitations, public enrollment, transfer or frontend cutover.
+
 ## B03 · Administrative security boundary · Accepted locally with limitations
 
 The [final audit](docs/B03_FINAL_AUDIT.md) covers separate operator identity, signed gateway proofs, MFA, sessions and scoped read authorization. Staff access defaults off. See the [operator runbook](backend/README.md#b03-operator-setup-and-release-gates) before any isolated verification. No live staff gateway, production operators or financial actions are enabled.

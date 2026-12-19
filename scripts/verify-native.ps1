@@ -52,16 +52,18 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,0 } else { 8,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,0 } else { 12,0 }
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
             $b02 = $profileName -eq 'test' -and $expected -eq 2
             if ($b02) { $env:MB_VERIFY_BASELINE = 'b02' }
+            $b03 = !$baseline -and $profileName -eq 'test' -and $expected -eq 3
+            if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
-            if ($baseline -or $b02) {
-                $rehearsal = if ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
+            if ($baseline -or $b02 -or $b03) {
+                $rehearsal = if ($b03) { 'src/test/resources/company-upgrade.sql' } elseif ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
                 $env:MB_MIGRATION_PASSWORD = $null
                 $env:MB_DB_PASSWORD = $testApp
                 try {
@@ -69,7 +71,7 @@ try {
                     if (!$LASTEXITCODE -or !($output -match 'Database unavailable, uninitialized or unsafe identity')) {
                         throw 'Expected database guard to reject a partial schema'
                     }
-                    Write-Output "Runtime rejected partial schema (B02=$b02)"
+                    Write-Output "Runtime rejected partial schema (B02=$b02 B03=$b03)"
                     $env:PGPASSWORD = $testOwner
                     try {
                         Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
@@ -107,6 +109,7 @@ try {
 SELECT jsonb_build_array(
   (SELECT test_identity_snapshot()),
   (SELECT test_operator_snapshot()),
+  (SELECT test_company_snapshot()),
   (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),
   (SELECT jsonb_agg(jsonb_build_array(id,next_run,attempts,leased,delivered_at,parked) ORDER BY id) FROM outbox),
