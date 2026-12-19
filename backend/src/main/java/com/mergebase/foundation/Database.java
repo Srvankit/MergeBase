@@ -1,0 +1,102 @@
+package com.mergebase.foundation;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.Map;
+import org.flywaydb.core.Flyway;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+
+@Configuration(proxyBeanMethods = false)
+public class Database {
+    static String name(String profile) {
+        return switch (profile) {
+            case "local" -> "mergebase_dev";
+            case "test" -> "mergebase_test";
+            default -> throw new IllegalStateException("Select local or test. Production access is not enabled.");
+        };
+    }
+
+    static HikariDataSource open(String profile, Map<String,String> env, boolean migration, int size, int timeout) {
+        String db = name(profile);
+        String rawPort = env.getOrDefault("MB_DB_PORT", "5432");
+        if (!rawPort.matches("[0-9]{1,5}")) throw new IllegalStateException("Invalid database port");
+        int port = Integer.parseInt(rawPort);
+        String user = db + (migration ? "_owner" : "_app");
+        String secret = env.get(migration ? "MB_MIGRATION_PASSWORD" : "MB_DB_PASSWORD");
+        if (env.containsKey(migration ? "MB_DB_PASSWORD" : "MB_MIGRATION_PASSWORD")
+                || port < 1 || port > 65535 || size < 1 || size > 8 || timeout < 1000 || timeout > 15000
+                || secret == null || secret.isBlank()) {
+            throw new IllegalStateException("Invalid database configuration or missing credential");
+        }
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl("jdbc:postgresql://127.0.0.1:" + port + "/" + db
+                + "?connectTimeout=3&socketTimeout=10&currentSchema=mergebase");
+        config.setUsername(user);
+        config.setPassword(secret);
+        config.setMaximumPoolSize(size);
+        config.setMinimumIdle(0);
+        config.setConnectionTimeout(timeout);
+        config.setValidationTimeout(Math.min(1000, timeout / 2));
+        config.setInitializationFailTimeout(-1);
+        var pool = new HikariDataSource(config);
+        try (var c = pool.getConnection(); var stmt = c.createStatement()) {
+            try (var rows = stmt.executeQuery("""
+                    SELECT current_database(), current_user, current_schema(), rolsuper, rolcreatedb,
+                           rolcreaterole, has_schema_privilege('mergebase','CREATE'),
+                           rolreplication OR rolbypassrls OR EXISTS
+                              (SELECT FROM pg_auth_members WHERE member=pg_roles.oid),
+                           has_database_privilege(CASE current_database() WHEN 'mergebase_test'
+                               THEN 'mergebase_dev' ELSE 'mergebase_test' END, 'CONNECT'),
+                           has_database_privilege(current_database(),'CREATE,TEMP'),
+                           has_schema_privilege('public','USAGE,CREATE'),
+                           (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname='mergebase')
+                    FROM pg_roles WHERE rolname=current_user
+                    """)) {
+                if (!rows.next() || !db.equals(rows.getString(1)) || !user.equals(rows.getString(2))
+                        || !"mergebase".equals(rows.getString(3)) || rows.getBoolean(4)
+                        || rows.getBoolean(5) || rows.getBoolean(6) || rows.getBoolean(7) != migration
+                        || rows.getBoolean(8) || rows.getBoolean(9)
+                        || (!migration && (rows.getBoolean(10) || rows.getBoolean(11)))
+                        || !(db + "_owner").equals(rows.getString(12))
+                        || c.getMetaData().getDatabaseMajorVersion() != 17) {
+                    throw new SQLException();
+                }
+            }
+            if (!migration) {
+                try (var rows = stmt.executeQuery(
+                        "SELECT version FROM mergebase.flyway_schema_history WHERE success AND version='0001'"
+                        + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
+                        + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
+                    if (!rows.next()) throw new SQLException();
+                }
+            }
+            return pool;
+        } catch (SQLException | RuntimeException failure) {
+            pool.close();
+            throw new IllegalStateException("Database unavailable, uninitialized or unsafe identity");
+        }
+    }
+
+    public static void migrate(Map<String,String> env) {
+        try (var pool = open(env.getOrDefault("SPRING_PROFILES_ACTIVE", ""), env, true, 2, 3000)) {
+            var flyway = Flyway.configure().dataSource(pool).defaultSchema("mergebase")
+                    .createSchemas(false).cleanDisabled(true).validateOnMigrate(true).load();
+            var result = flyway.migrate();
+            flyway.validate();
+            System.out.println("Migration validated. Applied " + result.migrationsExecuted);
+        }
+    }
+
+    @Bean(destroyMethod = "close")
+    HikariDataSource dataSource(Environment environment, @Value("${mergebase.pool-size}") int size,
+                                @Value("${mergebase.timeout-ms}") int timeout) {
+        var profiles = Arrays.asList(environment.getActiveProfiles());
+        if (profiles.size() != 1) throw new IllegalStateException("Exactly one database profile required");
+        return open(profiles.getFirst(), System.getenv(), false, size, timeout);
+    }
+}
