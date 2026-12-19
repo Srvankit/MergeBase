@@ -1,10 +1,14 @@
 # Development status · 2026-12-19
 
+## B03 · Accepted locally with documented limitations
+
+The [final audit](docs/B03_FINAL_AUDIT.md) records 96 passing backend tests, 603 passing frontend tests and seven stopped B03 disposable clusters. All 40 original and 20 additional local scenarios were covered. PostgreSQL fresh install, B02 upgrade, repeat migration, restart, draft and API checks passed. Operator access defaults off. The [runbook](backend/README.md#b03-operator-setup-and-release-gates) covers the approved gateway and owner provisioning model. Live verification, deployment and production security review remain open. B04 has not started.
+
 ## B02 · Accepted locally with documented limitations
 
 The [final audit](docs/B02_FINAL_AUDIT.md) passed 70 backend tests and 603 frontend tests, including all ten F14 groups. Nine operations have reachable success paths and two enforce credential protection by refusal. All nine disposable clusters are stopped and retained.
 
-[Identity report](docs/B02_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md) cover the V0004 and V0005 migrations, participant OAuth, session rotation and command authorization. Native verification uses disposable PostgreSQL and controlled provider responses. Live GitHub, persistent provisioning, host patching, hosted CI, container verification and frontend integration are still open. No B03 authorization or work.
+[Identity report](docs/B02_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md) cover the V0004 and V0005 migrations, participant OAuth, session rotation and command authorization. Native verification uses disposable PostgreSQL and controlled provider responses. Live GitHub, persistent provisioning, host patching, hosted CI, container verification and frontend integration are still open. B03 was authorized separately after B02 acceptance.
 
 ## B01 · Accepted locally with documented limitations
 

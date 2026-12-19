@@ -55,6 +55,7 @@ final class Problems {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Body> handle(Exception failure, HttpServletRequest request) {
         int status = switch (failure) {
+            case com.mergebase.admin.application.StaffAccess.Denied denied -> denied.status;
             case com.mergebase.identity.application.Identity.Failure error -> error.status;
             case org.springframework.dao.DuplicateKeyException duplicate -> 409;
             case org.springframework.dao.DataAccessException database -> 503;
