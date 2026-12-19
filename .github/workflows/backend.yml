@@ -1,0 +1,59 @@
+name: Backend verification
+"on": [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Architecture and contracts
+        run: |
+          npm install --prefix coverage/tools --no-save --ignore-scripts typescript@5.9.3 @redocly/cli@2.97.0 mermaid@13.0.0 @electric-sql/pglite@0.6.3
+          NODE_PATH="$PWD/coverage/tools/node_modules" node architecture/verify.mjs
+          node architecture/check-drafts.mjs coverage/tools
+          coverage/tools/node_modules/.bin/redocly lint --extends minimal contracts/openapi/mergebase.json backend/openapi/operations.json
+      - name: Compile, test and package
+        working-directory: backend
+        run: sh ./mvnw -B -ntp clean package
+      - name: PostgreSQL 17 migration and runtime checks
+        working-directory: backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in POSTGRES_PASSWORD MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            export "$key=$value"
+          done
+          export MB_DB_PORT=55437
+          db=$(docker run -d --rm -p 127.0.0.1:$MB_DB_PORT:5432 -e POSTGRES_PASSWORD postgres:17)
+          trap 'docker stop "$db"' EXIT
+          for attempt in {1..45}; do
+            docker exec "$db" pg_isready -h 127.0.0.1 -U postgres && break
+            sleep 1
+          done
+          PGPASSWORD="$POSTGRES_PASSWORD" docker exec -i -e PGPASSWORD -e MB_DEV_APP -e MB_DEV_OWNER -e MB_TEST_APP -e MB_TEST_OWNER "$db" \
+            psql -X -h 127.0.0.1 -U postgres -d postgres -v automated=1 < database/provision.sql
+          owner=$MB_TEST_OWNER
+          app=$MB_TEST_APP
+          unset MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER POSTGRES_PASSWORD
+          export SPRING_PROFILES_ACTIVE=test
+          for count in 1 0; do
+            MB_MIGRATION_PASSWORD="$owner" java -jar target/mergebase.jar migrate | grep -Fx "Migration validated. Applied $count"
+          done
+          PGPASSWORD="$app" docker exec -i -e PGPASSWORD "$db" \
+            psql -X -h 127.0.0.1 -U mergebase_test_app -d mergebase_test < database/verify.sql
+          MB_DB_PASSWORD="$app" sh ./mvnw -B -ntp -Pnative-it verify

@@ -1,5 +1,12 @@
 # Changelog
 
+## B00 · Backend foundation · Audited locally
+
+- Hardened name preflight, database privileges, process isolation and shutdown. Added negative architecture fixtures and expanded security regression checks. See the [final audit](docs/B00_FINAL_AUDIT.md).
+- Added a Spring Boot 4.2.1 modular backend, Java 21 wrapper build, PostgreSQL role provisioning and Flyway baseline.
+- Restricted anonymous access to local health probes. Added correlation IDs, safe errors, CSRF and origin checks.
+- Added native integration and architecture tests, PowerShell tooling, a CI workflow, image recipe and [validation report](docs/B00_IMPLEMENTATION_REPORT.md). Platform operations remain deferred.
+
 ## F17 · Backend architecture and integration preparation · Finalized locally
 
 - Closed F00–F17 with documented limitations. Accepted the initial stack and managed Jupiter direction. Corrected ER cardinalities and OAuth sequencing, expanded validation and documented notification focus timing.
