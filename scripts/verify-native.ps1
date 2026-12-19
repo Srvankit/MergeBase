@@ -48,28 +48,32 @@ try {
     $env:MB_DB_PORT = "$port"
     $env:MB_DB_PASSWORD = $null
     foreach ($profileName in 'local','test') {
+        $env:MB_OPERATOR_PROOF = New-RandomPassword
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,0 } else { 5,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,0 } else { 8,0 }
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
+            $b02 = $profileName -eq 'test' -and $expected -eq 2
+            if ($b02) { $env:MB_VERIFY_BASELINE = 'b02' }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
-            if ($baseline) {
+            if ($baseline -or $b02) {
+                $rehearsal = if ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
                 $env:MB_MIGRATION_PASSWORD = $null
                 $env:MB_DB_PASSWORD = $testApp
                 try {
                     $output = & java -Xmx256m -XX:ActiveProcessorCount=2 -jar target/mergebase.jar --spring.main.web-application-type=none
                     if (!$LASTEXITCODE -or !($output -match 'Database unavailable, uninitialized or unsafe identity')) {
-                        throw 'Expected database guard to reject the B01-only schema'
+                        throw 'Expected database guard to reject a partial schema'
                     }
-                    Write-Output 'Runtime rejected B01-only schema'
+                    Write-Output "Runtime rejected partial schema (B02=$b02)"
                     $env:PGPASSWORD = $testOwner
                     try {
                         Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
-                            '-d','mergebase_test','-f','src/test/resources/upgrade.sql')
+                            '-d','mergebase_test','-f',$rehearsal)
                     } finally { $env:PGPASSWORD = $null }
                 } finally {
                     $env:MB_DB_PASSWORD = $null
@@ -102,7 +106,8 @@ try {
     $snapshot = @'
 SELECT jsonb_build_array(
   (SELECT test_identity_snapshot()),
-  (SELECT jsonb_agg(jsonb_build_array(id,user_id,operation) ORDER BY id) FROM command_receipt),
+  (SELECT test_operator_snapshot()),
+  (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),
   (SELECT jsonb_agg(jsonb_build_array(id,next_run,attempts,leased,delivered_at,parked) ORDER BY id) FROM outbox),
   (SELECT jsonb_agg(event_id ORDER BY event_id) FROM consumer_receipt))
