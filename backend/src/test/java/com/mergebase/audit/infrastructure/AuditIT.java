@@ -450,10 +450,11 @@ class AuditIT {
 
     @Test void scopeAndAttribution() {
         var r=request();
-        UUID subject=randomUUID();
+        var parents=sql.queryForList("SELECT id FROM test_parents ORDER BY id",UUID.class);
+        UUID subject=parents.getFirst();
         var refs=new HashSet<UUID>();
         for (Actor a : List.of(actor,new Actor(Kind.WORKER,null,null),
-                new Actor(Kind.USER,subject,null), new Actor(Kind.USER,randomUUID(),null),
+                new Actor(Kind.USER,subject,null), new Actor(Kind.USER,parents.getLast(),null),
                 new Actor(Kind.USER,subject,randomUUID()),new Actor(Kind.OPERATOR,subject,null))) {
             var fresh=commands.execute(r,t -> a,this::effect);
             assertThat(refs.add(fresh.reference())).isTrue();
