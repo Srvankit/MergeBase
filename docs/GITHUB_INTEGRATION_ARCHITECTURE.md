@@ -2,6 +2,18 @@
 
 BP21–24. OAuth authenticates a person. A distinct installation authorizes repository access. A grant joins a verified account subject to a repository and a current provider permission. Neither OAuth alone nor a typed repository name can grant consent or review. See [installation](../architecture/diagrams/07-install.mmd) and [sync](../architecture/diagrams/08-sync.mmd).
 
+## B05 approved implementation decisions
+
+The [final audit](B05_FINAL_AUDIT.md) records current enforcement. AES-GCM context includes the event name. Accepted receipt replay requires current authority. A changed repository set cannot recover a previously broader approval. The current adapter uses bounded full snapshots. Per-page recovery and incremental optimizations below remain future design.
+
+Product-owner approval, 2026-12-20. The canonical F17 documents remain the design baseline. These decisions narrow B05 to a controlled, read-only mirror.
+
+1. **Tenant binding.** Install has no tenant parameter or setup issuer. Use owner-only internal challenge issuance for a known installation and expected GitHub owner. Require the current Company owner, same participant and session, and a separate repository administration check against the B02 GitHub subject. Store hashed single-use state, expiry and tenant references on installation. Reject reassignment. Quarantine transfers and require fresh review. A future authenticated setup API would need its own contract, abuse controls and review.
+2. **Public scope.** Implement repositories, installation and githubEvent. Governance depends on B07–B11 records. Leave it unmapped instead of returning synthetic decisions. Restrict the selected installation to metadata and issues read. Private and archived data remain outside public and active use. Private support would require separate storage, authorization, disclosure and retention policy. The four approved tables suffice.
+3. **Webhook custody.** Extend B01 webhook_receipt with event, key version, conflict marker and fenced lease identity. Verify exact bytes, discard the body, retain a digest and encrypt only routing identifiers with an external versioned AES-GCM key. Clear ciphertext at terminal disposition. Retain delivery identity and digest for replay checks. Managed key service integration was the alternative. Separate production approval must cover key distribution, rotation, restore procedures and retention. No additional public API or table.
+
+See the [runbook](../backend/README.md#b05-repository-mirror) for operational requirements.
+
 ## Installation and issue mirror
 
 Request selected repositories only. Start with metadata, issues and PR read access. Require read access to checks, commit statuses and only the additional metadata needed for merge and membership evidence. No write permissions proposed. Confirm the exact permission-to-endpoint map against [GitHub App permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps) before enabling. Store the private key outside the application database. Mint installation tokens server-side scoped to installation, repository and operation, cache in process only until before provider expiry. Purge on suspension, removal, transfer or failed verification. Stop synchronization and block new decisions until revalidated. Restore only after fresh owner and seat checks.

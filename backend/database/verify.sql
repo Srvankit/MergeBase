@@ -58,6 +58,19 @@ BEGIN
            AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
                (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>6
        OR has_column_privilege('outbox','lease_token','SELECT')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0013')
+       OR (SELECT count(*) FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
+           AND proname IN ('github_public','github_plan','github_apply','github_sequence','github_receive',
+               'github_claim','github_finish','github_due','github_route')
+           AND prosecdef AND proowner::regrole::text=current_database()||'_owner'
+           AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+           AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
+               (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>9
+       OR has_sequence_privilege('github_nonce','USAGE,UPDATE')
+       OR EXISTS (SELECT FROM pg_class WHERE relnamespace='mergebase'::regnamespace
+           AND relname IN ('installation','repository','repository_grant','issue')
+           AND (has_any_column_privilege(oid,'INSERT,SELECT,UPDATE,REFERENCES') OR has_table_privilege(oid,'DELETE,TRUNCATE,TRIGGER')))
+       OR has_function_privilege('issue_installation(uuid,uuid,bigint,bigint)','EXECUTE')
        OR has_any_column_privilege('webhook_receipt','SELECT,INSERT,UPDATE')
        OR has_any_column_privilege('consumer_receipt','INSERT,UPDATE')
        OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid

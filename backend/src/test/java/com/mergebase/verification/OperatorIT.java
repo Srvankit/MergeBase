@@ -58,6 +58,31 @@ class OperatorIT {
         }
     }
 
+    @Test void operatorTimingAndIsolation() throws Exception {
+        long startNanos=System.nanoTime();
+        for (int group=0;group<2;group++) {
+            context.close();
+            start();
+            privilegeBoundariesAndRollback();
+            privilegeBoundariesAndRollback();
+            for (int i=0;i<10;i++) {
+                var account=fixture.active(MOD);
+                var binding=UUID.randomUUID();
+                var staff=fixture.bootstrap(account,binding,null);
+                var challenge=fixture.begin(staff,UUID.randomUUID());
+                if (i==0) Thread.sleep(1005-System.currentTimeMillis()%1000);
+                var body=fixture.proof(account,challenge,binding,"ok");
+                var issued=fixture.issued(fixture.post(staff,SESSION,body));
+                assertThat(count("operator.issue",account.id())).isOne();
+                status(fixture.send(SESSION,issued.cookies(),null),200);
+                status(fixture.post(staff,SESSION,body),401);
+            }
+        }
+        context.close();
+        start();
+        System.out.println("Operator timing sample ms "+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-startNanos));
+    }
+
     @Test void enrollmentAndLifecycle() throws Exception {
         var a=fixture.provision(MOD);
         assertThat(count("operator.provision",a.id())).isOne();
