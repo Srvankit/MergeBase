@@ -1,5 +1,10 @@
 # Changelog
 
+## B05 · GitHub repository synchronization · Unreleased
+
+- Added tenant-bound App registration, public repository projection, issue mirroring and encrypted, replay-protected GitHub delivery processing.
+- Added V0013, PostgreSQL concurrency, recovery and synthetic provider verification. See the [implementation report](docs/B05_IMPLEMENTATION_REPORT.md). [Final local audit](docs/B05_FINAL_AUDIT.md) passed with documented limitations. Hardened current scope replay, expiry rechecks, provider bounds, webhook validation and authenticated encryption context.
+
 ## B04 · Company tenancy · Unreleased
 
 - Added scoped seats, public company profiles and owner-only edits with conditional writes and tenant-aware receipts, audit and events.

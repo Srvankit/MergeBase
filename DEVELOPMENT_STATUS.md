@@ -1,8 +1,12 @@
-# Development status · 2026-12-19
+# Development status · 2026-12-20
+
+## B05 · GitHub repository synchronization · Local audit passed with documented limitations
+
+[Implementation report](docs/B05_IMPLEMENTATION_REPORT.md) records controlled provider and isolated PostgreSQL verification. V0013 brings canonical storage to 18/53 tables. Three repository operations bring mapped business operations to 22/73, including 19 with success paths. Private repository support and governance remain deferred. The [final audit](docs/B05_FINAL_AUDIT.md) passed 137 backend and 603 frontend tests, including all ten F14 groups. Seven disposable PostgreSQL clusters are stopped and retained. The historical synthetic operator denial remains unexplained and did not recur during targeted verification. Production gates remain open. B06 has not started.
 
 ## B04 · Company tenancy · Local audit passed with documented limitations
 
-[Implementation report](docs/B04_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md#b04-company-tenancy). Two organization tables and three canonical endpoints bring totals to 14/53 tables and 19/73 mapped operations, including 16 with success paths. The owner approved internal-only management, single ownership and deferral of invitations, voluntary departure and ownership transfer. The [final audit](docs/B04_FINAL_AUDIT.md) passed 114 backend and 603 frontend tests, including F14 A–J. All 34 applicable original and 30 adversarial scenarios passed. 18 original cases remain deferred. Fresh, B03 upgrade, repeat migration and isolated restart checks passed. Eight B04 verification clusters are stopped and retained. Live deployment remains blocked. B05 has not started.
+[Implementation report](docs/B04_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md#b04-company-tenancy). Two organization tables and three canonical endpoints bring totals to 14/53 tables and 19/73 mapped operations, including 16 with success paths. The owner approved internal-only management, single ownership and deferral of invitations, voluntary departure and ownership transfer. The [final audit](docs/B04_FINAL_AUDIT.md) passed 114 backend and 603 frontend tests, including F14 A–J. All 34 applicable original and 30 adversarial scenarios passed. 18 original cases remain deferred. Fresh, B03 upgrade, repeat migration and isolated restart checks passed. Eight B04 verification clusters are stopped and retained. Live deployment remains blocked. B05 proceeded under separate authorization.
 
 ## B03 · Accepted locally with documented limitations
 
