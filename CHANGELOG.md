@@ -1,5 +1,11 @@
 # Changelog
 
+## B04 · Company tenancy · Unreleased
+
+- Added scoped seats, public company profiles and owner-only edits with conditional writes and tenant-aware receipts, audit and events.
+- Added V0009–V0012, owner-only provisioning and versioned maintenance. Invitations, departure and transfer are deferred.
+- [Local verification](docs/B04_IMPLEMENTATION_REPORT.md) passed 107 backend tests and 603 existing frontend tests. The [final audit](docs/B04_FINAL_AUDIT.md) passed 114 backend and 603 frontend tests after separating cursor keys, rechecking provisioning expiry and adding concurrency, privilege and confidentiality coverage. Production gates remain open.
+
 ## B03 · Administrative security boundary · Audited locally
 
 - Added disabled-by-default operator access with pinned gateway verification, a single-use MFA challenge, isolated sessions and versioned permissions.

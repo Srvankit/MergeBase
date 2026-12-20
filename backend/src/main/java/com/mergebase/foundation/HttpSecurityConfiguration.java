@@ -88,7 +88,7 @@ class HttpSecurityConfiguration {
                 .authorizeHttpRequests(a -> a
                     .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                             "/actuator/health/readiness").permitAll()
-                    .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK).permitAll()
+                    .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK,"/api/v1/companies/*").permitAll()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.START).permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.READ).authenticated()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.WRITE).authenticated()

@@ -1,8 +1,12 @@
 # Development status · 2026-12-19
 
+## B04 · Company tenancy · Local audit passed with documented limitations
+
+[Implementation report](docs/B04_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md#b04-company-tenancy). Two organization tables and three canonical endpoints bring totals to 14/53 tables and 19/73 mapped operations, including 16 with success paths. The owner approved internal-only management, single ownership and deferral of invitations, voluntary departure and ownership transfer. The [final audit](docs/B04_FINAL_AUDIT.md) passed 114 backend and 603 frontend tests, including F14 A–J. All 34 applicable original and 30 adversarial scenarios passed. 18 original cases remain deferred. Fresh, B03 upgrade, repeat migration and isolated restart checks passed. Eight B04 verification clusters are stopped and retained. Live deployment remains blocked. B05 has not started.
+
 ## B03 · Accepted locally with documented limitations
 
-The [final audit](docs/B03_FINAL_AUDIT.md) records 96 passing backend tests, 603 passing frontend tests and seven stopped B03 disposable clusters. All 40 original and 20 additional local scenarios were covered. PostgreSQL fresh install, B02 upgrade, repeat migration, restart, draft and API checks passed. Operator access defaults off. The [runbook](backend/README.md#b03-operator-setup-and-release-gates) covers the approved gateway and owner provisioning model. Live verification, deployment and production security review remain open. B04 has not started.
+The [final audit](docs/B03_FINAL_AUDIT.md) records 96 passing backend tests, 603 passing frontend tests and seven stopped B03 disposable clusters. All 40 original and 20 additional local scenarios were covered. PostgreSQL fresh install, B02 upgrade, repeat migration, restart, draft and API checks passed. Operator access defaults off. The [runbook](backend/README.md#b03-operator-setup-and-release-gates) covers the approved gateway and owner provisioning model. Live verification, deployment and production security review remain open. B04 followed under separate authorization.
 
 ## B02 · Accepted locally with documented limitations
 

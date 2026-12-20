@@ -34,6 +34,23 @@ BEGIN
        OR (SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('0006','0007','0008'))<>3
        OR has_function_privilege('manage_operator(text,text,uuid,text,bigint,uuid)','EXECUTE')
        OR has_function_privilege('ops_guard(text)','EXECUTE')
+       OR (SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('0009','0010','0011','0012'))<>4
+       OR NOT EXISTS (SELECT FROM pg_proc p WHERE pronamespace='mergebase'::regnamespace
+           AND proname='required_owner' AND prosecdef AND proowner::regrole::text=current_database()||'_owner'
+           AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp'])
+       OR has_any_column_privilege('organization','SELECT,INSERT,UPDATE,REFERENCES')
+       OR has_any_column_privilege('membership','SELECT,INSERT,UPDATE,REFERENCES')
+       OR has_table_privilege('organization','DELETE,TRUNCATE,TRIGGER')
+       OR has_table_privilege('membership','DELETE,TRUNCATE,TRIGGER')
+       OR EXISTS(SELECT FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
+           AND proname IN ('manage_company','provision_company','company_evidence','company_subject',
+               'company_owner','required_owner','company_boundary','seat_boundary') AND has_function_privilege(oid,'EXECUTE'))
+       OR (SELECT count(*) FROM pg_proc p WHERE pronamespace='mergebase'::regnamespace
+           AND proname IN ('public_company','company_snapshot','company_page','company_context','company_profile','edit_company')
+           AND prosecdef AND proowner::regrole::text=current_database()||'_owner'
+           AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+           AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
+               (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>6
        OR (SELECT count(*) FROM pg_proc p WHERE pronamespace='mergebase'::regnamespace
            AND proname IN ('ops_live','ops_staff','ops_challenge','ops_reserve','ops_issue','ops_exit')
            AND prosecdef AND proowner::regrole::text=current_database()||'_owner'

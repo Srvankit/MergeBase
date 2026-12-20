@@ -21,7 +21,8 @@ class ArchitectureTest {
         assertThat(classes.contain(Database.class)).isTrue();
         assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
         for (var source : classes) {
-            if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController").contains(source.getName()))
+            if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController",
+                    ROOT+"organizations.api.CompanyController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -95,6 +96,24 @@ class ArchitectureTest {
         reject(UnapprovedDecoder.class,"gateway verifier ownership");
     }
 
+    static class UnapprovedSeatReader {
+        com.mergebase.organizations.application.TenantAccess seats;
+    }
+
+    @Test void rejectsUnapprovedTenantAccess() {
+        reject(UnapprovedSeatReader.class,"organizations.application.TenantAccess");
+    }
+
+    static class ForgedTenant {
+        Object membership() {
+            return new com.mergebase.organizations.application.TenantAccess.Context(null,null,null,null,0,null,null);
+        }
+    }
+
+    @Test void rejectsUntrustedTenantConstruction() {
+        reject(ForgedTenant.class,"tenant context construction");
+    }
+
     static class ForgedStaff {
         Object operator() { return new com.mergebase.admin.application.StaffAccess.Principal(null,1,null); }
     }
@@ -118,6 +137,12 @@ class ArchitectureTest {
                             .isNotEqualTo(ROOT+"identity.application.Identity$Principal");
                 }
             }
+            if (!source.getName().equals(ROOT+"organizations.infrastructure.PostgresCompanies")) {
+                for (var call:source.getConstructorCallsFromSelf()) {
+                    assertThat(call.getTargetOwner().getName()).as("tenant context construction")
+                            .isNotEqualTo(ROOT+"organizations.application.TenantAccess$Context");
+                }
+            }
             if (!source.getName().equals(ROOT+"admin.infrastructure.Operators")) {
                 for (var call:source.getConstructorCallsFromSelf()) {
                     assertThat(call.getTargetOwner().getName()).as("staff principal construction")
@@ -134,13 +159,18 @@ class ArchitectureTest {
                     assertThat(source.getName()).as("java.net.http.HttpClient owner")
                             .isEqualTo(ROOT+"identity.infrastructure.GitHub$Direct");
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
+                    if (source.getName().equals(ROOT+"foundation.Problems")
+                            && target.equals(ROOT+"organizations.application.Companies$Failure")) continue;
+                    if (source.getName().equals(ROOT+"organizations.infrastructure.PostgresCompanies")
+                            && target.startsWith(ROOT+"identity.application.Identity")) continue;
                     if (Set.of(ROOT+"foundation.ParticipantFilter",ROOT+"foundation.HttpSecurityConfiguration",
                             ROOT+"foundation.Problems").contains(source.getName())
                             && target.startsWith(ROOT+"identity.application.")) continue;
                     if (Set.of(ROOT+"foundation.StaffFilter",ROOT+"foundation.HttpSecurityConfiguration",
                             ROOT+"foundation.Problems").contains(source.getName())
                             && target.startsWith(ROOT+"admin.application.StaffAccess")) continue;
-                    if (Set.of(ROOT+"identity.infrastructure",ROOT+"admin.infrastructure").contains(source.getPackageName())
+                    if (Set.of(ROOT+"identity.infrastructure",ROOT+"admin.infrastructure",
+                            ROOT+"organizations.infrastructure").contains(source.getPackageName())
                             && target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)")) continue;
                     check.startsWith(ROOT + "foundation.api.");
                 }

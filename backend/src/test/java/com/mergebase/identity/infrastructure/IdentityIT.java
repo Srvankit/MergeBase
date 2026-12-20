@@ -661,6 +661,539 @@ class IdentityIT {
         check(send("/session",combined.cookie,null),401);
     }
 
+    // Exercise tenancy through the same real participant cookie and isolated OAuth transport.
+    @Nested class CompanyTenancy {
+        private static final String SEATS="/me/organizations";
+        private static final String BODY="""
+            {"name":"Studio Labs","industry":"Software","size":"Small","region":"North",
+             "website":"https://example.invalid","technology":"Java","goals":"Learn","sponsorship":"None","published":true}
+            """;
+        private record Member(Browser browser,UUID uid,UUID sid) {}
+
+        private Member company(String subject) throws Exception {
+            var b=login(subject);
+            var r=post(b,"/me/onboarding","""
+                {"name":"Test","handle":"studio-%s","stage":"Review","company":"Fictional",
+                 "roles":["Company"],"active":"Company","skills":["Git"],"objectives":["Practice"],
+                 "answers":{"Company.Discovery goal":"Learning","Company.Hiring interest":"None"}}
+                """.formatted(subject));
+            check(r,200);
+            var active=authenticated(post(new Browser(b.cookie,b.csrf,header(r,"ETag")),"/me/completion",CONFIRM));
+            var p=context.getBean(Identity.class).resolve(active.cookie.split("=")[1],false).orElseThrow();
+            return new Member(active,p.session().accountId(),p.sessionId());
+        }
+
+        private UUID create(UUID sid,String slug,UUID key) {
+            return sql.queryForObject("SELECT test_provision(?,?,?,?)",UUID.class,sid,slug,"Company "+slug,key);
+        }
+
+        private UUID manage(String task,UUID org,UUID target,String choice,long expected) {
+            return sql.queryForObject("SELECT test_seat(?,?,?,?,?)",UUID.class,task,org,target,choice,expected);
+        }
+
+        private String snapshot() {
+            return sql.queryForObject("""
+                SELECT jsonb_build_array(test_company_snapshot(),(SELECT count(*) FROM command_receipt),
+                    (SELECT count(*) FROM audit_event),(SELECT count(*) FROM outbox))::text
+                """,String.class);
+        }
+
+        private Browser source(Member member) throws Exception {
+            var b=member.browser;
+            var r=send(SEATS,b.cookie,null);
+            check(r,200);
+            return new Browser(b.cookie,b.csrf,header(r,"ETag"));
+        }
+
+        private String edit(UUID org) { return "/organizations/"+org+"/profile"; }
+
+        private JsonNode seats(Member member,String query) throws Exception {
+            return check(send(SEATS+query,member.browser.cookie,null),200).path("items");
+        }
+
+        private void refused(org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+            assertThatThrownBy(call).isInstanceOf(DataAccessException.class);
+        }
+
+        @Test void bootstrapAndSlugContention() throws Exception {
+            var a=company("4101");
+            var b=company("4102");
+            var key=UUID.randomUUID();
+            var ordinary=active("4103","ordinary-tenant");
+            var sid=context.getBean(Identity.class).resolve(ordinary.cookie.split("=")[1],false).orElseThrow().sessionId();
+            var before=snapshot();
+            refused(() -> create(UUID.randomUUID(),"fake",key));
+            refused(() -> create(sid,"fake",key));
+            refused(() -> create(a.sid,"No Space",key));
+            check(send(SEATS,ordinary.cookie,null),403);
+            assertThat(snapshot()).isEqualTo(before);
+            var org=create(a.sid,"stable",key);
+            assertThat(create(a.sid,"stable",key)).isEqualTo(org);
+            refused(() -> create(a.sid,"other",key));
+            refused(() -> create(b.sid,"stable",UUID.randomUUID()));
+            var seat=seats(a,"").get(0);
+            assertThat(seat.path("role").asString()).isEqualTo("owner");
+            assertThat(seat.path("verification").asString()).isEqualTo("pending");
+            assertThat(seat.path("id").asString()).isEqualTo(org.toString());
+            assertThat(sql.queryForObject("""
+                SELECT count(*) FROM audit_event WHERE user_id=? AND org_id=? AND actor_kind='USER'
+                AND action IN ('company.create','membership.owner')
+                """,Integer.class,a.uid,org)).isEqualTo(2);
+            var gate=new CyclicBarrier(2);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var attempts=List.of(a,b).stream().map(m -> pool.submit(() -> {
+                    gate.await(5,TimeUnit.SECONDS);
+                    try { create(m.sid,"contested",UUID.randomUUID()); return true; }
+                    catch (org.springframework.dao.DuplicateKeyException expected) { return false; }
+                })).toList();
+                assertThat(List.of(attempts.getFirst().get(),attempts.getLast().get())).containsExactlyInAnyOrder(true,false);
+            }
+            assertThat(seats(a,"").size()+seats(b,"").size()).isEqualTo(2);
+        }
+
+        @Test void profilesPublicationAndTenantReceipts() throws Exception {
+            var owner=company("4201");
+            var one=create(owner.sid,"first-studio",UUID.randomUUID());
+            var two=create(owner.sid,"second-studio",UUID.randomUUID());
+            check(send("/companies/first-studio",null,null),404);
+            var b=source(owner);
+            var key=UUID.randomUUID();
+            for (String field:List.of("verification","owner","id","org_id","members","slug"))
+                check(post(b,edit(one),BODY.replace("{","{\""+field+"\":\"invalid\",")),400);
+            check(post(b,edit(one),BODY.replace("https://","http://")),400);
+            check(post(b,edit(one),BODY.replace("https://","https://user@")),400);
+            check(post(b,edit(one),BODY.replace("{","{\"name\":\"duplicate\",")),400);
+            check(send(edit(one),b.cookie,BODY,"Origin",ORIGIN),403);
+            var blocked=send(edit(one),b.cookie,BODY,"Origin","https://other.invalid","X-CSRF-Token",b.csrf);
+            assertThat(blocked.statusCode()).isEqualTo(403);
+            assertThat(blocked.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+            var preflight=http.send(HttpRequest.newBuilder(URI.create(base+edit(one))).header("Origin",ORIGIN)
+                    .header("Access-Control-Request-Method","POST")
+                    .header("Access-Control-Request-Headers","x-csrf-token,if-match,idempotency-key")
+                    .method("OPTIONS",HttpRequest.BodyPublishers.noBody()).build(),BodyHandlers.ofString());
+            assertThat(header(preflight,"Access-Control-Allow-Origin")).isEqualTo(ORIGIN);
+            assertThat(header(preflight,"Access-Control-Allow-Credentials")).isEqualTo("true");
+            var first=post(b,edit(one),BODY,key);
+            check(first,200);
+            assertThat(check(send("/companies/first-studio",null,null),200)).isEqualTo(mapper.readTree(BODY));
+            check(post(b,edit(one),BODY,key),200);
+            check(post(b,edit(one),BODY.replace("North","South"),key),409);
+            check(post(b,edit(two),BODY,key),412);
+            check(post(source(owner),edit(two),BODY,key),200);
+            assertThat(sql.queryForObject("""
+                SELECT count(DISTINCT a.org_id) FROM command_receipt r JOIN audit_event a ON a.id=r.id
+                WHERE r.org_id=a.org_id AND r.idem_key=? AND a.user_id=? AND a.actor_kind='USER'
+                AND a.metadata='{"source":"INTERNAL"}'::jsonb AND a.action='company.edit'
+                """,Integer.class,key,owner.uid)).isEqualTo(2);
+            assertThat(sql.queryForObject("""
+                SELECT count(*) FROM outbox WHERE aggregate_key=? AND event_type='organization.changed.v1'
+                AND aggregate_version=2 AND envelope->>'correlationId'=?
+                """,Integer.class,one.toString(),header(first,"X-Correlation-ID"))).isOne();
+            check(post(source(owner),edit(one),BODY.replace("true","false")),200);
+            check(send("/companies/first-studio",null,null),404);
+        }
+
+        @Test void membershipContinuityAndRevocation() throws Exception {
+            var a=company("4301");
+            var b=company("4302");
+            var c=company("4303");
+            var one=create(a.sid,"alpha-team",UUID.randomUUID());
+            var two=create(b.sid,"beta-team",UUID.randomUUID());
+            var seat=manage("enroll",one,b.uid,"recruiter",0);
+            var other=manage("enroll",two,c.uid,"viewer",0);
+            refused(() -> manage("enroll",one,b.uid,"viewer",0));
+            refused(() -> manage("role",two,seat,"viewer",1));
+            refused(() -> manage("remove",one,other,null,1));
+            refused(() -> manage("role",one,seat,"owner",1));
+            var owner=sql.queryForObject("""
+                SELECT split_part(resource_key,':',2)::uuid FROM audit_event WHERE action='membership.owner' AND org_id=?
+                """,UUID.class,one);
+            refused(() -> manage("remove",one,owner,null,1));
+            refused(() -> manage("role",one,owner,"viewer",1));
+            refused(() -> manage("transfer",one,other,"owner",1));
+            assertThat(seats(b,"?filter=role%3Drecruiter").get(0).path("id").asString()).isEqualTo(one.toString());
+            assertThat(seats(b,"").size()).isEqualTo(2);
+            check(post(source(b),edit(one),BODY),403);
+            manage("role",one,seat,"viewer",1);
+            assertThat(seats(b,"?filter=role%3Dviewer").size()).isOne();
+            assertThat(seats(b,"?filter=role%3Drecruiter").size()).isZero();
+            check(post(source(b),edit(one),BODY),403);
+            manage("remove",one,seat,null,2);
+            assertThat(seats(b,"").size()).isOne();
+            assertThat(seats(b,"").get(0).path("id").asString()).isEqualTo(two.toString());
+            assertThat(id(b.browser)).isEqualTo(b.uid);
+            check(post(source(b),edit(one),BODY),403);
+            refused(() -> manage("role",one,seat,"recruiter",3));
+            assertThat(manage("restore",one,seat,"viewer",3)).isEqualTo(seat);
+            assertThat(sql.queryForObject("""
+                SELECT count(*) FROM audit_event WHERE org_id=? AND actor_kind='SYSTEM' AND resource_key=?
+                """,Integer.class,one,"membership:"+seat)).isEqualTo(4);
+            assertThat(sql.queryForObject("""
+                SELECT count(*) FROM outbox WHERE aggregate_key=? AND event_type='membership.changed.v1'
+                """,Integer.class,seat.toString())).isEqualTo(4);
+        }
+
+        @Test void lifecycleBlocksReplayAndPublication() throws Exception {
+            var a=company("4401");
+            var org=create(a.sid,"state-team",UUID.randomUUID());
+            var key=UUID.randomUUID();
+            var b=source(a);
+            check(post(b,edit(org),BODY,key),200);
+            refused(() -> manage("verification",org,null,"restricted",2));
+            manage("verification",org,null,"verified",2);
+            manage("verification",org,null,"restricted",3);
+            assertThat(seats(a,"").size()).isZero();
+            check(send("/companies/state-team",null,null),404);
+            check(post(b,edit(org),BODY,key),403);
+            refused(() -> manage("verification",org,null,"verified",4));
+            manage("verification",org,null,"pending",4);
+            manage("verification",org,null,"failed",5);
+            assertThat(seats(a,"").get(0).path("verification").asString()).isEqualTo("failed");
+            refused(() -> manage("verification",org,null,"verified",6));
+        }
+
+        @Test void scopedPagesAndRequestIsolation() throws Exception {
+            var a=company("4501");
+            var b=company("4502");
+            var first=create(a.sid,"page-one",UUID.randomUUID());
+            var second=create(a.sid,"page-two",UUID.randomUUID());
+            var separate=create(b.sid,"private-team",UUID.randomUUID());
+            String query="?limit=1&sort=oldest&q=company%20page";
+            var page=check(send(SEATS+query,a.browser.cookie,null),200);
+            assertThat(page.path("items").get(0).path("id").asString()).isEqualTo(first.toString());
+            var next=query+"&cursor="+page.path("nextCursor").asString();
+            assertThat(seats(a,next).get(0).path("id").asString()).isEqualTo(second.toString());
+            check(send(SEATS+next,b.browser.cookie,null),400);
+            check(send(SEATS+next+"x",a.browser.cookie,null),400);
+            check(send(SEATS+next.replace("oldest","newest"),a.browser.cookie,null),400);
+            for (String bad:List.of("?limit=101","?limit=1&limit=2","?org="+separate,"?filter=owner%3Dtrue"))
+                check(send(SEATS+bad,a.browser.cookie,null),400);
+            var before=snapshot();
+            var actor=source(a);
+            check(send(edit(separate),actor.cookie,BODY,"Origin",ORIGIN,"X-CSRF-Token",actor.csrf,
+                    "Idempotency-Key",UUID.randomUUID().toString(),"If-Match",actor.tag,"X-Role","owner",
+                    "X-Organization",separate.toString(),"X-Account-Id",b.uid.toString()),403);
+            assertThat(snapshot()).isEqualTo(before);
+            for (int i=0;i<3;i++) {
+                var pair=race(() -> send(SEATS,a.browser.cookie,null),() -> send(SEATS,b.browser.cookie,null));
+                assertThat(check(pair.getFirst(),200).toString()).doesNotContain(separate.toString());
+                assertThat(check(pair.getLast(),200).toString()).doesNotContain(first.toString(),second.toString());
+            }
+            check(post(actor,edit(first),BODY),200);
+            check(send(SEATS+next,a.browser.cookie,null),400);
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var operator=gateway.login(gateway.active("Restricted Superadmin"));
+            check(send(SEATS,operator.cookies(),null),401);
+            check(send(SEATS,a.browser.cookie+"; "+operator.cookies(),null),200);
+            check(send("/admin/session",a.browser.cookie,null),401);
+        }
+
+        @Test void rollbackAndPrivileges() throws Exception {
+            var a=company("4601");
+            var b=company("4602");
+            var before=snapshot();
+            for (String failure:List.of("organization","membership","company.create","membership.owner",
+                    "command_receipt","organization.changed.v1","membership.changed.v1","audit.recorded.v1")) {
+                sql.update("INSERT INTO test_fault VALUES (?)",failure);
+                try { refused(() -> create(a.sid,"rollback",UUID.randomUUID())); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(snapshot()).isEqualTo(before);
+            }
+            var org=create(a.sid,"rollback",UUID.randomUUID());
+            var seat=manage("enroll",org,b.uid,"viewer",0);
+            var src=source(a);
+            before=snapshot();
+            for (String change:List.of("role","remove")) {
+                sql.update("INSERT INTO test_fault VALUES (?)","membership."+change);
+                try { refused(() -> manage(change,org,seat,change.equals("role")?"recruiter":null,1)); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(snapshot()).isEqualTo(before);
+            }
+            for (String fault:List.of("company.edit","organization.changed.v1","command_receipt","audit.recorded.v1")) {
+                sql.update("INSERT INTO test_fault VALUES (?)",fault);
+                try { check(post(src,edit(org),BODY),503); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(snapshot()).isEqualTo(before);
+            }
+            for (String table:List.of("organization","membership"))
+                for (String statement:List.of("SELECT * FROM "+table,"UPDATE "+table+" SET version=1 WHERE false",
+                        "DELETE FROM "+table+" WHERE false","INSERT INTO "+table+" DEFAULT VALUES"))
+                    forbidden(statement);
+            forbidden("SELECT manage_company('enroll',null,null,'viewer',0,null)");
+            forbidden("SELECT provision_company(null,'bad','bad',null,null)");
+            forbidden("SELECT company_context('bad',null,null,null)");
+            forbidden("SELECT company_owner('bad',null,null,null)");
+            forbidden("SELECT edit_company('bad',null,null,null,null,null,5)");
+            assertThat(snapshot()).isEqualTo(before);
+        }
+
+        private void forbidden(String statement) {
+            assertThatThrownBy(() -> sql.execute(statement)).rootCause().isInstanceOfSatisfying(java.sql.SQLException.class,
+                    problem -> assertThat(problem.getSQLState()).isEqualTo("42501"));
+        }
+
+        private int contenders(String task,UUID tenant,UUID target,String role,int expected) throws Exception {
+            var ready=new CyclicBarrier(2);
+            var pids=ConcurrentHashMap.<Integer>newKeySet();
+            Callable<Integer> run=() -> {
+                try (var conn=sql.getDataSource().getConnection();
+                     var call=conn.prepareStatement("SELECT test_seat(?,?,?,?,?)")) {
+                    conn.setAutoCommit(false);
+                    pids.add(conn.unwrap(org.postgresql.PGConnection.class).getBackendPID());
+                    try (var setup=conn.createStatement()) { setup.execute("SET LOCAL lock_timeout='2s'"); }
+                    call.setQueryTimeout(5);
+                    call.setString(1,task);
+                    call.setObject(2,tenant);
+                    call.setObject(3,target);
+                    call.setString(4,role);
+                    call.setLong(5,expected);
+                    ready.await(5,TimeUnit.SECONDS);
+                    try {
+                        try (var result=call.executeQuery()) { assertThat(result.next()).isTrue(); }
+                        conn.commit();
+                        return 1;
+                    } catch (java.sql.SQLException denied) {
+                        conn.rollback();
+                        assertThat(denied.getSQLState()).isEqualTo(task.equals("enroll")?"23505":"P0001");
+                        return 0;
+                    }
+                }
+            };
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var first=pool.submit(run);
+                var second=pool.submit(run);
+                int winners=first.get(12,TimeUnit.SECONDS)+second.get(12,TimeUnit.SECONDS);
+                assertThat(pids).hasSize(2);
+                return winners;
+            }
+        }
+
+        @Test void twoConnectionSeatRacesAndRestriction() throws Exception {
+            var owner=company("4801");
+            var peer=company("4802");
+            var tenant=create(owner.sid,"seat-race",UUID.randomUUID());
+            assertThat(contenders("enroll",tenant,peer.uid,"viewer",0)).isOne();
+            var member=sql.queryForObject("""
+                SELECT split_part(resource_key,':',2)::uuid FROM audit_event WHERE org_id=? AND action='membership.enroll'
+                """,UUID.class,tenant);
+            var primary=sql.queryForObject("""
+                SELECT split_part(resource_key,':',2)::uuid FROM audit_event WHERE org_id=? AND action='membership.owner'
+                """,UUID.class,tenant);
+            assertThat(contenders("role",tenant,member,"recruiter",1)).isOne();
+            assertThat(seats(peer,"").get(0).path("role").asString()).isEqualTo("recruiter");
+            assertThat(contenders("remove",tenant,member,null,2)).isOne();
+            assertThat(contenders("remove",tenant,primary,null,1)).isZero();
+            assertThat(seats(peer,"").size()).isZero();
+            assertThat(seats(owner,"").get(0).path("members").toString()).isEqualTo("[\"owner\"]");
+            manage("verification",tenant,null,"verified",1);
+            var current=source(owner);
+            var key=UUID.randomUUID();
+            var pair=race(() -> post(current,edit(tenant),BODY,key),() -> {
+                try { manage("verification",tenant,null,"restricted",2); }
+                catch (DataAccessException changed) { manage("verification",tenant,null,"restricted",3); }
+                return send(SEATS,owner.browser.cookie,null);
+            });
+            assertThat(pair.getFirst().statusCode()).isIn(200,403);
+            assertThat(check(pair.getLast(),200).path("items").size()).isZero();
+            check(post(current,edit(tenant),BODY,key),403);
+            check(send("/companies/seat-race",null,null),404);
+        }
+
+        @Test void currentAuthorityAndInternalOnlyProvisioning() throws Exception {
+            var owner=company("5101");
+            var outsider=company("5102");
+            var key=UUID.randomUUID();
+            var before=snapshot();
+            for (String slug:List.of("-start","end-","double--gap","a".repeat(101),"bad_name","Mixed"))
+                refused(() -> create(owner.sid,slug,key));
+            sql.update("INSERT INTO test_fault VALUES ('expire-creator')");
+            try { refused(() -> create(owner.sid,"expired-at-write",key)); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(snapshot()).isEqualTo(before);
+            var org=create(owner.sid,"a".repeat(100),key);
+            var src=source(owner);
+            check(post(src,edit(org),BODY,key),200);
+            var other=create(outsider.sid,"own-company",key);
+            var alternate=source(outsider);
+            check(post(alternate,edit(other),BODY,key),200);
+            before=snapshot();
+            check(post(alternate,edit(org),BODY,key),403);
+            check(send(SEATS,null,null),401);
+            check(send(edit(org),null,BODY),403);
+            var staff=new GatewayFixture(sql,http,base,mapper);
+            var operator=staff.login(staff.active("Restricted Superadmin"));
+            before=snapshot();
+            check(send(edit(org),operator.cookies(),BODY,"Origin",ORIGIN,"X-CSRF-Token",operator.csrf(),
+                    "Idempotency-Key",key.toString(),"If-Match",src.tag),403);
+            for (String path:List.of("/organizations","/organizations/"+org+"/members",
+                    "/organizations/"+org+"/verification","/organizations/"+org+"/invitations")) {
+                var r=post(alternate,path,BODY);
+                assertThat(r.statusCode()).isIn(401,403);
+            }
+            assertThat(snapshot()).isEqualTo(before);
+            control(owner.uid,"company-off");
+            assertThat(post(src,edit(org),BODY,key).statusCode()).isIn(401,403);
+            refused(() -> create(owner.sid,"inactive-role",key));
+            control(outsider.uid,"restrict");
+            assertThat(post(alternate,edit(other),BODY,key).statusCode()).isIn(401,403);
+            refused(() -> create(outsider.sid,"restricted-account",key));
+            assertThat(snapshot()).isEqualTo(before);
+        }
+
+        @Test void cursorRotationAndRevocation() throws Exception {
+            var a=company("5201");
+            var b=company("5202");
+            var one=create(a.sid,"cursor-first",UUID.randomUUID());
+            var two=create(b.sid,"cursor-second",UUID.randomUUID());
+            var membership=manage("enroll",one,b.uid,"viewer",0);
+            var path=SEATS+"?limit=1&sort=oldest";
+            var first=check(send(path,b.browser.cookie,null),200).path("nextCursor").asString();
+            assertThat(first).isNotBlank();
+            for (String bad:List.of("invalid",first+"=",first.substring(1),"x".repeat(513)))
+                check(send(path+"&cursor="+bad,b.browser.cookie,null),400);
+            check(send(path+"&cursor="+first,b.browser.cookie,null),200);
+            context.close();
+            start();
+            check(send(path+"&cursor="+first,b.browser.cookie,null),400);
+            var fresh=check(send(path,b.browser.cookie,null),200).path("nextCursor").asString();
+            check(send(path+"&cursor="+fresh,b.browser.cookie,null),200);
+            manage("remove",one,membership,null,1);
+            check(send(path+"&cursor="+fresh,b.browser.cookie,null),400);
+            assertThat(seats(b,"").get(0).path("id").asString()).isEqualTo(two.toString());
+            manage("verification",one,null,"verified",1);
+            manage("verification",one,null,"restricted",2);
+            refused(() -> manage("restore",one,membership,"owner",2));
+            refused(() -> manage("restore",one,membership,"viewer",2));
+            assertThat(seats(b,"").size()).isOne();
+        }
+
+        @Test void profileContractFingerprintAndConfidentiality(CapturedOutput log) throws Exception {
+            var a=company("5301");
+            var org=create(a.sid,"sensitive",UUID.randomUUID());
+            var marker="private-"+UUID.randomUUID();
+            var body=BODY.replace("Studio Labs",marker).replace("true","false");
+            var b=source(a);
+            var key=UUID.randomUUID();
+            check(post(b,edit(org),body,key),200);
+            var after=snapshot();
+            for (String field:List.of(marker,"Software","Small","North","example.invalid","Java","Learn","None","false"))
+                check(post(b,edit(org),body.replace(field,field.equals("false")?"true":"changed"),key),409);
+            check(post(source(a),edit(org),body,key),409);
+            check(post(b,edit(org),body.replace(marker," "+marker+" "),key),200);
+            check(post(b,edit(org),body.replace(marker,"x".repeat(2001))),400);
+            check(post(b,edit(org),body.replace("\"size\":\"Small\",","")),400);
+            check(post(b,edit(org),body.replace("\"Small\"","true")),400);
+            check(post(b,edit(org),"x".repeat(65537)),413);
+            check(send("/companies/sensitive",null,null),404);
+            check(send("/companies/absent",null,null),404);
+            assertThat(snapshot()).isEqualTo(after);
+            for (String value:List.of(marker,a.browser.cookie.split("=")[1],secret,System.getenv("MB_IDENTITY_PROOF"))) {
+                assertThat(sql.queryForObject("""
+                    SELECT NOT EXISTS (SELECT FROM audit_event a WHERE strpos(a::text,?)>0)
+                    AND NOT EXISTS (SELECT FROM outbox e WHERE strpos(e.envelope::text,?)>0)
+                    AND NOT EXISTS (SELECT FROM command_receipt r WHERE strpos(r::text,?)>0)
+                    """,Boolean.class,value,value,value)).isTrue();
+                assertThat(log.getAll().contains(value)).isFalse();
+            }
+            check(post(source(a),edit(org),BODY.replace("\"website\":\"https://example.invalid\",","")),200);
+            var publicBody=check(send("/companies/sensitive",null,null),200);
+            assertThat(publicBody.propertyNames()).containsExactlyInAnyOrder("name","industry","size","region",
+                    "technology","goals","sponsorship","published");
+            assertThat(seats(a,"").get(0).path("label").asString()).isEqualTo("Company sensitive");
+        }
+
+        @Test void revocationSerializesWithProfileAndRestriction() throws Exception {
+            var a=company("5401");
+            var peer=company("5402");
+            var org=create(a.sid,"serial",UUID.randomUUID());
+            var member=manage("enroll",org,peer.uid,"viewer",0);
+            var old=source(a);
+            var peerView=source(peer);
+            // Hold the tenant row in one connection. Observe the HTTP transaction waiting on a second.
+            try (var executor=Executors.newSingleThreadExecutor(); var c=sql.getDataSource().getConnection()) {
+                c.setAutoCommit(false);
+                try (var command=c.prepareStatement("SELECT test_seat('remove',?,?,NULL,1)");
+                     var waiting=c.createStatement()) {
+                    command.setObject(1,org);
+                    command.setObject(2,member);
+                    command.execute();
+                    var pending=executor.submit(() -> post(old,edit(org),BODY));
+                    long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(1500);
+                    boolean blocked=false;
+                    while (!blocked && System.nanoTime()<deadline) {
+                        try (var rows=waiting.executeQuery("""
+                                SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted
+                                    AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))
+                                """)) {
+                            rows.next();
+                            blocked=rows.getBoolean(1);
+                        }
+                        if (!blocked) Thread.sleep(10);
+                    }
+                    c.commit();
+                    assertThat(blocked).isTrue();
+                    check(pending.get(10,TimeUnit.SECONDS),412);
+                } finally { c.rollback(); }
+            }
+            check(post(peerView,edit(org),BODY),403);
+            check(post(source(a),edit(org),BODY),200);
+            manage("verification",org,null,"verified",2);
+            var pair=race(() -> send(SEATS,a.browser.cookie,null),() -> {
+                manage("verification",org,null,"restricted",3);
+                return send(SEATS,a.browser.cookie,null);
+            });
+            assertThat(pair.getFirst().statusCode()).isIn(200,400);
+            assertThat(check(pair.getLast(),200).path("items").size()).isZero();
+            check(send("/companies/serial",null,null),404);
+        }
+
+        @Test void restrictedRoutineAndHistoryGuards() throws Exception {
+            forbidden("CREATE TABLE mergebase.shadow(id integer)");
+            forbidden("UPDATE flyway_schema_history SET success=false WHERE false");
+            forbidden("DELETE FROM audit_event WHERE false");
+            forbidden("SELECT company_evidence(null,null,null,null,null,null,1,null)");
+            try (var connection=sql.getDataSource().getConnection(); var stmt=connection.createStatement()) {
+                connection.setAutoCommit(false);
+                try {
+                    stmt.execute("SET LOCAL search_path=pg_temp,pg_catalog");
+                    try (var rows=stmt.executeQuery("SELECT count(*) FROM mergebase.public_company('not-public')")) {
+                        rows.next();
+                        assertThat(rows.getInt(1)).isZero();
+                    }
+                    assertThatThrownBy(() -> stmt.execute("SELECT * FROM mergebase.company_context('invalid',null,null,null)"))
+                            .isInstanceOfSatisfying(java.sql.SQLException.class,e->assertThat(e.getSQLState()).isEqualTo("42501"));
+                } finally { connection.rollback(); }
+            }
+        }
+
+        @Test void competingWritesAndRestart() throws Exception {
+            var a=company("4701");
+            var b=company("4702");
+            var org=create(a.sid,"concurrent",UUID.randomUUID());
+            var seat=manage("enroll",org,b.uid,"viewer",0);
+            var src=source(a);
+            var key=UUID.randomUUID();
+            var pair=race(() -> post(src,edit(org),BODY,key),() -> post(src,edit(org),BODY,key));
+            pair.forEach(r -> check(r,200));
+            assertThat(sql.queryForObject("SELECT count(*) FROM audit_event WHERE org_id=? AND action='company.edit'",
+                    Integer.class,org)).isOne();
+            var current=source(a);
+            var writes=race(() -> post(current,edit(org),BODY),() -> post(current,edit(org),BODY.replace("North","South")));
+            assertThat(writes.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+            manage("remove",org,seat,null,1);
+            var before=snapshot();
+            var pool=context.getBean(com.zaxxer.hikari.HikariDataSource.class);
+            context.close();
+            assertThat(pool.isClosed()).isTrue();
+            start();
+            assertThat(snapshot()).isEqualTo(before);
+            check(post(src,edit(org),BODY,key),200);
+            assertThat(snapshot()).isEqualTo(before);
+            assertThat(seats(b,"").size()).isZero();
+            assertThat(seats(a,"").get(0).path("role").asString()).isEqualTo("owner");
+        }
+    }
+
     @Test void runtimeCannotBypassIdentityGuards() {
         for (String table:List.of("account","browser_session","user_role","oauth_flow","external_identity")) {
             for (String operation:List.of("SELECT * FROM "+table,"DELETE FROM "+table+" WHERE false",

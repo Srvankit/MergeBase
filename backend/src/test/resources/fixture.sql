@@ -27,6 +27,14 @@ CREATE TRIGGER reject_event BEFORE INSERT ON outbox FOR EACH ROW EXECUTE FUNCTIO
 -- Disposable native tests only. Known account parents for the B01 attribution matrix.
 INSERT INTO account(handle,status) VALUES ('audit-one','pending'),('audit-two','pending');
 INSERT INTO operator(subject,credential_id) VALUES ('audit.fixture',gen_random_uuid());
+INSERT INTO account(handle,status) VALUES ('tenant-fixture','active');
+INSERT INTO user_role(user_id,role_name) SELECT id,'Company' FROM account WHERE handle='tenant-fixture';
+INSERT INTO organization(id,slug,label,profile)
+SELECT ('00000000-0000-0000-0000-00000000000'||n)::uuid,'fixture-'||n,'Test '||n,
+    '{"name":"Test","industry":"","size":"","region":"","technology":"","goals":"","sponsorship":""}'
+FROM generate_series(1,2) n;
+INSERT INTO membership(org_id,user_id,seat,active)
+SELECT o.id,a.id,'owner',true FROM organization o CROSS JOIN account a WHERE a.handle='tenant-fixture';
 CREATE VIEW test_operator_parent AS SELECT id FROM operator WHERE subject='audit.fixture';
 GRANT SELECT ON test_operator_parent TO mergebase_test_app;
 CREATE VIEW test_parents AS SELECT id FROM account WHERE handle IN ('audit-one','audit-two');
@@ -47,6 +55,11 @@ CREATE FUNCTION test_control(subject_id uuid, mode text) RETURNS void LANGUAGE p
 SET search_path = pg_catalog,mergebase,pg_temp AS $$
 BEGIN
     IF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
+    ELSIF mode='expire-company' THEN
+        UPDATE browser_session SET expires_at=clock_timestamp() WHERE user_id=subject_id AND active_role='Company'
+            AND revoked_at IS NULL AND expires_at>clock_timestamp();
+    ELSIF mode='company-off' THEN
+        UPDATE user_role SET revoked_at=now() WHERE user_id=subject_id AND role_name='Company';
     ELSIF mode='corrupt' THEN
         UPDATE oauth_flow SET verifier_cipher=decode(repeat('00',64),'hex') WHERE id=subject_id;
     ELSIF mode='flow' THEN
@@ -173,6 +186,79 @@ REVOKE ALL ON FUNCTION test_operator_snapshot(),test_operator_storage(text),test
     test_expire(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_operator_snapshot(),test_operator_storage(text),test_manage(text,text,uuid,text,bigint),
     test_expire(uuid,text) TO mergebase_test_app;
+CREATE FUNCTION test_company_snapshot() RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT jsonb_build_array((SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM organization o),
+        (SELECT jsonb_agg(to_jsonb(m) ORDER BY id) FROM membership m))
+$$;
+CREATE FUNCTION test_provision(sid uuid,handle text,title text,k uuid) RETURNS uuid
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT mergebase.provision_company(sid,handle,title,k,gen_random_uuid())
+$$;
+CREATE FUNCTION test_seat(task text,tenant uuid,target_id uuid,choice text,expected bigint) RETURNS uuid
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT mergebase.manage_company(task,tenant,target_id,choice,expected,gen_random_uuid())
+$$;
+REVOKE ALL ON FUNCTION test_company_snapshot(),test_provision(uuid,text,text,uuid),
+    test_seat(text,uuid,uuid,text,bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_company_snapshot(),test_provision(uuid,text,text,uuid),
+    test_seat(text,uuid,uuid,text,bigint) TO mergebase_test_app;
+-- Reject ownerless organizations independently of management procedure guards.
+SET CONSTRAINTS ALL IMMEDIATE;
+DO $$
+DECLARE org uuid; peer uuid;
+BEGIN
+    SELECT id INTO STRICT org FROM organization WHERE slug='fixture-1';
+    INSERT INTO account(handle,status) VALUES ('second-fixture','active') RETURNING id INTO peer;
+    BEGIN
+        INSERT INTO organization(slug,label,profile)
+            SELECT 'no-owner',label,profile FROM organization WHERE id=org;
+        RAISE EXCEPTION 'No owner accepted';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO membership(org_id,user_id,seat,active) VALUES (org,peer,'owner',true);
+        RAISE EXCEPTION 'Second owner accepted';
+    EXCEPTION WHEN unique_violation THEN NULL; END;
+    BEGIN
+        DELETE FROM membership WHERE org_id=org AND seat='owner';
+        RAISE EXCEPTION 'Owner removed';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE membership SET active=false WHERE org_id=org AND seat='owner';
+        RAISE EXCEPTION 'Owner disabled';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE organization SET label='Reassigned' WHERE id=org;
+        RAISE EXCEPTION 'Identity label changed';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        UPDATE organization SET slug='other-slug' WHERE id=org;
+        RAISE EXCEPTION 'Slug changed';
+    EXCEPTION WHEN check_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO membership(org_id,user_id,seat,active) VALUES (org,gen_random_uuid(),'viewer',true);
+        RAISE EXCEPTION 'Missing account admitted';
+    EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+    BEGIN
+        INSERT INTO membership(org_id,user_id,seat,active) VALUES (gen_random_uuid(),peer,'viewer',true);
+        RAISE EXCEPTION 'Missing company admitted';
+    EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+END $$;
+SET CONSTRAINTS ALL DEFERRED;
+
+-- Controlled expiry inside owner creation checks the final eligibility guard without sleeps.
+CREATE FUNCTION test_expire_creator() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF NEW.seat='owner' AND EXISTS(SELECT FROM mergebase.test_fault WHERE action='expire-creator') THEN
+        PERFORM mergebase.test_control(NEW.user_id,'expire-company');
+    END IF;
+    RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION test_expire_creator() FROM PUBLIC;
+CREATE TRIGGER test_creator AFTER INSERT ON membership FOR EACH ROW EXECUTE FUNCTION test_expire_creator();
+CREATE TRIGGER test_org BEFORE INSERT OR UPDATE ON organization FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_membership BEFORE INSERT OR UPDATE ON membership FOR EACH ROW EXECUTE FUNCTION test_stage();
+CREATE TRIGGER test_receipt BEFORE INSERT ON command_receipt FOR EACH ROW EXECUTE FUNCTION test_stage();
 CREATE TRIGGER test_staff BEFORE INSERT OR UPDATE ON operator FOR EACH ROW EXECUTE FUNCTION test_stage();
 CREATE TRIGGER test_staff_session BEFORE INSERT ON operator_session FOR EACH ROW EXECUTE FUNCTION test_stage();
 COMMIT;
