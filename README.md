@@ -1,5 +1,9 @@
 # MergeBase
 
+## B05 · GitHub repository synchronization · [Local audit passed with limitations](docs/B05_FINAL_AUDIT.md)
+
+[Implementation report](docs/B05_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md#b05-repository-mirror). The backend adds a disabled-by-default, read-only public repository mirror with controlled provider tests. The frontend still uses simulation. No live App, webhook delivery or production access is certified.
+
 ## B04 · Company tenancy · [Local audit passed with limitations](docs/B04_FINAL_AUDIT.md)
 
 The [implementation report](docs/B04_IMPLEMENTATION_REPORT.md) covers published company profiles, live participant seats and owner profile editing. The [internal runbook](backend/README.md#b04-company-tenancy) describes audited provisioning and membership controls. No invitations, public enrollment, transfer or frontend cutover.

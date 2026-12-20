@@ -16,7 +16,7 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
     static final String SEATS=ROOT+"/me/organizations", PROFILE=ROOT+"/organizations/*/profile";
     static final String[] READ={ROOT+"/session",ROOT+"/me/settings",SEATS};
     static final String[] WRITE={ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
-            ROOT+"/me/onboarding",ROOT+"/me/completion",ROOT+"/session/role",ROOT+"/me/settings",PROFILE};
+            ROOT+"/me/onboarding",ROOT+"/me/completion",ROOT+"/session/role",ROOT+"/me/settings",ROOT+"/repositories/installations",PROFILE};
     static final String START=ROOT+"/oauth/start", CALLBACK=ROOT+"/oauth/callback";
     static final Set<String> PATHS=new HashSet<>(List.of(START,CALLBACK));
     static {

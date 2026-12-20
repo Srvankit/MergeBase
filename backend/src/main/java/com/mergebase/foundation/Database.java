@@ -69,7 +69,7 @@ public class Database {
             }
             if (!migration) {
                 try (var rows = stmt.executeQuery(
-                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012')"
+                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012','0013')"
                         + " AND NOT has_any_column_privilege('mergebase.organization','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.membership','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.operator','INSERT,UPDATE,SELECT')"
@@ -82,12 +82,17 @@ public class Database {
                         + " AND to_regclass('mergebase.command_receipt') IS NOT NULL"
                         + " AND to_regclass('mergebase.consumer_receipt') IS NOT NULL"
                         + " AND to_regclass('mergebase.webhook_receipt') IS NOT NULL"
+                        + " AND NOT has_any_column_privilege('mergebase.repository','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.installation','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.repository_grant','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.issue','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.webhook_receipt','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_column_privilege('mergebase.outbox','lease_token','SELECT')"
                         + " AND has_function_privilege('mergebase.claim_event(uuid,integer)','EXECUTE')"
                         + " AND has_function_privilege('mergebase.finish_event(uuid,uuid,text,integer)','EXECUTE')"
                         + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
                         + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
-                    if (!rows.next() || rows.getInt(1)!=12) throw new SQLException();
+                    if (!rows.next() || rows.getInt(1)!=13) throw new SQLException();
                 }
             }
             return pool;
@@ -107,6 +112,8 @@ public class Database {
                 config.target("5");
             if ("b03".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
                 config.target("8");
+            if ("b04".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("12");
             String staff=env.getOrDefault("MB_OPERATOR_PROOF","");
             if (!staff.matches("[A-Za-z0-9+/=_-]{43,128}") || staff.equals(env.get("MB_IDENTITY_PROOF")))
                 throw new IllegalStateException("Independent operator capability required");

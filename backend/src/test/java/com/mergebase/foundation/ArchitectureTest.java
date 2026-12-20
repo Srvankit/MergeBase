@@ -22,7 +22,7 @@ class ArchitectureTest {
         assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
         for (var source : classes) {
             if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController",
-                    ROOT+"organizations.api.CompanyController").contains(source.getName()))
+                    ROOT+"repositories.api.RepositoryController",ROOT+"organizations.api.CompanyController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -35,6 +35,14 @@ class ArchitectureTest {
         assertThat(classes.contain(ForbiddenController.class)).isFalse();
         checkCycles(classes);
         checkDependencies(classes);
+    }
+
+    static class RepositoryBypass {
+        com.mergebase.repositories.application.Repositories mirror;
+    }
+
+    @Test void rejectsUnapprovedMirrorCaller() {
+        reject(RepositoryBypass.class,"repositories.application.Repositories");
     }
 
     static class BypassProbe {
@@ -157,8 +165,12 @@ class ArchitectureTest {
                             .isEqualTo(ROOT+"admin.infrastructure.StaffGateway");
                 if (target.startsWith("java.net.http.HttpClient"))
                     assertThat(source.getName()).as("java.net.http.HttpClient owner")
-                            .isEqualTo(ROOT+"identity.infrastructure.GitHub$Direct");
+                            .isIn(ROOT+"identity.infrastructure.GitHub$Direct",ROOT+"repositories.infrastructure.GitHubApp$Direct");
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
+                    if (source.getName().equals(ROOT+"repositories.infrastructure.Mirror")
+                            && (target.startsWith(ROOT+"identity.application.Identity") || target.startsWith(ROOT+"organizations.application.TenantAccess"))) continue;
+                    if (source.getName().equals(ROOT+"foundation.Problems")
+                            && target.equals(ROOT+"repositories.application.Repositories$Failure")) continue;
                     if (source.getName().equals(ROOT+"foundation.Problems")
                             && target.equals(ROOT+"organizations.application.Companies$Failure")) continue;
                     if (source.getName().equals(ROOT+"organizations.infrastructure.PostgresCompanies")
@@ -170,7 +182,7 @@ class ArchitectureTest {
                             ROOT+"foundation.Problems").contains(source.getName())
                             && target.startsWith(ROOT+"admin.application.StaffAccess")) continue;
                     if (Set.of(ROOT+"identity.infrastructure",ROOT+"admin.infrastructure",
-                            ROOT+"organizations.infrastructure").contains(source.getPackageName())
+                            ROOT+"repositories.infrastructure",ROOT+"organizations.infrastructure").contains(source.getPackageName())
                             && target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)")) continue;
                     check.startsWith(ROOT + "foundation.api.");
                 }

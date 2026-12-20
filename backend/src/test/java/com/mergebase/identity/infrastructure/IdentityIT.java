@@ -1,6 +1,7 @@
 package com.mergebase.identity.infrastructure;
 
 import com.mergebase.MergeBaseApplication;
+import com.mergebase.repositories.infrastructure.AppFixture;
 import com.mergebase.verification.GatewayFixture;
 import com.mergebase.identity.application.Identity;
 import java.io.*;
@@ -43,6 +44,7 @@ class IdentityIT {
     private final AtomicInteger exchanges=new AtomicInteger();
     private final String secret=UUID.randomUUID().toString();
     private ConfigurableApplicationContext context;
+    private final AppFixture github=new AppFixture();
     private String base;
     private ObjectMapper mapper;
     private JdbcTemplate sql;
@@ -52,6 +54,8 @@ class IdentityIT {
         var properties=new HashMap<>(GatewayFixture.properties());
         properties.putAll(Map.of("MB_GITHUB_ENABLED","true","MB_GITHUB_CLIENT_ID","fixture",
                 "MB_GITHUB_REDIRECT",ORIGIN+"/api/v1/oauth/callback","MB_GITHUB_CLIENT_SECRET",secret));
+        properties.putAll(github.properties());
+        app.addInitializers(c -> github.register((GenericApplicationContext)c));
         app.setDefaultProperties(properties);
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean("isolated",GitHub.Transport.class,
                 () -> this::provider,definition -> definition.setPrimary(true)));
@@ -1163,6 +1167,259 @@ class IdentityIT {
                     assertThatThrownBy(() -> stmt.execute("SELECT * FROM mergebase.company_context('invalid',null,null,null)"))
                             .isInstanceOfSatisfying(java.sql.SQLException.class,e->assertThat(e.getSQLState()).isEqualTo("42501"));
                 } finally { connection.rollback(); }
+            }
+        }
+
+        private static final String INSTALL="/repositories/installations";
+
+        private String registration(Member owner,UUID tenant,long installation) {
+            github.mode="ok";
+            github.installation=installation;
+            github.subject=installation-1000;
+            var challenge=sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,owner.sid,tenant,installation);
+            return "{\"installationId\":\""+installation+"\",\"state\":\""+challenge+"\"}";
+        }
+        private HttpResponse<String> hook(String delivery,String data) throws Exception {
+            return send("/hooks/github",null,data,"X-Hub-Signature-256",github.sign(data),
+                    "X-GitHub-Event","repository","X-GitHub-Delivery",delivery);
+        }
+        private String payload(long install) {
+            return "{\"action\":\"edited\",\"installation\":{\"id\":"+install+"},\"repository\":{\"id\":"
+                    +(AppFixture.REPO+install-7001)+",\"owner\":{\"id\":88}}}";
+        }
+        private String evidence(String id) {
+            return sql.queryForObject("SELECT test_delivery(?)",String.class,id);
+        }
+        private String listing() throws Exception { return check(send("/repositories",null,null),200).toString(); }
+
+        @Test void setupBindingAndExpiry() throws Exception {
+            var owner=company("6010");
+            var org=create(owner.sid,"audit-binding",UUID.randomUUID());
+            String body=registration(owner,org,7010);
+            var other=login("6010");
+            assertThat(context.getBean(Identity.class).resolve(other.cookie.split("=")[1],false).orElseThrow()
+                    .sessionId()).isNotEqualTo(owner.sid);
+            check(post(other,INSTALL,body),403);
+            var current=context.getBean(Identity.class).resolve(other.cookie.split("=")[1],false).orElseThrow();
+            var next=new Member(other,current.session().accountId(),current.sessionId());
+            String fresh=registration(next,org,7010);
+            check(post(other,INSTALL,body),403);
+            github.beforeCommit=()->control(owner.uid,"expire-installation");
+            try { check(post(other,INSTALL,fresh),403); }
+            finally { github.beforeCommit=()->{}; }
+            check(post(other,INSTALL,fresh),403);
+            String usable=registration(next,org,7010);
+            UUID key=UUID.randomUUID();
+            check(post(other,INSTALL,usable,key),200);
+            control(owner.uid,"expire-company");
+            assertThat(post(other,INSTALL,usable,key).statusCode()).isIn(401,403);
+            for (String table:List.of("repository","issue","installation","repository_grant","webhook_receipt"))
+                for (String statement:List.of("SELECT * FROM "+table,"INSERT INTO "+table+" DEFAULT VALUES",
+                        "UPDATE "+table+" SET version=1 WHERE false","DELETE FROM "+table+" WHERE false"))
+                    forbidden(statement);
+        }
+
+        @Test void nonceSequenceAcrossConnectionsAndRestart() throws Exception {
+            String capability=System.getenv("MB_IDENTITY_PROOF");
+            Callable<Long> next=()->sql.queryForObject("SELECT github_sequence(?)",Long.class,capability);
+            var seen=new HashSet<Long>();
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                for (var result:pool.invokeAll(Collections.nCopies(32,next))) assertThat(seen.add(result.get())).isTrue();
+            }
+            context.close();
+            start();
+            assertThat(next.call()).isGreaterThan(Collections.max(seen));
+        }
+
+        @Test void competingTenantClaims() throws Exception {
+            var first=company("6011");
+            var second=company("6012");
+            var a=create(first.sid,"audit-first",UUID.randomUUID());
+            var b=create(second.sid,"audit-second",UUID.randomUUID());
+            refused(()->sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,first.sid,b,7011L));
+            var gate=new CyclicBarrier(2);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var tasks=List.of(first,second).stream().map(actor->pool.submit(()->{
+                    gate.await(5,TimeUnit.SECONDS);
+                    try {
+                        return sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,
+                                actor.sid,actor==first?a:b,7011L)!=null;
+                    } catch (DataAccessException denied) { return false; }
+                })).toList();
+                assertThat(List.of(tasks.get(0).get(8,TimeUnit.SECONDS),tasks.get(1).get(8,TimeUnit.SECONDS)))
+                        .containsExactlyInAnyOrder(true,false);
+            }
+        }
+
+        @Test void installationAuthorityAndRollback() throws Exception {
+            var owner=company("6001");
+            var outsider=company("6050");
+            var tenant=create(owner.sid,"sync-one",UUID.randomUUID());
+            var body=registration(owner,tenant,7001);
+            var key=UUID.randomUUID();
+            check(post(outsider.browser,INSTALL,body,key),403);
+            check(post(owner.browser,INSTALL,body.replace("7001","7002"),key),403);
+            check(post(owner.browser,INSTALL,body.replace("7001","https://example.invalid"),key),400);
+            github.mode="denied";
+            check(post(owner.browser,INSTALL,body,key),403);
+            github.mode="ok";
+            for (String fault:List.of("installation.register","issue.synced.v1","repository.changed.v1","command_receipt")) {
+                sql.update("INSERT INTO test_fault VALUES (?)",fault);
+                try { check(post(owner.browser,INSTALL,body,key),503); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO));
+            }
+            var first=check(post(owner.browser,INSTALL,body,key),200);
+            assertThat(check(post(owner.browser,INSTALL,body,key),200)).isEqualTo(first);
+            check(post(owner.browser,INSTALL,body),409);
+            assertThat(listing()).contains(String.valueOf(AppFixture.REPO));
+            context.close();
+            start();
+            assertThat(check(post(owner.browser,INSTALL,body,key),200)).isEqualTo(first);
+            github.mode="transfer";
+            check(post(owner.browser,INSTALL,body,key),403);
+            assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO));
+            github.mode="ok";
+            assertThat(sql.queryForObject("SELECT test_old_replay(?,?,?)",Boolean.class,owner.sid,7001L,
+                    mapper.readTree(body).path("state").asString())).isTrue();
+            check(post(owner.browser,INSTALL,body,key),403);
+            var foreign=create(outsider.sid,"transfer-claim",UUID.randomUUID());
+            refused(()->sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,outsider.sid,foreign,7001L));
+            forbidden("SELECT * FROM repository_grant");
+            forbidden("SELECT issue_installation(NULL,NULL,88,7001)");
+            forbidden("SELECT github_sequence('invalid')");
+        }
+
+        @Test void durableDeliveryAndReconciliation(CapturedOutput log) throws Exception {
+            var owner=company("6002");
+            var tenant=create(owner.sid,"sync-two",UUID.randomUUID());
+            check(post(owner.browser,INSTALL,registration(owner,tenant,7002)),200);
+            String delivery=UUID.randomUUID().toString(),data=payload(7002);
+            check(hook(delivery,data.replace("7002","7999")),403);
+            check(hook(delivery,data.replace("88","89")),403);
+            check(hook(delivery,data.replace("edited","unknown")),400);
+            check(send("/hooks/github",null,data,"X-Hub-Signature-256",github.sign(data),
+                    "X-Hub-Signature-256",github.sign(data),"X-GitHub-Event","repository","X-GitHub-Delivery",delivery),400);
+            check(send("/hooks/github",null,data),401);
+            check(send("/hooks/github",null,data,"X-Hub-Signature-256",github.sign(data+" "),
+                    "X-GitHub-Event","repository","X-GitHub-Delivery",delivery),401);
+            sql.update("INSERT INTO test_fault VALUES ('webhook_receipt')");
+            try { check(hook(delivery,data),503); } finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(evidence(delivery)).isNull();
+            var pair=race(()->hook(delivery,data),()->hook(delivery,data));
+            assertThat(check(pair.getFirst(),202)).isEqualTo(check(pair.getLast(),202));
+            String accepted=evidence(delivery);
+            context.close();
+            start();
+            assertThat(evidence(delivery)).isEqualTo(accepted);
+            assertThat(accepted).startsWith("ready:44:false:");
+            check(hook(delivery,data.replace("edited","renamed")),409);
+            assertThat(evidence(delivery)).isEqualTo(accepted.replace("false","true"));
+            github.mode="rename";
+            github.run((GenericApplicationContext)context);
+            assertThat(evidence(delivery)).isEqualTo(accepted.replace("ready:44:false","done:0:true"));
+            assertThat(listing()).contains("org/renamed");
+            check(hook(delivery,data),202);
+            assertThat(evidence(delivery)).startsWith("done:0:true:");
+            for (String secret:Stream.concat(github.sensitive().stream(),Stream.of(data)).toList()) {
+                assertThat(log.getAll().contains(secret)).isFalse();
+                assertThat(pair.getFirst().body().contains(secret)).isFalse();
+                assertThat(sql.queryForObject("SELECT test_check_storage(?)",Boolean.class,secret)).isTrue();
+            }
+            context.close();
+            start();
+            assertThat(evidence(delivery)).startsWith("done:0:true:");
+            String alias=UUID.randomUUID().toString();
+            String beforeAlias=listing();
+            check(hook(alias,data),202);
+            github.run((GenericApplicationContext)context);
+            assertThat(listing()).isEqualTo(beforeAlias);
+            assertThat(evidence(alias)).startsWith("done:0:false:");
+            github.mode="private";
+            check(hook(UUID.randomUUID().toString(),data),202);
+            github.run((GenericApplicationContext)context);
+            assertThat(listing()).doesNotContain("org/renamed");
+            github.mode="ok";
+        }
+
+        @Test void staleSynchronizationCannotReviveGrant() throws Exception {
+            var owner=company("6006");
+            var tenant=create(owner.sid,"sync-six",UUID.randomUUID());
+            String body=registration(owner,tenant,7006);
+            UUID key=UUID.randomUUID();
+            check(post(owner.browser,INSTALL,body,key),200);
+            String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();
+            check(hook(first,payload(7006)),202);
+            var entered=new CountDownLatch(1);
+            var resume=new CountDownLatch(1);
+            github.beforeCommit=()->{
+                entered.countDown();
+                try { if (!resume.await(8,TimeUnit.SECONDS)) throw new AssertionError("Missing concurrent update"); }
+                catch (InterruptedException e) { throw new AssertionError(); }
+            };
+            try (var executor=Executors.newSingleThreadExecutor()) {
+                var pending=executor.submit(()->github.run((GenericApplicationContext)context));
+                try {
+                    assertThat(entered.await(6,TimeUnit.SECONDS)).isTrue();
+                    github.mode="transfer";
+                    check(hook(second,payload(7006)),202);
+                    github.run((GenericApplicationContext)context);
+                    assertThat(evidence(second)).startsWith("done:0:");
+                } finally { resume.countDown(); }
+                assertThatThrownBy(()->pending.get(10,TimeUnit.SECONDS)).hasCauseInstanceOf(DataAccessException.class);
+                assertThat(evidence(first)).startsWith("ready:44:");
+            } finally { github.beforeCommit=()->{}; github.mode="ok"; }
+            assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO+5));
+            check(post(owner.browser,INSTALL,body,key),403);
+        }
+
+        @Test void crossTenantCollisionAndConflictingIntent() throws Exception {
+            var owner=company("6007");
+            var tenant=create(owner.sid,"sync-seven",UUID.randomUUID());
+            var other=company("6008");
+            var another=create(other.sid,"sync-eight",UUID.randomUUID());
+            String body=registration(owner,tenant,7007);
+            UUID key=UUID.randomUUID();
+            check(post(owner.browser,INSTALL,body,key),200);
+            refused(()->sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,other.sid,another,7007L));
+            github.mode="missing";
+            check(post(owner.browser,INSTALL,body,key),403);
+            refused(()->sql.queryForObject("SELECT test_challenge(?,?,?)",String.class,other.sid,another,7007L));
+            String fresh=registration(owner,tenant,7007);
+            check(post(owner.browser,INSTALL,fresh,key),409);
+            check(post(owner.browser,INSTALL,fresh),200);
+            manage("verification",tenant,null,"verified",1);
+            manage("verification",tenant,null,"restricted",2);
+            assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO+6));
+            check(post(owner.browser,INSTALL,fresh),403);
+        }
+
+        @Test void registrationContentionAndAuthorityLoss() throws Exception {
+            var owner=company("6003");
+            var tenant=create(owner.sid,"sync-three",UUID.randomUUID());
+            var data=registration(owner,tenant,7003);
+            var pair=race(()->post(owner.browser,INSTALL,data),()->post(owner.browser,INSTALL,data));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,409);
+            control(owner.uid,"company-off");
+            assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO+2));
+            assertThat(post(owner.browser,INSTALL,data).statusCode()).isIn(401,403);
+        }
+
+        @Test void authorityChangesDuringFetch() throws Exception {
+            for (int i=4;i<=5;i++) {
+                var owner=company("600"+i);
+                var tenant=create(owner.sid,"sync-race-"+i,UUID.randomUUID());
+                var data=registration(owner,tenant,7000+i);
+                boolean restrict=i==4;
+                github.beforeCommit=()->{
+                    if (restrict) {
+                        manage("verification",tenant,null,"verified",1);
+                        manage("verification",tenant,null,"restricted",2);
+                    } else control(owner.uid,"company-off");
+                };
+                try { assertThat(post(owner.browser,INSTALL,data).statusCode()).isIn(401,403); }
+                finally { github.beforeCommit=()->{}; }
+                assertThat(listing()).doesNotContain(String.valueOf(AppFixture.REPO+i-1));
             }
         }
 

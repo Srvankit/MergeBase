@@ -54,7 +54,8 @@ GRANT EXECUTE ON FUNCTION test_identity_snapshot() TO mergebase_test_app;
 CREATE FUNCTION test_control(subject_id uuid, mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog,mergebase,pg_temp AS $$
 BEGIN
-    IF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
+    IF mode='expire-installation' THEN UPDATE installation SET expires_at=clock_timestamp() WHERE user_id=subject_id;
+    ELSIF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
     ELSIF mode='expire-company' THEN
         UPDATE browser_session SET expires_at=clock_timestamp() WHERE user_id=subject_id AND active_role='Company'
             AND revoked_at IS NULL AND expires_at>clock_timestamp();
@@ -191,6 +192,36 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT jsonb_build_array((SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM organization o),
         (SELECT jsonb_agg(to_jsonb(m) ORDER BY id) FROM membership m))
 $$;
+CREATE FUNCTION test_mirror_snapshot() RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(jsonb_build_array((SELECT last_value FROM github_nonce),
+      (SELECT jsonb_agg(i ORDER BY id) FROM installation i),
+      (SELECT jsonb_agg(r ORDER BY id) FROM repository r),(SELECT jsonb_agg(g ORDER BY id) FROM repository_grant g),
+      (SELECT jsonb_agg(t ORDER BY id) FROM issue t),(SELECT jsonb_agg(w ORDER BY id) FROM webhook_receipt w))::text)
+$$;
+REVOKE ALL ON FUNCTION test_mirror_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_mirror_snapshot() TO mergebase_test_app;
+-- Rehearse only the superseded state predicate. This function cannot grant access.
+CREATE FUNCTION test_old_replay(sid uuid,provider_id bigint,challenge text) RETURNS boolean
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT EXISTS(SELECT FROM installation i JOIN command_receipt c ON c.operation='installation.register:installation:'||i.id
+        WHERE i.github_id=provider_id AND i.session_id=sid AND i.state_hash=sha256(convert_to(challenge,'UTF8'))
+          AND i.status='suspended' AND (i.expires_at>clock_timestamp() OR i.status='active'))
+$$;
+REVOKE ALL ON FUNCTION test_old_replay(uuid,bigint,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_old_replay(uuid,bigint,text) TO mergebase_test_app;
+CREATE FUNCTION test_challenge(sid uuid,tenant uuid,provider_id bigint) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT mergebase.issue_installation(sid,tenant,88,provider_id)
+$$;
+CREATE FUNCTION test_delivery(delivery text) RETURNS text
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT status||':'||length(payload_cipher)||':'||conflict||':'||body_digest FROM webhook_receipt
+      WHERE provider='github' AND delivery_id=delivery
+$$;
+REVOKE ALL ON FUNCTION test_challenge(uuid,uuid,bigint),test_delivery(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_challenge(uuid,uuid,bigint),test_delivery(text) TO mergebase_test_app;
+CREATE TRIGGER test_hook BEFORE INSERT ON webhook_receipt FOR EACH ROW EXECUTE FUNCTION test_stage();
 CREATE FUNCTION test_provision(sid uuid,handle text,title text,k uuid) RETURNS uuid
 LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT mergebase.provision_company(sid,handle,title,k,gen_random_uuid())

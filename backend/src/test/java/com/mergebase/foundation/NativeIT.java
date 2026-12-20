@@ -121,6 +121,7 @@ class NativeIT {
     }
 
     @Test void providerDisabledWithoutCredentials() throws Exception {
+        request("GET","/api/v1/repositories",503);
         var guest=request("GET","/api/v1/session",401);
         String flow=guest.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
         var response=client.send(HttpRequest.newBuilder(URI.create(url+"/api/v1/oauth/start"))
