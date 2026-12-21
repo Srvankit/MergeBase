@@ -1,5 +1,22 @@
 # Learning Centre · F11
 
+## B06 backend decisions · 2026-12-21
+
+The product owner accepted option 1 on all four decisions. The [implementation record](B06_IMPLEMENTATION_REPORT.md) tracks verification separately. The original F11 simulation is described below.
+
+1. **Content authority and revisions.** Only trusted internal provisioning can author a draft. Publish a complete edition in one transaction. Material changes require a fresh edition and new UUIDs. Retire a whole path together. Preserve prior progress, responses, results and badges without carrying them forward. Audit provisioning under SYSTEM. No public authoring or production seed.
+2. **Progress and evaluation.** Require enrollment before lesson or assessment participation. Lesson starts are optional. Completion is a self-report. A module requires two reports and an assessment pass. A path requires all three modules. Each of five exact answer sets earns 20 points. Four correct sets pass. New attempts are unlimited and cannot revoke a pass. Only a matching practice diagnostic counts. The six private milestones cover the first lesson, assessment pass, module, path, first diagnostic match and three distinct matched challenges per edition. No professional or economic effect.
+3. **Repository-backed practice.** A fictional challenge needs no repository. A linked one references B05 UUIDs, requires a matching open issue if supplied and depends on current public eligibility. Losing access hides the challenge and participant projection, including during replay. Keep evidence private. No remote write, code execution or URL retrieval.
+4. **Attempt history.** The five F17 operations expose public content and current owner projections. The database retains each submitted attempt. Before B16, review a contract extension for paginated owner history, attempt references and the client adapter. No history endpoint is authorized here.
+
+### Evidence boundaries
+
+A lesson report is the learner's own assertion. Server grading records performance on a particular edition. Diagnostic practice checks a selected choice and does not verify code or professional experience. Private milestones have no public credential, payout or hiring effect. The [acceptance audit](B06_FINAL_AUDIT.md) maps each milestone to its evidence.
+
+### Integration notes
+
+F11 local identifiers and event references are simulation values. Resolve the catalogue slug and edition to a UUID. A module or its assessment selects the single open quiz for that learner and edition. An old attempt cannot be addressed independently. Use the latest progress ETag on changes. Do not import browser achievements, grades or provider claims. Map empty optional URLs to omitted properties. F17 caps samples at 2,000 characters even though the simulator accepts 3,000. Retain the shorter UI limits on notes and URLs. Treat text as text and never inject HTML. Supply diagnostic labels and instructions in the public body. F17 has no structured difficulty, resource or evaluation key field on Content. Preserve the private key boundary during integration.
+
 ## Route map
 
 | Public URL | Purpose |

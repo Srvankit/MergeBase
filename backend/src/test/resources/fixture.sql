@@ -292,4 +292,97 @@ CREATE TRIGGER test_membership BEFORE INSERT OR UPDATE ON membership FOR EACH RO
 CREATE TRIGGER test_receipt BEFORE INSERT ON command_receipt FOR EACH ROW EXECUTE FUNCTION test_stage();
 CREATE TRIGGER test_staff BEFORE INSERT OR UPDATE ON operator FOR EACH ROW EXECUTE FUNCTION test_stage();
 CREATE TRIGGER test_staff_session BEFORE INSERT ON operator_session FOR EACH ROW EXECUTE FUNCTION test_stage();
+-- Test curriculum only. No production seed.
+CREATE FUNCTION test_curriculum() RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE root uuid; branch uuid;
+BEGIN
+    IF EXISTS(SELECT FROM content WHERE slug='foundation') THEN RETURN; END IF;
+    INSERT INTO content(kind,slug,edition,body) VALUES ('path','foundation',1,'{"title":"Foundation","body":"Guide"}') RETURNING id INTO root;
+    FOR i IN 1..3 LOOP
+        INSERT INTO content(parent_id,kind,slug,edition,body) VALUES(root,'module','module-'||i,1,'{"title":"Module","body":"Unit"}') RETURNING id INTO branch;
+        INSERT INTO content(parent_id,kind,slug,edition,body)
+            SELECT branch,'lesson','lesson-'||i||'-'||n,1,'{"title":"Reading","body":"Lesson"}' FROM generate_series(1,2)n;
+        INSERT INTO content(parent_id,kind,slug,edition,body) VALUES(branch,'assessment','quiz-'||i,1,
+            jsonb_build_object('title','Quiz','body','Choose','questions',(SELECT jsonb_agg(jsonb_build_object(
+            'id','q'||n,'prompt','Prompt','choices',jsonb_build_array('A','B','C'))) FROM generate_series(1,5)n),
+            'key','{"q1":["A"],"q2":["A"],"q3":["A"],"q4":["A"],"q5":["A","B"]}'::jsonb));
+    END LOOP;
+    INSERT INTO content(kind,slug,edition,body) SELECT 'practice','challenge-'||n,1,
+        '{"title":"Exercise","body":"Pick a or b","difficulty":"Beginner","correct":"a"}' FROM generate_series(1,6)n;
+    UPDATE content SET publication='published' WHERE slug<>'challenge-6';
+    SET CONSTRAINTS complete_tree IMMEDIATE;
+    UPDATE content SET publication='retired' WHERE slug='challenge-5';
+END $$;
+REVOKE ALL ON FUNCTION test_curriculum() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_curriculum() TO mergebase_test_app;
+CREATE FUNCTION test_content(mode text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE cid uuid; rid uuid; iid uuid; doc jsonb;
+BEGIN
+    SELECT body INTO STRICT doc FROM content WHERE slug='challenge-1';
+    IF mode='retire' THEN
+        UPDATE content SET publication='retired' WHERE slug='challenge-4' AND edition=1 RETURNING id INTO STRICT cid;
+        INSERT INTO content(kind,slug,edition,body) VALUES('practice','challenge-4',2,doc);
+        UPDATE content SET publication='published' WHERE slug='challenge-4' AND edition=2;
+        RETURN cid;
+    ELSIF mode='parent' THEN
+        INSERT INTO content(kind,slug,edition,body,parent_id)
+            SELECT 'lesson','invalid',1,doc,id FROM content WHERE slug='foundation';
+    ELSIF mode='immutable' THEN
+        UPDATE content SET body=body-'key' WHERE slug='quiz-1';
+    ELSIF mode='difficulty' THEN
+        INSERT INTO content(kind,slug,edition,body) VALUES('practice','bad-level',1,doc||'{"difficulty":"unknown"}');
+    ELSIF mode='blank' THEN
+        INSERT INTO content(kind,slug,edition,body) VALUES('practice','blank-title',1,doc||jsonb_build_object('title',E'\t'));
+    ELSIF mode='oversized' THEN
+        INSERT INTO content(kind,slug,edition,body) VALUES('path','large-path',1,'{"title":"Path","body":"Study"}') RETURNING id INTO cid;
+        INSERT INTO content(parent_id,kind,slug,edition,body) VALUES(cid,'module','large-unit',1,'{"title":"Unit","body":"Study"}') RETURNING id INTO cid;
+        SELECT jsonb_agg(repeat('x',1599)||n) INTO doc FROM generate_series(0,9)n;
+        INSERT INTO content(parent_id,kind,slug,edition,body)
+            SELECT cid,'assessment','large-test',1,jsonb_build_object('title','Quiz','body','Select',
+                'questions',jsonb_agg(jsonb_build_object('id','q'||n,'prompt','Question','choices',doc)),
+                'key',jsonb_object_agg('q'||n,doc)) FROM generate_series(1,5)n;
+    ELSIF mode='metadata' THEN
+        INSERT INTO content(kind,slug,edition,body) VALUES('practice','bad-title',1,doc||'{"title":""}');
+    ELSIF mode IN ('linked','mismatch') THEN
+        SELECT r.id,i.id INTO STRICT rid,iid FROM repository r JOIN issue i ON i.repo_id=r.id
+            WHERE r.github_id=9007199254741050 AND i.issue_no=1;
+        INSERT INTO content(kind,slug,edition,body,repo_id,issue_id)
+            VALUES('practice',mode,1,doc,rid,CASE WHEN mode='linked' THEN iid ELSE gen_random_uuid() END)
+            RETURNING id INTO cid;
+        UPDATE content SET publication='published' WHERE id=cid;
+    END IF;
+    RETURN cid;
+END $$;
+CREATE FUNCTION test_learning_evidence(uid uuid,cid uuid) RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT concat_ws(':',
+        (SELECT count(*) FROM progress WHERE user_id=uid AND content_id=cid),
+        (SELECT count(*) FROM practice_attempt WHERE user_id=uid AND content_id=cid),
+        (SELECT count(*) FROM assessment_attempt WHERE user_id=uid AND content_id=cid AND grade IS NOT NULL),
+        (SELECT count(*) FROM achievement WHERE user_id=uid AND content_id=cid),
+        (SELECT count(*) FROM audit_event a JOIN outbox o ON o.envelope->>'correlationId'=a.correlation::text
+            JOIN progress p ON p.id::text=o.aggregate_key
+            WHERE a.user_id=uid AND a.action LIKE 'learning.%' AND o.event_type='learning.progress.v1'
+            AND p.content_id=cid AND p.user_id=uid))
+$$;
+REVOKE ALL ON FUNCTION test_content(text),test_learning_evidence(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_content(text),test_learning_evidence(uuid,uuid) TO mergebase_test_app;
+CREATE FUNCTION test_grades(uid uuid,cid uuid) RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT string_agg(grade::text,',' ORDER BY submitted_at,id)
+        FROM assessment_attempt WHERE user_id=uid AND content_id=cid
+$$;
+REVOKE ALL ON FUNCTION test_grades(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_grades(uuid,uuid) TO mergebase_test_app;
+CREATE FUNCTION test_education_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
+        SELECT c::text v FROM content c UNION ALL SELECT p::text FROM progress p
+        UNION ALL SELECT a::text FROM assessment_attempt a UNION ALL SELECT p::text FROM practice_attempt p
+        UNION ALL SELECT a::text FROM achievement a) rows
+$$;
+REVOKE ALL ON FUNCTION test_education_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_education_snapshot() TO mergebase_test_app;
 COMMIT;

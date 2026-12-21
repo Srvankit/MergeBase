@@ -22,7 +22,8 @@ class ArchitectureTest {
         assertThat(classes.contain(com.mergebase.audit.application.Commands.class)).isTrue();
         for (var source : classes) {
             if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController",
-                    ROOT+"repositories.api.RepositoryController",ROOT+"organizations.api.CompanyController").contains(source.getName()))
+                    ROOT+"repositories.api.RepositoryController",ROOT+"organizations.api.CompanyController",
+                    ROOT+"learning.api.LearningController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -84,6 +85,10 @@ class ArchitectureTest {
 
     @Test void rejectsUnapprovedIdentityImport() {
         reject(com.mergebase.bounties.application.ForbiddenIdentity.class,"identity.application.Identity");
+    }
+
+    @Test void rejectsBountyAccessToEducation() {
+        reject(com.mergebase.bounties.application.ForbiddenLearning.class,"learning.application.Learning");
     }
 
     @Test void rejectsUnapprovedProviderTransport() {
@@ -167,6 +172,11 @@ class ArchitectureTest {
                     assertThat(source.getName()).as("java.net.http.HttpClient owner")
                             .isIn(ROOT+"identity.infrastructure.GitHub$Direct",ROOT+"repositories.infrastructure.GitHubApp$Direct");
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
+                    if (source.getName().equals(ROOT+"foundation.Problems")
+                            && target.equals(ROOT+"learning.application.Learning$Failure")) continue;
+                    if (source.getName().equals(ROOT+"learning.infrastructure.PostgresLearning")
+                            && (target.startsWith(ROOT+"identity.application.Identity")
+                            || target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)"))) continue;
                     if (source.getName().equals(ROOT+"repositories.infrastructure.Mirror")
                             && (target.startsWith(ROOT+"identity.application.Identity") || target.startsWith(ROOT+"organizations.application.TenantAccess"))) continue;
                     if (source.getName().equals(ROOT+"foundation.Problems")

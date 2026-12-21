@@ -666,6 +666,318 @@ class IdentityIT {
     }
 
     // Exercise tenancy through the same real participant cookie and isolated OAuth transport.
+    private static final String PROGRESS="/me/learning", EXAM="/me/assessments", PRACTICE="/me/practice";
+
+    private Browser learner(String subject) throws Exception {
+        var hunter=active(subject,"learner-"+subject);
+        return authenticated(post(hunter,"/session/role","{\"role\":\"Learner\"}"));
+    }
+
+    private Browser revision(Browser b) throws Exception {
+        var r=send(PROGRESS,b.cookie,null);
+        check(r,200);
+        return new Browser(b.cookie,b.csrf,header(r,"ETag"));
+    }
+
+    private Map<String,String> catalogue() throws Exception {
+        sql.queryForObject("SELECT test_curriculum()",Object.class);
+        var result=new HashMap<String,String>();
+        var page=check(send("/learning?limit=100",null,null),200);
+        assertThat(page.toString()).doesNotContain("\"key\"","\"correct\"","challenge-5","challenge-6");
+        for (var item:page.path("items")) result.put(item.path("slug").asString(),item.path("id").asString());
+        return result;
+    }
+
+    private String command(String id,String action) {
+        return "{\"edition\":1,\"contentId\":\""+id+"\",\"action\":\""+action+"\"}";
+    }
+
+    private String practice(String id,String choice) {
+        return "{\"edition\":1,\"contentId\":\""+id+"\",\"notes\":\"private-study-marker\",\"sample\":\"plain text\","
+                +"\"url\":\"https://example.invalid/sample\",\"checked\":true,\"choice\":\""+choice+"\"}";
+    }
+
+    private String exam(String id,String action,int count) {
+        var answers=new HashMap<String,List<String>>();
+        for (int n=1;n<=count;n++) answers.put("q"+n,n==5?List.of("B","A"):List.of("A"));
+        return mapper.writeValueAsString(Map.of("edition",1,"contentId",id,"action",action,"answers",answers));
+    }
+
+    private JsonNode study(Browser b,String path,String data) throws Exception {
+        return check(post(revision(b),path,data),200);
+    }
+
+    private String educationSnapshot() {
+        return sql.queryForObject("SELECT test_education_snapshot()",String.class);
+    }
+
+    private String evidence(Browser b,String id) throws Exception {
+        return sql.queryForObject("SELECT test_learning_evidence(?,?)",String.class,id(b),UUID.fromString(id));
+    }
+
+    @Nested class LearningPractice {
+        @Test void invalidCurriculum() throws Exception {
+            catalogue();
+            for (String mode:List.of("parent","difficulty","metadata","immutable","oversized","blank"))
+                assertThatThrownBy(()->sql.queryForObject("SELECT test_content(?)",UUID.class,mode))
+                        .isInstanceOf(DataAccessException.class);
+            for (String table:List.of("progress","assessment_attempt","practice_attempt","achievement","content"))
+                assertThatThrownBy(()->sql.execute("SELECT * FROM "+table)).isInstanceOf(DataAccessException.class);
+        }
+
+        @Test void retirement() throws Exception {
+            String id=catalogue().get("challenge-4");
+            var b=learner("9610");
+            study(b,PROGRESS,command(id,"start"));
+            var current=revision(b);
+            var key=UUID.randomUUID();
+            check(post(current,PRACTICE,practice(id,"a"),key),200);
+            assertThat(evidence(b,id)).isEqualTo("1:1:0:1:2");
+            sql.queryForObject("SELECT test_content('retire')",UUID.class);
+            var replacement=catalogue().get("challenge-4");
+            assertThat(replacement).isNotEqualTo(id);
+            check(post(current,PRACTICE,practice(id,"a"),key),404);
+            check(post(revision(b),PROGRESS,command(id,"start")),404);
+            check(post(revision(b),PRACTICE,practice(replacement,"a").replace("\"edition\":1","\"edition\":2")),409);
+            assertThat(check(send(PROGRESS,b.cookie,null),200).path("items").size()).isZero();
+            assertThat(evidence(b,id)).isEqualTo("1:1:0:1:2");
+        }
+
+        @Test void concurrentEnrollmentAndGrade() throws Exception {
+            var ids=catalogue();
+            var b=learner("9611");
+            var current=revision(b);
+            var enroll=command(ids.get("foundation"),"enroll");
+            var first=race(()->post(current,PROGRESS,enroll),()->post(current,PROGRESS,enroll));
+            assertThat(first.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+            String id=ids.get("quiz-1");
+            study(b,PROGRESS,command(id,"quiz"));
+            var ready=revision(b);
+            var grade=exam(id,"grade",5);
+            var snapshot=educationSnapshot();
+            sql.update("INSERT INTO test_fault VALUES ('learning.progress.v1')");
+            try { check(post(ready,EXAM,grade),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(educationSnapshot()).isEqualTo(snapshot);
+            var pair=race(()->post(ready,EXAM,grade),()->post(ready,EXAM,grade));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+            assertThat(evidence(b,id)).isEqualTo("1:0:1:1:2");
+            assertThat(check(send(PROGRESS,b.cookie,null),200).toString()).doesNotContain("complete:100");
+        }
+
+        @Test void invalidSubmission() throws Exception {
+            var b=learner("9612");
+            var current=revision(b);
+            var id=catalogue().get("challenge-1");
+            check(post(current,PROGRESS,command("bad","start")),400);
+            check(post(current,PROGRESS,command(UUID.randomUUID().toString(),"start")),404);
+            check(post(current,PRACTICE,practice(id,"bad")),400);
+            check(post(current,PROGRESS,command(id,"enroll")),422);
+            check(post(current,PROGRESS,command(id,"start").replace("\"edition\":1","\"edition\":9")),404);
+            check(post(current,PRACTICE,practice(id,"a").replace("plain text","x".repeat(2001))),400);
+            check(post(current,PRACTICE,practice(id,"a").replace("plain text","x".repeat(65537))),413);
+            check(post(current,PRACTICE,practice(id,"a").replace("\"notes\"","\"passed\":true,\"notes\"")),400);
+            check(post(current,EXAM,exam(id,"grade",5).replace("\"edition\"","\"grade\":100,\"edition\"")),400);
+            check(post(current,PRACTICE,practice(id,"a").replace("\"notes\"","\"notes\":\"x\",\"notes\"")),400);
+        }
+
+        @Test void publicCurriculum() throws Exception {
+            var ids=catalogue();
+            assertThat(ids).containsKeys("foundation","module-1","lesson-1-1","quiz-3","challenge-3");
+            String path="/learning?limit=1&sort=oldest&filter=kind%3Dlesson&q=Reading";
+            var first=check(send(path,null,null),200);
+            assertThat(check(send(path,null,null),200).path("items")).isEqualTo(first.path("items"));
+            String cursor=first.path("nextCursor").asString();
+            var next=check(send(path+"&cursor="+cursor,null,null),200);
+            assertThat(next.path("items")).isNotEqualTo(first.path("items"));
+            check(send(path+"&cursor="+cursor+"x",null,null),400);
+            check(send("/learning?limit=101",null,null),400);
+            check(send("/learning?filter=key%3Da",null,null),400);
+        }
+
+        private void badges(Browser b,String... expected) throws Exception {
+            var actual=new ArrayList<String>();
+            for (var item:check(send(PROGRESS,b.cookie,null),200).path("items"))
+                for (var badge:item.path("achievements")) actual.add(badge.asString());
+            assertThat(actual).containsExactlyInAnyOrder(expected);
+        }
+
+        @Test void exactSetsAndDurableHistory() throws Exception {
+            var ids=catalogue();
+            var b=learner("9615");
+            String id=ids.get("quiz-1");
+            study(b,PROGRESS,command(ids.get("foundation"),"enroll"));
+            String full=exam(id,"grade",5);
+            var submissions=List.of(full.replace("[\"B\",\"A\"]","[\"A\",\"B\",\"C\"]"),
+                    full,exam(id,"grade",3),exam(id,"grade",0));
+            int[] scores={80,100,60,0};
+            for (int i=0;i<scores.length;i++) {
+                study(b,PROGRESS,command(id,"quiz"));
+                var result=study(b,EXAM,submissions.get(i));
+                assertThat(result.path("grade").asInt()).isEqualTo(scores[i]);
+                assertThat(result.path("state").asString()).isEqualTo("passed");
+                var fields=new HashSet<String>();
+                result.properties().forEach(e->fields.add(e.getKey()));
+                assertThat(fields).containsExactlyInAnyOrder("contentId","edition","version","state","grade","answers","achievements");
+                badges(b,"assessment");
+            }
+            assertThat(sql.queryForObject("SELECT test_grades(?,?)",String.class,id(b),UUID.fromString(id)))
+                    .isEqualTo("80,100,60,0");
+        }
+
+        @Test void course() throws Exception {
+            var ids=catalogue();
+            var b=learner("9601");
+            var lesson=command(ids.get("lesson-1-1"),"complete");
+            check(post(revision(b),PROGRESS,lesson),409);
+            var enrollment=command(ids.get("foundation"),"enroll");
+            var enrolled=study(b,PROGRESS,enrollment);
+            assertThat(study(b,PROGRESS,enrollment)).isEqualTo(enrolled);
+            study(b,PROGRESS,command(ids.get("lesson-1-1"),"begin"));
+            badges(b);
+            for (int i=1;i<=3;i++) {
+                for (int j=1;j<=2;j++) {
+                    var data=command(ids.get("lesson-"+i+"-"+j),"complete");
+                    var done=study(b,PROGRESS,data);
+                    assertThat(done.path("state").asString()).isEqualTo("reported");
+                    assertThat(study(b,PROGRESS,data)).isEqualTo(done);
+                }
+                if (i==1) {
+                    study(b,PROGRESS,enrollment);
+                    badges(b,"lesson");
+                }
+                var quiz=ids.get("quiz-"+i);
+                var module=ids.get("module-"+i);
+                study(b,PROGRESS,command(module,"quiz"));
+                study(b,EXAM,exam(quiz,"draft",2));
+                var before=check(send(PROGRESS,b.cookie,null),200);
+                if (i==1) assertThat(before.toString()).contains("in-progress:66").doesNotContain("complete:100");
+                // The fifth question requires both B and A. A subset earns nothing.
+                var result=study(b,EXAM,exam(module,"grade",5).replace("[\"B\",\"A\"]","[\"A\"]"));
+                assertThat(result.path("grade").asInt()).isEqualTo(80);
+                assertThat(result.path("state").asString()).isEqualTo("passed");
+                check(post(revision(b),EXAM,exam(module,"grade",4)),409);
+                if (i<3) badges(b,"lesson","assessment","module");
+                else badges(b,"lesson","assessment","module","path");
+            }
+            var after=check(send(PROGRESS,b.cookie,null),200);
+            int complete=0;
+            for (var row:after.path("items")) if (row.path("state").asString().equals("complete:100")) complete++;
+            assertThat(complete).isEqualTo(4);
+        }
+
+        @Test void retakes() throws Exception {
+            var ids=catalogue();
+            var b=learner("9602");
+            study(b,PROGRESS,command(ids.get("foundation"),"enroll"));
+            String id=ids.get("quiz-1");
+            for (int n:new int[]{3,5,0}) {
+                study(b,PROGRESS,command(id,"quiz"));
+                check(post(revision(b),EXAM,exam(id,"grade",5).replace("\"B\"","\"A\"")),400);
+                check(post(revision(b),EXAM,exam(id,"grade",5).replace("q1","bogus")),400);
+                var result=study(b,EXAM,exam(id,"grade",n));
+                assertThat(result.path("grade").asInt()).isEqualTo(n*20);
+                assertThat(result.path("state").asString()).isEqualTo(n==3?"failed":"passed");
+            }
+        }
+
+        @Test void diagnostics(CapturedOutput output) throws Exception {
+            var ids=catalogue();
+            var b=learner("9603");
+            for (int n=1;n<=3;n++) {
+                String id=ids.get("challenge-"+n);
+                check(post(revision(b),PRACTICE,practice(id,"a")),409);
+                study(b,PROGRESS,command(id,"start"));
+                var attempt=study(b,PRACTICE,practice(id,""));
+                assertThat(attempt.path("diagnostic").asString()).isEqualTo("unassessed");
+                var failed=study(b,PRACTICE,practice(id,"b"));
+                assertThat(failed.path("diagnostic").asString()).isEqualTo("retry");
+                assertThat(failed.path("state").asString()).isEqualTo("submitted");
+                if (n==1) badges(b);
+                var current=revision(b);
+                var key=UUID.randomUUID();
+                var result=check(post(current,PRACTICE,practice(id,"a"),key),200);
+                assertThat(result.path("diagnostic").asString()).isEqualTo("matched");
+                assertThat(result.toString()).doesNotContain("private-study-marker","plain text");
+                if (n==3) assertThat(result.toString()).contains("three-practice");
+                if (n<3) badges(b,"practice");
+                else badges(b,"practice","three-practice");
+                var snapshot=educationSnapshot();
+                assertThat(check(post(current,PRACTICE,practice(id,"a"),key),200)).isEqualTo(result);
+                check(post(current,PRACTICE,practice(id,"b"),key),409);
+                assertThat(educationSnapshot()).isEqualTo(snapshot);
+            }
+            assertThat(sql.queryForObject("SELECT test_check_storage(?)",Boolean.class,"private-study-marker")).isTrue();
+            assertThat(output.getAll().contains("private-study-marker")).isFalse();
+        }
+
+        @Test void protectedProgress() throws Exception {
+            var ids=catalogue();
+            check(send(PROGRESS,null,null),401);
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var ops=gateway.login(gateway.active("Moderator"));
+            check(send("/admin/session",ops.cookies(),null),200);
+            check(send(PROGRESS,ops.cookies(),null),401);
+            var hunter=active("9604","study-hunter");
+            check(send(PROGRESS,hunter.cookie,null),403);
+            var b=learner("9605");
+            var other=learner("9606");
+            var current=revision(b);
+            var save=command(ids.get("lesson-1-1"),"save");
+            var key=UUID.randomUUID();
+            check(post(current,PROGRESS,save,key),200);
+            check(post(new Browser(other.cookie,other.csrf,current.tag),PROGRESS,save,key),412);
+            assertThat(check(send(PROGRESS,other.cookie,null),200).path("items").size()).isZero();
+            check(send(PROGRESS+"?userId="+id(b),other.cookie,null),400);
+            String challenge=ids.get("challenge-1");
+            study(b,PROGRESS,command(challenge,"start"));
+            study(b,PRACTICE,practice(challenge,"a"));
+            check(post(revision(other),PRACTICE,practice(challenge,"a")),409);
+            assertThat(evidence(other,challenge)).isEqualTo("0:0:0:0:0");
+            assertThat(check(send(PROGRESS,other.cookie,null),200).path("items").size()).isZero();
+            check(post(b,"/session/end",CONFIRM),200);
+            check(send(PROGRESS,current.cookie,null),401);
+            check(post(current,PROGRESS,save,key),403);
+        }
+
+        @Test void atomicCompletion() throws Exception {
+            var ids=catalogue();
+            var b=learner("9607");
+            study(b,PROGRESS,command(ids.get("foundation"),"enroll"));
+            var current=revision(b);
+            var body=command(ids.get("lesson-1-1"),"complete");
+            var snapshot=educationSnapshot();
+            String counts="SELECT concat_ws(':',(SELECT count(id) FROM command_receipt),"
+                    +"(SELECT count(id) FROM audit_event),(SELECT count(id) FROM outbox))";
+            var before=sql.queryForObject(counts,String.class);
+            for (String stage:List.of("learning.progress.v1","command_receipt","audit.recorded.v1")) {
+                sql.update("INSERT INTO test_fault VALUES (?)",stage);
+                try { check(post(current,PROGRESS,body),503); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(educationSnapshot()).isEqualTo(snapshot);
+                assertThat(sql.queryForObject(counts,String.class)).isEqualTo(before);
+            }
+            var pair=race(()->post(current,PROGRESS,body),()->post(current,PROGRESS,body));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+        }
+
+        @Test void concurrentPractice() throws Exception {
+            var id=catalogue().get("challenge-1");
+            var b=learner("9608");
+            study(b,PROGRESS,command(id,"start"));
+            var current=revision(b);
+            var key=UUID.randomUUID();
+            var pair=race(()->post(current,PRACTICE,practice(id,"a"),key),()->post(current,PRACTICE,practice(id,"a"),key));
+            assertThat(check(pair.getFirst(),200)).isEqualTo(check(pair.getLast(),200));
+            assertThat(evidence(b,id)).isEqualTo("1:1:0:1:2");
+            var snapshot=educationSnapshot();
+            context.close();
+            start();
+            assertThat(educationSnapshot()).isEqualTo(snapshot);
+            check(post(current,PRACTICE,practice(id,"a"),key),200);
+        }
+    }
+
     @Nested class CompanyTenancy {
         private static final String SEATS="/me/organizations";
         private static final String BODY="""
@@ -1249,6 +1561,31 @@ class IdentityIT {
                 assertThat(List.of(tasks.get(0).get(8,TimeUnit.SECONDS),tasks.get(1).get(8,TimeUnit.SECONDS)))
                         .containsExactlyInAnyOrder(true,false);
             }
+        }
+
+        @Test void repositoryPractice() throws Exception {
+            catalogue();
+            var owner=company("6058");
+            var tenant=create(owner.sid,"study-linked",UUID.randomUUID());
+            var body=registration(owner,tenant,7058);
+            var key=UUID.randomUUID();
+            check(post(owner.browser,INSTALL,body,key),200);
+            assertThatThrownBy(()->sql.queryForObject("SELECT test_content('mismatch')",UUID.class))
+                    .isInstanceOf(DataAccessException.class);
+            String id=sql.queryForObject("SELECT test_content('linked')",UUID.class).toString();
+            assertThat(catalogue()).containsEntry("linked",id);
+            var b=learner("9613");
+            study(b,PROGRESS,command(id,"start"));
+            var ready=revision(b);
+            var attempt=UUID.randomUUID();
+            check(post(ready,PRACTICE,practice(id,"a"),attempt),200);
+            github.mode="transfer";
+            try { check(post(owner.browser,INSTALL,body,key),403); }
+            finally { github.mode="ok"; }
+            assertThat(catalogue()).containsKey("challenge-1").doesNotContainKey("linked");
+            check(post(ready,PRACTICE,practice(id,"a"),attempt),404);
+            assertThat(check(send(PROGRESS,b.cookie,null),200).path("items").size()).isZero();
+            assertThat(IdentityIT.this.evidence(b,id)).isEqualTo("1:1:0:1:2");
         }
 
         @Test void installationAuthorityAndRollback() throws Exception {
