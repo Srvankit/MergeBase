@@ -2,6 +2,10 @@
 
 See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
 
+## B06 · Educational evidence
+
+The [approved B06 decisions](LEARNING_CENTRE_ARCHITECTURE.md) separate educational evidence from economic and professional records. Lessons are self-reports. Grades measure exact answers within one immutable edition. Diagnostic matches concern a selection only. Private milestones establish no contribution, payout, recruitment or public credential rights. Review the owner-history contract before B16. See the [local audit](B06_FINAL_AUDIT.md).
+
 ## F15 · Native technical illustrations and inspectable geometry
 
 Use inline SVG, CSS view timelines and the existing lazy Motion boundary. This avoids a new dependency and preserves the first render without scripting for essential copy. A native button group and live description provide keyboard inspection. Use the same integer ledger inputs for table, chart and tooltip. Keep account transitions immediate. Consequences include static storytelling in browsers without timeline support and a continuing need for browser and print review.

@@ -13,9 +13,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenRepository {
     static final String ROOT="/api/v1";
-    static final String SEATS=ROOT+"/me/organizations", PROFILE=ROOT+"/organizations/*/profile";
-    static final String[] READ={ROOT+"/session",ROOT+"/me/settings",SEATS};
-    static final String[] WRITE={ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
+    static final String LEARNING=ROOT+"/me/learning", SEATS=ROOT+"/me/organizations", PROFILE=ROOT+"/organizations/*/profile";
+    static final String[] READ={ROOT+"/session",ROOT+"/me/settings",SEATS,LEARNING};
+    static final String[] WRITE={LEARNING,ROOT+"/me/assessments",ROOT+"/me/practice",ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
             ROOT+"/me/onboarding",ROOT+"/me/completion",ROOT+"/session/role",ROOT+"/me/settings",ROOT+"/repositories/installations",PROFILE};
     static final String START=ROOT+"/oauth/start", CALLBACK=ROOT+"/oauth/callback";
     static final Set<String> PATHS=new HashSet<>(List.of(START,CALLBACK));
@@ -77,11 +77,11 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
         boolean post="POST".equals(req.getMethod());
         if (post && (!origin.equals(req.getHeader("Origin")) || Collections.list(req.getHeaders("Origin")).size()!=1
                 || Collections.list(req.getHeaders(CSRF)).size()!=1)) throw new Identity.Failure(403);
-        if (req.getQueryString()!=null && !path.equals(CALLBACK) && !path.equals(SEATS)) throw new Identity.Failure(400);
+        if (req.getQueryString()!=null && !path.equals(CALLBACK) && !path.equals(SEATS) && !path.equals(LEARNING)) throw new Identity.Failure(400);
         String credential=cookie(req,"__Host-mb");
         String browser=cookie(req,"__Host-flow");
         // POST activity is recorded only by change_identity inside the authorized transaction.
-        boolean activity=req.getMethod().equals("GET") && !path.equals(SEATS) && List.of(READ).contains(path)
+        boolean activity=req.getMethod().equals("GET") && !path.equals(SEATS) && !path.equals(LEARNING) && List.of(READ).contains(path)
                 && !"cross-site".equals(req.getHeader("Sec-Fetch-Site"));
         var principal=identity.resolve(credential,activity);
         if (principal.isPresent()) {

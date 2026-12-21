@@ -52,7 +52,8 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,0 } else { 13,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,0 } else { 14,0 }
+        $b05Pending = $true
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
@@ -61,6 +62,7 @@ try {
             $b03 = !$baseline -and $profileName -eq 'test' -and $expected -eq 3
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
+            if ($expected -eq 1 -and $b05Pending) { $env:MB_VERIFY_BASELINE = 'b05'; $b05Pending = $false }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
             if ($baseline -or $b02 -or $b03) {
@@ -111,6 +113,7 @@ SELECT jsonb_build_array(
   (SELECT test_identity_snapshot()),
   (SELECT test_operator_snapshot()),
   (SELECT test_company_snapshot()),
+  (SELECT test_education_snapshot()),
   (SELECT test_mirror_snapshot()),
   (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),

@@ -59,6 +59,18 @@ BEGIN
                (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>6
        OR has_column_privilege('outbox','lease_token','SELECT')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0013')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0014')
+       OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
+            AND proname IN ('education_catalog_guard','education_tree','education_visible','education_subject',
+                'education_badge','education_rollup') AND has_function_privilege(oid,'EXECUTE'))
+       OR EXISTS (SELECT FROM unnest(ARRAY['content','progress','assessment_attempt','practice_attempt','achievement']) t
+            WHERE has_table_privilege(t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'))
+       OR (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+           WHERE n.nspname='mergebase' AND p.proname IN ('education_target','education_snapshot','education_page','education_mutate')
+             AND p.prosecdef AND p.proowner::regrole::text=current_database()||'_owner'
+             AND p.proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+             AND has_function_privilege(p.oid,'EXECUTE')
+             AND NOT EXISTS (SELECT FROM aclexplode(p.proacl) acl WHERE acl.grantee=0))<>4
        OR (SELECT count(*) FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
            AND proname IN ('github_public','github_plan','github_apply','github_sequence','github_receive',
                'github_claim','github_finish','github_due','github_route')

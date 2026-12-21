@@ -90,6 +90,7 @@ class HttpSecurityConfiguration {
                             "/actuator/health/readiness").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK,"/api/v1/companies/*","/api/v1/repositories").permitAll()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.START,"/api/v1/hooks/github").permitAll()
+                    .requestMatchers(HttpMethod.GET,"/api/v1/learning").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.READ).authenticated()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.WRITE).authenticated()
                     .anyRequest().denyAll())

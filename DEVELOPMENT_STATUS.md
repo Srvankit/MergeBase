@@ -1,8 +1,12 @@
-# Development status · 2026-12-20
+# Development status · 2026-12-21
+
+## B06 · Learning and practice · Local audit passed with documented limitations
+
+[Implementation report](docs/B06_IMPLEMENTATION_REPORT.md) and [approved decisions](docs/LEARNING_CENTRE_ARCHITECTURE.md). V0014 brings storage to 23/53 canonical tables. Five learning operations bring coverage to 27/73 mapped with 24 success paths. No production seed, code runner, real contributions or financial effects. Full history delivery requires contract review before B16. All 44 modules assessed and 60 applicable scenarios passed. The [final audit](docs/B06_FINAL_AUDIT.md) assessed 64 modules and passed all 40 additional scenarios. Local tests passed 155/155 backend and 603/603 frontend including all ten F14 groups. Five B06 clusters stopped and retained. The historical B03 denial did not recur and remains open for B17. B07 has not started.
 
 ## B05 · GitHub repository synchronization · Local audit passed with documented limitations
 
-[Implementation report](docs/B05_IMPLEMENTATION_REPORT.md) records controlled provider and isolated PostgreSQL verification. V0013 brings canonical storage to 18/53 tables. Three repository operations bring mapped business operations to 22/73, including 19 with success paths. Private repository support and governance remain deferred. The [final audit](docs/B05_FINAL_AUDIT.md) passed 137 backend and 603 frontend tests, including all ten F14 groups. Seven disposable PostgreSQL clusters are stopped and retained. The historical synthetic operator denial remains unexplained and did not recur during targeted verification. Production gates remain open. B06 has not started.
+[Implementation report](docs/B05_IMPLEMENTATION_REPORT.md) records controlled provider and isolated PostgreSQL verification. V0013 brings canonical storage to 18/53 tables. Three repository operations bring mapped business operations to 22/73, including 19 with success paths. Private repository support and governance remain deferred. The [final audit](docs/B05_FINAL_AUDIT.md) passed 137 backend and 603 frontend tests, including all ten F14 groups. Seven disposable PostgreSQL clusters are stopped and retained. The historical synthetic operator denial remains unexplained and did not recur during targeted verification. Production gates remain open.
 
 ## B04 · Company tenancy · Local audit passed with documented limitations
 

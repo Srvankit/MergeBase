@@ -1,5 +1,12 @@
 # Changelog
 
+## B06 · Learning and practice · Unreleased
+
+- Passed the [local acceptance audit](docs/B06_FINAL_AUDIT.md) with documented limitations. Bounded assessment answer sizes, aligned Unicode validation and strengthened grade history, achievement and rollback tests.
+- Added V0014, five canonical tables and five API operations for public discovery and private Learner commands.
+- Integrated edition-specific assessment and practice evidence with B01 receipts, audit and outbox, B02 sessions and B05 repository visibility.
+- Added native migration, concurrency, rollback, authorization and restart checks. See the [implementation report](docs/B06_IMPLEMENTATION_REPORT.md). No live curriculum or frontend migration.
+
 ## B05 · GitHub repository synchronization · Unreleased
 
 - Added tenant-bound App registration, public repository projection, issue mirroring and encrypted, replay-protected GitHub delivery processing.

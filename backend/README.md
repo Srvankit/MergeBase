@@ -2,11 +2,29 @@
 
 B03 adds the [isolated operator security boundary](../docs/B03_IMPLEMENTATION_REPORT.md). B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
 
+## B06 learning and practice
+
+See the [decision record](../docs/LEARNING_CENTRE_ARCHITECTURE.md) and [verification report](../docs/B06_IMPLEMENTATION_REPORT.md). The [final audit](../docs/B06_FINAL_AUDIT.md) records local acceptance. V0014 starts empty. Only the disposable native test profile installs test_curriculum. Never package or provision those examples as live content.
+
+For separately approved curriculum, use the migration owner in a controlled transaction with a recorded change reference. Insert drafts parent first using a unique lowercase hyphenated slug and positive edition. Give each path three modules, each with two lessons and one assessment. Publish the whole tree before commit. Do not edit published rows. For replacements, retire the complete previous tree and publish fresh UUIDs in a new edition. Retain historical rows. Confirm SYSTEM learning.content audit events and outbox records. Keep grading material out of command history and logs.
+
+All bodies contain title and plain body text. Assessments also require five questions with unique IDs, prompt and distinct choices plus a private key mapping IDs to exact selection sets. Keep its serialized JSON within 65,280 bytes to leave space for the compact command envelope. The HTTP limit is 65,536 bytes. Practice requires a difficulty of Beginner, Intermediate, Advanced or Expert and private correct choice a or b. Optional B05 issue references require the same repository. Validate references and public wording before publishing. Review retirement and sensitive submission retention before enabling production.
+
+| Operation | Method and route under /api/v1 | Result |
+| --- | --- | --- |
+| catalogue | GET /learning | Public ContentPage |
+| progress | GET /me/learning | Own ProgressItemPage |
+| learn | POST /me/learning | Enroll, begin, complete, save, start or quiz |
+| assess | POST /me/assessments | Draft or grade |
+| practice | POST /me/practice | Submit diagnostic evidence |
+
+Lists accept q, newest or oldest sort, limit 1–100 (default 20), filter (URL-encoded kind and edition pairs with comma alternatives), and a five-minute signed cursor. Restart pagination on a stale cursor. Private operations require a current Learner. Send the progress ETag in If-Match with the B02 origin, session and CSRF token and a UUID Idempotency-Key. Retry the identical command with the original tag and key after an uncertain outcome. A successful write returns the current permitted ProgressItem and a refreshed tag. No raw evidence goes into receipts. The operational OpenAPI document continues to describe only the three probes.
+
 ## B01 command and delivery infrastructure
 
 Read the [B01 transaction and recovery report](../docs/B01_IMPLEMENTATION_REPORT.md) before integrating a caller. No worker is scheduled and no audit, receipt or dispatch HTTP route exists. Only trusted server code can supply the authorization callback. Never accept an actor, operation label or digest from the browser.
 
-The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012 and V0013 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql and company-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
+The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012, V0013 and V0014 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql and company-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
 
 The native launcher also checks B01-only startup rejection and compares durable state across an orderly restart of its isolated server. No persistent service is restarted. Use poll with a handler for dispatch, consume for atomic local writes and finish only for RETRY or PARK. Do not log or transfer claims. The runtime is trusted to perform the declared processing. An ACK is a local declaration and cannot prove any remote outcome. See the [B01 audit](../docs/B01_FINAL_AUDIT.md).
 

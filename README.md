@@ -1,5 +1,9 @@
 # MergeBase
 
+## B06 · Learning and practice
+
+The [local audit](docs/B06_FINAL_AUDIT.md) passed with documented limitations. The [backend implementation](docs/B06_IMPLEMENTATION_REPORT.md) adds versioned learning content, private progress, assessment grading and practice diagnostics. Read the [runbook](backend/README.md#b06-learning-and-practice) before local verification. The frontend still uses simulated providers. Production curriculum and participant history delivery remain pending. Educational outcomes confer no contribution verification, reputation or financial entitlement.
+
 ## B05 · GitHub repository synchronization · [Local audit passed with limitations](docs/B05_FINAL_AUDIT.md)
 
 [Implementation report](docs/B05_IMPLEMENTATION_REPORT.md) and [runbook](backend/README.md#b05-repository-mirror). The backend adds a disabled-by-default, read-only public repository mirror with controlled provider tests. The frontend still uses simulation. No live App, webhook delivery or production access is certified.
