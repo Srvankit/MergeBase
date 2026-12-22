@@ -2,6 +2,8 @@
 
 BP11–15, BP17. Relative to /api/v1. Each row names the policy evaluated on every request. See [canonical JSON](../contracts/openapi/mergebase.json) and [adapter semantics](API_ARCHITECTURE.md). Brackets denote a cursor page. The provider-specific raw payload remains provisional. Internal commands such as scheduled expiry and payout dispatch deliberately have no browser endpoint.
 
+B08 maps fund, receipt, portfolio, history and paymentEvent in local simulation. The cumulative inventory is 39 mapped with 36 success paths, two restricted and one partial. [Signed delivery and projection semantics](FUNDING_ACTIVATION_ARCHITECTURE.md) apply. Health endpoints remain separate.
+
 | Port | Method and path | Operation | Policy | Input | Output |
 | --- | --- | --- | --- | --- | --- |
 | identity | GET /session | session | participant | - | Session |

@@ -52,7 +52,7 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,0 } else { 16,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,0 } else { 18,0 }
         $upgradeIndex = 0
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
@@ -63,14 +63,15 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 3) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07')[$upgradeIndex] }
+                if ($upgradeIndex -lt 5) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit')[$upgradeIndex] }
                 $upgradeIndex++
             }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
             $b07 = $expected -eq 1 -and $upgradeIndex -eq 3
-            if ($baseline -or $b02 -or $b03 -or $b07) {
-                $rehearsal = if ($b07) { 'src/test/resources/governance-upgrade.sql' } elseif ($b03) { 'src/test/resources/company-upgrade.sql' } elseif ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
+            $b08 = $expected -eq 1 -and $upgradeIndex -eq 5
+            if ($baseline -or $b02 -or $b03 -or $b07 -or $b08) {
+                $rehearsal = if ($b08) { 'src/test/resources/finance-upgrade.sql' } elseif ($b07) { 'src/test/resources/governance-upgrade.sql' } elseif ($b03) { 'src/test/resources/company-upgrade.sql' } elseif ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
                 $env:MB_MIGRATION_PASSWORD = $null
                 $env:MB_DB_PASSWORD = $testApp
                 try {
@@ -119,6 +120,7 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
   (SELECT test_company_snapshot()),
   (SELECT test_education_snapshot()),
   (SELECT test_governance_snapshot()),
+  (SELECT test_finance_snapshot()),
   (SELECT test_mirror_snapshot()),
   (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),

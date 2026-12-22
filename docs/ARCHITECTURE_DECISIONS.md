@@ -2,6 +2,10 @@
 
 See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
 
+## B08 · Simulation decisions D1–D8
+
+The owner approved [all eight decisions](FUNDING_ACTIVATION_ARCHITECTURE.md). Serialize initiation on the issue, retain confirmed holds, balance simulated gross and allocation journals, consume authenticated status snapshots, preserve independent drafts, implement five existing finance operations and bind current consent to authorization and recovery. D8 preserves contradictory late confirmation as immutable issue-wide quarantine, with no transition from Failed, corrective journal or automatic release. Commercial provider, custody and settlement decisions remain open.
+
 ## B07 · Individual bounty proposals and informed consent
 
 The product owner approved [the first six decisions](BOUNTY_GOVERNANCE_ARCHITECTURE.md). Sponsorship is individual, consent requires a different current B05 personal administrator, submitted terms are immutable, competing sponsors are allowed, only open discovered issues qualify and the protected consent GET includes a review projection. Funding and activation remain separate. See the [audit](B07_FINAL_AUDIT.md).

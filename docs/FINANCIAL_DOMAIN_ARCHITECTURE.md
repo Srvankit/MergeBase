@@ -2,6 +2,12 @@
 
 BP26–30. Simulation only. No real provider is selected. No launch, custody, licensing or accounting classification is implied.
 
+## B08 local authorization
+
+D8 distinguishes a disputed possible obligation from booked gross. Reconcile both registers by issue and funding ID. A verified contradiction after Failed creates immutable discrepancy evidence in V0018. It freezes new commitments and allocations across the issue. Preserve earlier postings and accept legitimate outstanding results into unallocated holds. No release, reversal or write-off is authorized.
+
+[D1–D7](FUNDING_ACTIVATION_ARCHITECTURE.md) approve only the first three illustrative journal examples for simulated funding and activation. Deferred fee recognition remains unapproved. The F17 Funding request supplies edition and confirmation only. Monetary cents derive from frozen B07 terms. The simulator consumes signed status snapshots. Commercial retrieval and statement reconciliation remain future work.
+
 ## Intent and provider port
 
 Sponsor submits proposal reference, pinned edition, confirmation, version and command key. Compute USD cents from validated exact decimal strings, reject excess precision or overflow. Beta range 2,500–500,000 cents inclusive. Calculate fee with integer division (reward + 5) / 10, equivalent to 1,000 basis points half up. Add to principal, never subtract from reward. A 2,505-cent reward incurs 251 cents. Duration, proof of consent and active-issue restriction share the [activation guards](COMPETITION_CONCURRENCY_ARCHITECTURE.md).
