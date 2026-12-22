@@ -1,5 +1,9 @@
 # MergeBase
 
+## B07 · Bounty proposal governance
+
+[Individual sponsorship and independent review](docs/BOUNTY_GOVERNANCE_ARCHITECTURE.md) are implemented locally. The [final audit](docs/B07_FINAL_AUDIT.md) documents the verification scope. The frontend remains simulated. No funding, paid activation or contribution workflow is enabled by consent.
+
 ## B06 · Learning and practice
 
 The [local audit](docs/B06_FINAL_AUDIT.md) passed with documented limitations. The [backend implementation](docs/B06_IMPLEMENTATION_REPORT.md) adds versioned learning content, private progress, assessment grading and practice diagnostics. Read the [runbook](backend/README.md#b06-learning-and-practice) before local verification. The frontend still uses simulated providers. Production curriculum and participant history delivery remain pending. Educational outcomes confer no contribution verification, reputation or financial entitlement.

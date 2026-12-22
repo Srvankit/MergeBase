@@ -52,6 +52,7 @@ public final class AppFixture {
     GitHubApp.Response response(String path,String bearer,String body) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) throw new AssertionError("Network under lock");
         String permissions="\"permissions\":{\"metadata\":\"read\",\"issues\":\"read\"}";
+        if (mode.equals("outage")) return reply(503,"",Map.of());
         if (mode.equals("missing")) return reply(404,"",Map.of());
         String data;
         int code=200;

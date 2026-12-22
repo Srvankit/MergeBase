@@ -54,7 +54,9 @@ GRANT EXECUTE ON FUNCTION test_identity_snapshot() TO mergebase_test_app;
 CREATE FUNCTION test_control(subject_id uuid, mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog,mergebase,pg_temp AS $$
 BEGIN
-    IF mode='expire-installation' THEN UPDATE installation SET expires_at=clock_timestamp() WHERE user_id=subject_id;
+    IF mode IN ('Funder','Maintainer') THEN
+        INSERT INTO user_role(user_id,role_name) VALUES(subject_id,mode) ON CONFLICT DO NOTHING;
+    ELSIF mode='expire-installation' THEN UPDATE installation SET expires_at=clock_timestamp() WHERE user_id=subject_id;
     ELSIF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
     ELSIF mode='expire-company' THEN
         UPDATE browser_session SET expires_at=clock_timestamp() WHERE user_id=subject_id AND active_role='Company'
@@ -192,6 +194,15 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT jsonb_build_array((SELECT jsonb_agg(to_jsonb(o) ORDER BY id) FROM organization o),
         (SELECT jsonb_agg(to_jsonb(m) ORDER BY id) FROM membership m))
 $$;
+CREATE FUNCTION test_stale_period() RETURNS boolean LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT EXISTS(SELECT FROM repository_grant g JOIN maintainer_consent c
+        ON c.grant_id=g.id AND c.authority_period=g.authority_period
+        WHERE c.decision='Granted' AND g.revoked_at IS NULL AND g.checked_at<=now()-interval '15 minutes'
+          AND NOT EXISTS(SELECT FROM github_public() r WHERE r.id=g.repo_id))
+$$;
+REVOKE ALL ON FUNCTION test_stale_period() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_stale_period() TO mergebase_test_app;
 CREATE FUNCTION test_mirror_snapshot() RETURNS text
 LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT md5(jsonb_build_array((SELECT last_value FROM github_nonce),
@@ -376,6 +387,56 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
 $$;
 REVOKE ALL ON FUNCTION test_grades(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_grades(uuid,uuid) TO mergebase_test_app;
+CREATE FUNCTION test_governance_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(jsonb_build_array((SELECT jsonb_agg(d ORDER BY id) FROM draft d),
+        (SELECT jsonb_agg(p ORDER BY id) FROM proposal p),(SELECT jsonb_agg(s ORDER BY id) FROM specification s),
+        (SELECT jsonb_agg(c ORDER BY id) FROM maintainer_consent c))::text)
+$$;
+CREATE FUNCTION test_ticket(provider bigint) RETURNS uuid LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT i.id FROM issue i JOIN repository r ON r.id=i.repo_id WHERE r.github_id=provider AND issue_no=1
+$$;
+CREATE FUNCTION test_governance_check(pid uuid,mode text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF mode IN ('expire','rollback','period','history','close','open') THEN
+        IF mode='expire' THEN
+            UPDATE repository_grant SET checked_at=clock_timestamp()-interval '15 minutes'
+                WHERE repo_id=(SELECT repo_id FROM proposal WHERE id=pid);
+        ELSIF mode='rollback' THEN
+            UPDATE repository_grant SET revoked_at=now() WHERE repo_id=(SELECT repo_id FROM proposal WHERE id=pid);
+            RAISE EXCEPTION 'Injected interruption rollback';
+        ELSIF mode IN ('close','open') THEN
+            UPDATE issue SET status=CASE WHEN mode='close' THEN 'closed' ELSE 'open' END
+              WHERE id=(SELECT issue_id FROM proposal WHERE id=pid);
+        ELSIF mode='history' THEN
+            RETURN (SELECT md5(to_jsonb(c)::text||to_jsonb(s)::text) FROM maintainer_consent c
+                JOIN specification s ON s.id=c.spec_id WHERE s.proposal_id=pid AND c.decision='Granted');
+        END IF;
+        RETURN (SELECT g.authority_period::text FROM repository_grant g JOIN proposal p ON p.repo_id=g.repo_id
+            WHERE p.id=pid);
+    ELSIF mode='tamper' THEN UPDATE maintainer_consent SET summary='Changed'
+        WHERE spec_id=(SELECT id FROM specification WHERE proposal_id=pid);
+    ELSIF mode='alter' THEN UPDATE specification SET title='Changed submitted title' WHERE proposal_id=pid;
+    ELSIF mode='attribution' THEN
+        RETURN (SELECT count(*)::text FROM maintainer_consent c JOIN specification s ON s.id=c.spec_id
+            JOIN audit_event a ON a.id=c.id AND a.user_id=c.reviewer_id AND a.actor_kind='USER'
+            JOIN outbox o ON o.aggregate_key=c.id::text AND o.event_type='maintainer_consent.changed.v1'
+            WHERE s.proposal_id=pid AND o.envelope->>'correlationId'=a.correlation::text);
+    ELSIF mode='restrict' THEN UPDATE repository SET opted_out=true WHERE id=(SELECT repo_id FROM proposal WHERE id=pid);
+    ELSIF mode='revoke' THEN UPDATE repository_grant SET revoked_at=now(),version=version+1
+        WHERE repo_id=(SELECT repo_id FROM proposal WHERE id=pid);
+    END IF;
+    RETURN (SELECT concat_ws(':',p.status,
+        (SELECT count(*) FROM maintainer_consent c WHERE c.spec_id=s.id AND c.reviewer_id<>p.sponsor_id),
+        (SELECT count(*) FROM outbox o WHERE o.aggregate_key=pid::text AND o.event_type='proposal.changed.v1'),
+        (SELECT count(*) FROM outbox o JOIN maintainer_consent c ON c.id::text=o.aggregate_key
+           WHERE c.spec_id=s.id AND o.event_type='maintainer_consent.changed.v1'))
+        FROM proposal p JOIN specification s ON s.proposal_id=p.id WHERE p.id=pid);
+END $$;
+REVOKE ALL ON FUNCTION test_governance_snapshot(),test_ticket(bigint),test_governance_check(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_governance_snapshot(),test_ticket(bigint),test_governance_check(uuid,text) TO mergebase_test_app;
 CREATE FUNCTION test_education_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT md5(string_agg(v,',' ORDER BY v)) FROM (

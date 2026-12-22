@@ -78,6 +78,9 @@ final class Mirror implements Repositories {
             rs.getObject(2,UUID.class),rs.getObject(3,UUID.class),GitHubApp.id(rs.getString(4)),rs.getLong(5),
             rs.getLong(6),rs.getBoolean(7),rs.getString(8)),proof,provider,digest,session).stream().findFirst().orElseThrow(()->new Failure(403));
     }
+    private void uncertain(Plan p) {
+        sql.queryForObject("SELECT github_uncertain(?,?,?)",Object.class,proof,p.id,p.version);
+    }
     private void apply(Plan plan,UUID sid,String data,UUID trace) {
         sql.queryForObject("SELECT github_apply(?,?,?,?,?::jsonb,?)",Object.class,proof,plan.id,plan.version,sid,data,trace);
     }
@@ -105,6 +108,7 @@ final class Mirror implements Repositories {
             if (docs.isEmpty()) throw new Failure(403);
         } catch (Failure f) {
             if (p.used && f.status==403) apply(p,null,null,trace);
+            else if (p.used) uncertain(p);
             throw f;
         }
         String snapshot=mapper.writeValueAsString(docs);
@@ -171,7 +175,7 @@ final class Mirror implements Repositories {
                 var docs=app.snapshot(provider,p.owner,p.subject);
                 snapshot=docs.isEmpty()?null:mapper.writeValueAsString(docs);
             } catch (Failure e) {
-                if (e.status!=403) throw e;
+                if (e.status!=403) { uncertain(p); throw e; }
                 snapshot=null;
             }
             String data=snapshot;

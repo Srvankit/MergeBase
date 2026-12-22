@@ -56,6 +56,7 @@ final class Problems {
     ResponseEntity<Body> handle(Exception failure, HttpServletRequest request) {
         int status = switch (failure) {
             case com.mergebase.repositories.application.Repositories.Failure error -> error.status;
+            case com.mergebase.bounties.application.Governance.Failure error -> error.status;
             case com.mergebase.learning.application.Learning.Failure error -> error.status;
             case com.mergebase.organizations.application.Companies.Failure error -> error.status;
             case com.mergebase.admin.application.StaffAccess.Denied denied -> denied.status;

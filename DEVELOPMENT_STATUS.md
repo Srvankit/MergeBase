@@ -1,8 +1,12 @@
-# Development status · 2026-12-21
+# Development status · 2026-12-22
+
+## B07 · Bounty proposal governance · Local audit passed with documented limitations
+
+[Implementation report](docs/B07_IMPLEMENTATION_REPORT.md) and [approved decisions including D7 and D7.1](docs/BOUNTY_GOVERNANCE_ARCHITECTURE.md). V0015 brings storage to 27/53 tables. Seven new operations bring coverage to 34/73 mapped and 31 with success paths. Only the consent GET response adds a review projection. All 52 modules assessed, 71 applicable scenarios passed and nine deferred. V0016 separates refresh from authority interruption. The [final audit](docs/B07_FINAL_AUDIT.md) passed 172 backend and 603 frontend tests including ten F14 groups. Unobserved provider changes, stranded approvals and historical B03 login intermittency remain limitations. No funding or B08 work started.
 
 ## B06 · Learning and practice · Local audit passed with documented limitations
 
-[Implementation report](docs/B06_IMPLEMENTATION_REPORT.md) and [approved decisions](docs/LEARNING_CENTRE_ARCHITECTURE.md). V0014 brings storage to 23/53 canonical tables. Five learning operations bring coverage to 27/73 mapped with 24 success paths. No production seed, code runner, real contributions or financial effects. Full history delivery requires contract review before B16. All 44 modules assessed and 60 applicable scenarios passed. The [final audit](docs/B06_FINAL_AUDIT.md) assessed 64 modules and passed all 40 additional scenarios. Local tests passed 155/155 backend and 603/603 frontend including all ten F14 groups. Five B06 clusters stopped and retained. The historical B03 denial did not recur and remains open for B17. B07 has not started.
+[Implementation report](docs/B06_IMPLEMENTATION_REPORT.md) and [approved decisions](docs/LEARNING_CENTRE_ARCHITECTURE.md). V0014 brings storage to 23/53 canonical tables. Five learning operations bring coverage to 27/73 mapped with 24 success paths. No production seed, code runner, real contributions or financial effects. Full history delivery requires contract review before B16. All 44 modules assessed and 60 applicable scenarios passed. The [final audit](docs/B06_FINAL_AUDIT.md) assessed 64 modules and passed all 40 additional scenarios. Local tests passed 155/155 backend and 603/603 frontend including all ten F14 groups. Five B06 clusters stopped and retained. The historical B03 denial did not recur and remains open for B17.
 
 ## B05 · GitHub repository synchronization · Local audit passed with documented limitations
 

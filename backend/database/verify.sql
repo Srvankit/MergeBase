@@ -60,6 +60,19 @@ BEGIN
        OR has_column_privilege('outbox','lease_token','SELECT')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0013')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0014')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0015')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0016')
+       OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
+            AND proname IN ('advance_authority','interrupt_repository','frozen_governance','governance_role','draft_view','proposal_view')
+            AND has_function_privilege(oid,'EXECUTE'))
+       OR EXISTS (SELECT FROM unnest(ARRAY['draft','proposal','specification','maintainer_consent']) t
+            WHERE has_table_privilege(t,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'))
+       OR (SELECT count(*) FROM pg_proc p WHERE pronamespace='mergebase'::regnamespace
+            AND proname IN ('governance_list','governance') AND prosecdef
+            AND proowner::regrole::text=current_database()||'_owner'
+            AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
+            AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
+                (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>2
        OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
             AND proname IN ('education_catalog_guard','education_tree','education_visible','education_subject',
                 'education_badge','education_rollup') AND has_function_privilege(oid,'EXECUTE'))
@@ -73,11 +86,11 @@ BEGIN
              AND NOT EXISTS (SELECT FROM aclexplode(p.proacl) acl WHERE acl.grantee=0))<>4
        OR (SELECT count(*) FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
            AND proname IN ('github_public','github_plan','github_apply','github_sequence','github_receive',
-               'github_claim','github_finish','github_due','github_route')
+               'github_claim','github_finish','github_due','github_route','github_uncertain')
            AND prosecdef AND proowner::regrole::text=current_database()||'_owner'
            AND proconfig @> ARRAY['search_path=pg_catalog, mergebase, pg_temp']
            AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
-               (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>9
+               (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>10
        OR has_sequence_privilege('github_nonce','USAGE,UPDATE')
        OR EXISTS (SELECT FROM pg_class WHERE relnamespace='mergebase'::regnamespace
            AND relname IN ('installation','repository','repository_grant','issue')

@@ -23,7 +23,7 @@ class ArchitectureTest {
         for (var source : classes) {
             if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController",
                     ROOT+"repositories.api.RepositoryController",ROOT+"organizations.api.CompanyController",
-                    ROOT+"learning.api.LearningController").contains(source.getName()))
+                    ROOT+"bounties.api.GovernanceController",ROOT+"learning.api.LearningController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -173,8 +173,9 @@ class ArchitectureTest {
                             .isIn(ROOT+"identity.infrastructure.GitHub$Direct",ROOT+"repositories.infrastructure.GitHubApp$Direct");
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
                     if (source.getName().equals(ROOT+"foundation.Problems")
-                            && target.equals(ROOT+"learning.application.Learning$Failure")) continue;
-                    if (source.getName().equals(ROOT+"learning.infrastructure.PostgresLearning")
+                            && Set.of(ROOT+"learning.application.Learning$Failure",
+                                ROOT+"bounties.application.Governance$Failure").contains(target)) continue;
+                    if (Set.of(ROOT+"learning.infrastructure.PostgresLearning",ROOT+"bounties.infrastructure.PostgresGovernance").contains(source.getName())
                             && (target.startsWith(ROOT+"identity.application.Identity")
                             || target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)"))) continue;
                     if (source.getName().equals(ROOT+"repositories.infrastructure.Mirror")

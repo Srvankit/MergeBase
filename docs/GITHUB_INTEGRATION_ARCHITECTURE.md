@@ -1,5 +1,9 @@
 # GitHub App, issue synchronization and webhook processing
 
+## B07 decisions 7 and 7.1
+
+See [authority continuity](BOUNTY_GOVERNANCE_ARCHITECTURE.md). V0016 tracks confirmed loss independently from the synchronization counter. A transient failure holds protected governance access until authoritative refresh. The 15-minute freshness limit still applies. A rename, evidence expiry or failed read alone does not revoke a grant. Reacquisition following suspension cannot revive past consent. Equivalent refresh cannot prove what happened between observations.
+
 BP21–24. OAuth authenticates a person. A distinct installation authorizes repository access. A grant joins a verified account subject to a repository and a current provider permission. Neither OAuth alone nor a typed repository name can grant consent or review. See [installation](../architecture/diagrams/07-install.mmd) and [sync](../architecture/diagrams/08-sync.mmd).
 
 ## B05 approved implementation decisions

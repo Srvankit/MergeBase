@@ -2,6 +2,12 @@
 
 See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
 
+## B07 · Individual bounty proposals and informed consent
+
+The product owner approved [the first six decisions](BOUNTY_GOVERNANCE_ARCHITECTURE.md). Sponsorship is individual, consent requires a different current B05 personal administrator, submitted terms are immutable, competing sponsors are allowed, only open discovered issues qualify and the protected consent GET includes a review projection. Funding and activation remain separate. See the [audit](B07_FINAL_AUDIT.md).
+
+**D7 and D7.1 approved.** Use a separate authority period. Preserve it across routine synchronization and expiry. Deny stale or uncertain access until independent refresh. Interrupt on material loss. Keep ambiguous legacy approvals historical. Require original-reviewer revocation for replacement of approved proposals. See the governance record for recovery limits and B08 revalidation.
+
 ## B06 · Educational evidence
 
 The [approved B06 decisions](LEARNING_CENTRE_ARCHITECTURE.md) separate educational evidence from economic and professional records. Lessons are self-reports. Grades measure exact answers within one immutable edition. Diagnostic matches concern a selection only. Private milestones establish no contribution, payout, recruitment or public credential rights. Review the owner-history contract before B16. See the [local audit](B06_FINAL_AUDIT.md).

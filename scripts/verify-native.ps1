@@ -52,8 +52,8 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,0 } else { 14,0 }
-        $b05Pending = $true
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,0 } else { 16,0 }
+        $upgradeIndex = 0
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
@@ -62,11 +62,15 @@ try {
             $b03 = !$baseline -and $profileName -eq 'test' -and $expected -eq 3
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
-            if ($expected -eq 1 -and $b05Pending) { $env:MB_VERIFY_BASELINE = 'b05'; $b05Pending = $false }
+            if ($expected -eq 1) {
+                if ($upgradeIndex -lt 3) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07')[$upgradeIndex] }
+                $upgradeIndex++
+            }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
-            if ($baseline -or $b02 -or $b03) {
-                $rehearsal = if ($b03) { 'src/test/resources/company-upgrade.sql' } elseif ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
+            $b07 = $expected -eq 1 -and $upgradeIndex -eq 3
+            if ($baseline -or $b02 -or $b03 -or $b07) {
+                $rehearsal = if ($b07) { 'src/test/resources/governance-upgrade.sql' } elseif ($b03) { 'src/test/resources/company-upgrade.sql' } elseif ($b02) { 'src/test/resources/operator-upgrade.sql' } else { 'src/test/resources/upgrade.sql' }
                 $env:MB_MIGRATION_PASSWORD = $null
                 $env:MB_DB_PASSWORD = $testApp
                 try {
@@ -109,16 +113,17 @@ try {
     # Compare durable state across an orderly restart of only this invocation's cluster.
     $env:MB_DB_PASSWORD = $null
     $snapshot = @'
-SELECT jsonb_build_array(
+SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
   (SELECT test_identity_snapshot()),
   (SELECT test_operator_snapshot()),
   (SELECT test_company_snapshot()),
   (SELECT test_education_snapshot()),
+  (SELECT test_governance_snapshot()),
   (SELECT test_mirror_snapshot()),
   (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),
   (SELECT jsonb_agg(jsonb_build_array(id,next_run,attempts,leased,delivered_at,parked) ORDER BY id) FROM outbox),
-  (SELECT jsonb_agg(event_id ORDER BY event_id) FROM consumer_receipt))
+  (SELECT jsonb_agg(event_id ORDER BY event_id) FROM consumer_receipt)) END
 '@
     function Get-DurableState {
         $env:PGPASSWORD = $testApp

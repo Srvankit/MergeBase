@@ -32,7 +32,7 @@ BP11–15, BP17. Relative to /api/v1. Each row names the policy evaluated on eve
 | bounties | POST /proposals | propose | funder | Proposal | Receipt |
 | bounties | GET /me/proposals | proposals | funder | - | ProposalView[] |
 | bounties | GET /bounties/{id}/specification | spec | public | - | Spec |
-| bounties | GET /proposals/{id}/consent | consent | party | - | Decision |
+| bounties | GET /proposals/{id}/consent | consent | party | - | ConsentReview |
 | bounties | POST /proposals/{id}/consent | decideConsent | maintainer | Consent | Decision |
 | repositories | GET /me/repositories | governance | maintainer | - | Governance[] |
 | competition | GET /bounties/{id}/eligibility | eligibility | hunter | - | Eligibility |
