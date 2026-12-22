@@ -1,5 +1,9 @@
 # MergeBase
 
+## B08 · Funding and activation
+
+[Local financial simulation](docs/FUNDING_ACTIVATION_ARCHITECTURE.md) covers signed status evidence, holds and balanced activation journals. See the [final local audit](docs/B08_FINAL_AUDIT.md) for issue quarantine and unresolved obligations. No live provider or real collection.
+
 ## B07 · Bounty proposal governance
 
 [Individual sponsorship and independent review](docs/BOUNTY_GOVERNANCE_ARCHITECTURE.md) are implemented locally. The [final audit](docs/B07_FINAL_AUDIT.md) documents the verification scope. The frontend remains simulated. No funding, paid activation or contribution workflow is enabled by consent.

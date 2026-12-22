@@ -1,5 +1,9 @@
 # Development status · 2026-12-22
 
+## B08 · Funding and activation · Local audit passed with documented limitations
+
+[Implementation report](docs/B08_IMPLEMENTATION_REPORT.md) and [approved decisions](docs/FUNDING_ACTIVATION_ARCHITECTURE.md). V0017 brings canonical storage to 32/53 tables. Five local simulation operations bring mapping to 39/73. V0018 adds immutable issue quarantine. The [final audit](docs/B08_FINAL_AUDIT.md) covers 185 backend and 603 frontend tests, 788 total. Disputed possible obligations remain unresolved pending explicit policy. No B09, financial launch or real payment authorization.
+
 ## B07 · Bounty proposal governance · Local audit passed with documented limitations
 
 [Implementation report](docs/B07_IMPLEMENTATION_REPORT.md) and [approved decisions including D7 and D7.1](docs/BOUNTY_GOVERNANCE_ARCHITECTURE.md). V0015 brings storage to 27/53 tables. Seven new operations bring coverage to 34/73 mapped and 31 with success paths. Only the consent GET response adds a review projection. All 52 modules assessed, 71 applicable scenarios passed and nine deferred. V0016 separates refresh from authority interruption. The [final audit](docs/B07_FINAL_AUDIT.md) passed 172 backend and 603 frontend tests including ten F14 groups. Unobserved provider changes, stranded approvals and historical B03 login intermittency remain limitations. No funding or B08 work started.

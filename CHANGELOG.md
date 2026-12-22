@@ -1,5 +1,11 @@
 # Changelog
 
+## B08 · Funding and activation · Unreleased
+
+- Added local simulation of funding initiation, signed reconciliation, unallocated holds, balanced journals and guarded activation in V0017.
+- Added V0018 issue quarantine for contradictory confirmations, preserved historical accounting and bound continuation cursors to projection membership. See the [local audit](docs/B08_FINAL_AUDIT.md).
+- Preserved B07 consent continuity, drafts and the five F17 finance contracts. No live financial integration.
+
 ## B07 · Bounty proposal governance · Unreleased
 
 - Separated synchronization versions from consent continuity in V0016. Deny stale or inconclusive authority until independent refresh. Preserve historical decisions after confirmed loss without automatic revival.

@@ -62,6 +62,16 @@ BEGIN
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0014')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0015')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0016')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0017')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0018')
+       OR has_function_privilege('preserve_discrepancy()','EXECUTE')
+       OR EXISTS (SELECT FROM pg_class WHERE relnamespace='mergebase'::regnamespace
+           AND relname IN ('funding','bounty','ledger_account','posting','journal')
+           AND (has_any_column_privilege(oid,'SELECT,INSERT,UPDATE') OR has_table_privilege(oid,'DELETE,TRUNCATE')))
+       OR (SELECT count(*) FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
+           AND proname IN ('finance_begin','finance_read','finance_step','finance_delivery') AND prosecdef
+           AND has_function_privilege(oid,'EXECUTE') AND NOT EXISTS
+             (SELECT FROM aclexplode(coalesce(proacl,acldefault('f',proowner))) acl WHERE acl.grantee=0))<>4
        OR EXISTS (SELECT FROM pg_proc WHERE pronamespace='mergebase'::regnamespace
             AND proname IN ('advance_authority','interrupt_repository','frozen_governance','governance_role','draft_view','proposal_view')
             AND has_function_privilege(oid,'EXECUTE'))

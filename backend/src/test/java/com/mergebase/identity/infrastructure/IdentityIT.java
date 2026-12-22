@@ -49,12 +49,14 @@ class IdentityIT {
     private ObjectMapper mapper;
     private JdbcTemplate sql;
 
+    private final String paymentKey=Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32));
     @BeforeAll void start() {
         var app=new SpringApplication(MergeBaseApplication.class);
         var properties=new HashMap<>(GatewayFixture.properties());
         properties.putAll(Map.of("MB_GITHUB_ENABLED","true","MB_GITHUB_CLIENT_ID","fixture",
                 "MB_GITHUB_REDIRECT",ORIGIN+"/api/v1/oauth/callback","MB_GITHUB_CLIENT_SECRET",secret));
         properties.putAll(github.properties());
+        properties.put("MB_SIM_PAYMENT_KEY",paymentKey);
         app.addInitializers(c -> github.register((GenericApplicationContext)c));
         app.setDefaultProperties(properties);
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean("isolated",GitHub.Transport.class,
@@ -1555,6 +1557,341 @@ class IdentityIT {
 
         private String submit(Browser b,Project project) throws Exception {
             return check(post(b,PROPOSE,proposal(project.issue)),200).path("id").asString();
+        }
+
+        private static final String FUND="{\"edition\":1,\"confirmed\":true}";
+        private String finance(UUID id,String mode) {
+            return sql.queryForObject("SELECT test_finance(?,?)",String.class,id,mode);
+        }
+        private HttpResponse<String> payment(UUID id,UUID event,String status,int amount) throws Exception {
+            return snapshot(id,event,status,amount,id,"USD");
+        }
+        private HttpResponse<String> snapshot(UUID id,UUID event,String status,int amount,UUID operation,String currency) throws Exception {
+            String data="""
+                {"event":"%s","funding":"%s","operation":"sim-%s","amount":%d,"currency":"%s","state":"%s"}
+                """.formatted(event,id,operation,amount,currency,status);
+            var mac=javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(Base64.getDecoder().decode(paymentKey),"HmacSHA256"));
+            var signature=mac.doFinal(("payment-sim.v1:"+event+":"+data).getBytes(UTF_8));
+            return send("/hooks/payments",null,data,"Provider-Delivery",event.toString(),
+                    "Provider-Signature","sim-v1="+HexFormat.of().formatHex(signature));
+        }
+
+        private String approve(Browser b,Project p,Browser reviewer) throws Exception {
+            String path=PROPOSE+"/"+submit(b,p);
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            return path;
+        }
+        private UUID initiate(Browser b,String path) throws Exception {
+            var receipt=check(post(tagged(b,path+"/consent"),path+"/funding",FUND),202);
+            assertThat(receipt.get("state").asString()).isEqualTo("pending");
+            assertThat(receipt.get("amount").get("minorUnits").asInt()).isEqualTo(2756);
+            return UUID.fromString(receipt.get("id").asString());
+        }
+
+        private UUID failedAttempt(Browser a,String path) throws Exception {
+            var id=initiate(a,path);
+            check(payment(id,UUID.randomUUID(),"failed",2756),202);
+            assertThat(finance(id,"read")).startsWith("failed:clear:0:0:");
+            return id;
+        }
+
+        @Test void independentFinancialReconciliation() throws Exception {
+            var p=project(6320);
+            var a=funder(6420);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            String pid=check(post(a,PROPOSE,proposal(p.issue).replace("2505","10000")),200).get("id").asString();
+            String path=PROPOSE+"/"+pid;
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            var intent=check(post(tagged(a,path+"/consent"),path+"/funding",FUND),202);
+            var id=UUID.fromString(intent.get("id").asString());
+            assertThat(intent.path("amount").path("minorUnits").asInt()).isEqualTo(11000);
+            var event=UUID.randomUUID();
+            recordState(pid,"expire");
+            check(payment(id,event,"confirmed",11000),202);
+            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=0,obligation=0,unallocated=-11000");
+            refresh(p,"ok");
+            check(payment(id,event,"confirmed",11000),202);
+            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=-1000,obligation=-10000,unallocated=0");
+        }
+
+        @Test void delayedConfirmationQuarantine() throws Exception {
+            var p=project(6321);
+            var a=funder(6421);
+            var b=funder(6422);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            String first=approve(a,p,reviewer), second=approve(b,p,reviewer);
+            var id=failedAttempt(a,first);
+            var event=UUID.randomUUID();
+            check(snapshot(id,event,"confirmed",2756,UUID.randomUUID(),"USD"),409);
+            check(payment(id,UUID.randomUUID(),"confirmed",2757),409);
+            check(snapshot(id,UUID.randomUUID(),"confirmed",2756,id,"EUR"),409);
+            check(send("/hooks/payments",null,"{}","Provider-Delivery",event.toString(),
+                    "Provider-Signature","sim-v1="+"0".repeat(64)),401);
+            assertThat(finance(id,"disputed")).isEqualTo("0:0:0");
+            sql.update("INSERT INTO test_fault VALUES ('funding.changed.v1')");
+            var late=UUID.randomUUID();
+            try { check(payment(id,late,"confirmed",2756),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(finance(id,"disputed")).isEqualTo("0:0:0");
+            check(payment(id,late,"confirmed",2756),409);
+            check(payment(id,late,"confirmed",2756),409);
+            assertThat(finance(id,"disputed")).isEqualTo("1:1:1");
+            assertThatThrownBy(()->finance(id,"release")).isInstanceOf(DataAccessException.class);
+            context.close();
+            start();
+            assertThat(finance(id,"disputed")).isEqualTo("1:1:1");
+            assertThat(finance(id,"read")).startsWith("failed:conflict:0:0:");
+            refresh(p,"ok");
+            check(post(tagged(b,second+"/consent"),second+"/funding",FUND),409);
+            check(post(tagged(a,first+"/consent"),first+"/funding",FUND),409);
+            var other=project(6322);
+            var unrelated=initiate(a,approve(a,other,role(other.owner.browser,"Maintainer")));
+            check(payment(unrelated,UUID.randomUUID(),"confirmed",2756),202);
+            assertThat(finance(unrelated,"read")).startsWith("confirmed:clear:1:3:");
+        }
+
+        @Test void existingObligations() throws Exception {
+            var a=funder(6423);
+            var b=funder(6424);
+            int subject=6323;
+            for (String phase:List.of("pending","unknown","held","active")) {
+                var p=project(subject++);
+                var reviewer=role(p.owner.browser,"Maintainer");
+                var id=failedAttempt(a,approve(a,p,reviewer));
+                var second=approve(b,p,reviewer);
+                var next=initiate(b,second);
+                var event=UUID.randomUUID();
+                if (phase.equals("unknown")) check(payment(next,UUID.randomUUID(),"unknown",2756),202);
+                if (phase.equals("held")) recordState(second.substring(PROPOSE.length()+1),"expire");
+                if (phase.equals("held") || phase.equals("active")) check(payment(next,event,"confirmed",2756),202);
+                var before=finance(next,"read");
+                check(payment(id,UUID.randomUUID(),"confirmed",2756),409);
+                assertThat(finance(next,"read")).isEqualTo(before);
+                if (phase.equals("held")) refresh(p,"ok");
+                check(payment(next,event,"confirmed",2756),202);
+                check(payment(next,event,"confirmed",2756),202);
+                assertThat(finance(id,"read")).startsWith("failed:conflict:0:0:");
+                if (phase.equals("active")) {
+                    assertThat(finance(next,"read")).isEqualTo(before).startsWith("confirmed:clear:1:3:");
+                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=-251,obligation=-2505,unallocated=0");
+                } else {
+                    assertThat(finance(next,"read")).matches("confirmed:(allocation|uncertain):0:1:0:.*");
+                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=0,obligation=0,unallocated=-2756");
+                }
+            }
+        }
+
+        @Test void quarantineOrdering() throws Exception {
+            var a=funder(6425);
+            var b=funder(6426);
+            var p=project(6327);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var id=failedAttempt(a,approve(a,p,reviewer));
+            var second=approve(b,p,reviewer);
+            var ready=tagged(b,second+"/consent");
+            var pair=race(()->payment(id,UUID.randomUUID(),"confirmed",2756),()->post(ready,second+"/funding",FUND));
+            assertThat(pair.getFirst().statusCode()).isEqualTo(409);
+            // Initiation may commit first, or observe the already committed quarantine.
+            assertThat(pair.get(1).statusCode()).isIn(202,409);
+            assertThat(finance(id,"disputed")).isEqualTo("1:1:1");
+            check(post(ready,second+"/funding",FUND),409);
+            var other=project(6328);
+            var owner=role(other.owner.browser,"Maintainer");
+            var failed=failedAttempt(a,approve(a,other,owner));
+            var competing=initiate(b,approve(b,other,owner));
+            var event=UUID.randomUUID();
+            var results=race(()->payment(failed,UUID.randomUUID(),"confirmed",2756),
+                    ()->payment(competing,event,"confirmed",2756));
+            assertThat(results.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(409,202);
+            var committed=finance(competing,"read");
+            assertThat(committed).matches("confirmed:(allocation:0:1|clear:1:3):0:.*");
+            check(payment(competing,event,"confirmed",2756),202);
+            assertThat(finance(competing,"read")).isEqualTo(committed);
+            assertThat(finance(failed,"disputed")).isEqualTo("1:1:1");
+        }
+
+        @Test void fundingRaceAndRecovery() throws Exception {
+            var p=project(6301);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var a=funder(6401);
+            var b=funder(6402);
+            var first=approve(a,p,reviewer);
+            var second=approve(b,p,reviewer);
+            var ta=tagged(a,first+"/consent");
+            var tb=tagged(b,second+"/consent");
+            var pair=race(()->post(ta,first+"/funding",FUND),()->post(tb,second+"/funding",FUND));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(202,409);
+            UUID id=UUID.fromString(check(pair.stream().filter(r->r.statusCode()==202).findFirst().orElseThrow(),202)
+                    .get("id").asString());
+            check(payment(id,UUID.randomUUID(),"unknown",2756),202);
+            check(post(tb,second+"/funding",FUND),409);
+            context.close();
+            start();
+            assertThat(finance(id,"read")).startsWith("unknown:clear:0:0:");
+            check(payment(id,UUID.randomUUID(),"failed",2756),202);
+            var next=initiate(a,first);
+            var e=UUID.randomUUID();
+            var confirmations=race(()->payment(next,e,"confirmed",2756),()->payment(next,e,"confirmed",2756));
+            for (var r:confirmations) check(r,202);
+            assertThat(finance(next,"read")).isEqualTo("confirmed:clear:1:3:0:4");
+            check(post(tb,second+"/funding",FUND),409);
+            finance(next,"pause");
+            check(post(tb,second+"/funding",FUND),409);
+            for (String mode:List.of("tamper","currency","rewrite","regress"))
+                assertThatThrownBy(()->finance(next,mode)).isInstanceOf(DataAccessException.class);
+            check(payment(next,e,"failed",2756),409);
+            assertThat(finance(next,"read")).startsWith("confirmed:conflict:1:3:0:");
+        }
+
+        @Test void fundingAuthorization() throws Exception {
+            var p=project(6302);
+            var a=funder(6403);
+            var b=funder(6404);
+            String path=PROPOSE+"/"+submit(a,p),url=path+"/funding";
+            var expired=funder(6410);
+            var session=tagged(expired,"/session");
+            check(post(session,"/session/end",CONFIRM),200);
+            assertThat(post(session,url,FUND).statusCode()).isIn(401,403);
+            check(send(url,null,FUND),403);
+            check(send("/funding/"+UUID.randomUUID(),null,null),401);
+            check(post(p.owner.browser,url,FUND),403);
+            check(post(b,url,FUND),403);
+            var before=tagged(a,path+"/consent");
+            check(post(before,url,FUND),409);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            check(post(before,url,FUND),412);
+            var tagged=tagged(a,path+"/consent");
+            for (String field:List.of("fee","total","reward","eligible","currency","specificationId"))
+                check(post(tagged,url,FUND.replace("}",",\""+field+"\":1}")),400);
+            check(post(tagged,url,FUND.replace("1","2")),412);
+            var key=UUID.randomUUID();
+            sql.update("INSERT INTO test_fault VALUES ('funding.changed.v1')");
+            try { check(post(tagged,url,FUND,key),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            var result=check(post(tagged,url,FUND,key),202);
+            var id=UUID.fromString(result.get("id").asString());
+            assertThat(check(post(tagged,url,FUND,key),202)).isEqualTo(result);
+            check(send("/funding/"+id,b.cookie,null),404);
+            assertThat(check(send("/funding/"+id,a.cookie,null),200)).isEqualTo(result);
+            assertThat(check(send("/me/transactions",b.cookie,null),200).get("items").size()).isZero();
+            assertThat(check(send("/me/projects",a.cookie,null),200).toString()).contains(id.toString())
+                .doesNotContain("settlement","refund","provider","authority_period");
+            check(send("/hooks/payments",null,"{}"),401);
+            check(snapshot(id,UUID.randomUUID(),"confirmed",2756,UUID.randomUUID(),"USD"),409);
+            check(snapshot(id,UUID.randomUUID(),"confirmed",2756,id,"EUR"),409);
+            check(payment(id,UUID.randomUUID(),"confirmed",2755),409);
+            assertThat(finance(id,"read")).startsWith("unknown:conflict:0:0:");
+            control(p.owner.uid,"company-off");
+            check(post(tagged,url,FUND,key),404);
+        }
+
+        @Test void allocationRecovery() throws Exception {
+            var p=project(6303);
+            var a=funder(6405);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            String path=approve(a,p,reviewer);
+            var id=initiate(a,path);
+            var e=UUID.randomUUID();
+            recordState(path.substring(PROPOSE.length()+1),"expire");
+            check(payment(id,e,"confirmed",2756),202);
+            assertThat(finance(id,"read")).startsWith("confirmed:uncertain:0:1:0:");
+            assertThatThrownBy(()->finance(id,"unbalanced")).isInstanceOf(DataAccessException.class);
+            refresh(p,"ok");
+            sql.update("INSERT INTO test_fault VALUES ('bounty.changed.v1')");
+            try { check(payment(id,e,"confirmed",2756),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(finance(id,"read")).startsWith("confirmed:uncertain:0:1:0:");
+            check(payment(id,e,"confirmed",2756),202);
+            check(payment(id,e,"confirmed",2756),202);
+            assertThat(finance(id,"read")).startsWith("confirmed:clear:1:3:0:");
+        }
+
+        @Test void blockedConfirmation() throws Exception {
+            var a=funder(6406);
+            int subject=6304;
+            for (String mode:List.of("revoke","close","transfer")) {
+                var p=project(subject++);
+                var reviewer=role(p.owner.browser,"Maintainer");
+                String path=approve(a,p,reviewer);
+                var id=initiate(a,path);
+                if (mode.equals("revoke"))
+                    check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Revoked")),200);
+                else if (mode.equals("close")) recordState(path.substring(PROPOSE.length()+1),"close");
+                else refresh(p,"transfer");
+                check(payment(id,UUID.randomUUID(),"confirmed",2756),202);
+                assertThat(finance(id,"read")).matches("confirmed:(source|authority|continuity):0:1:0:.*");
+                assertThat(check(send("/funding/"+id,a.cookie,null),200).get("state").asString()).isEqualTo("confirmed");
+            }
+        }
+
+        @Test void fundingBoundaries() throws Exception {
+            var a=funder(6407);
+            int subject=6307;
+            for (int reward:List.of(2500,500000)) {
+                var p=project(subject++);
+                var reviewer=role(p.owner.browser,"Maintainer");
+                var data=proposal(p.issue).replace("2505",Integer.toString(reward));
+                String path=PROPOSE+"/"+check(post(a,PROPOSE,data),200).get("id").asString();
+                String consent=path+"/consent";
+                check(post(tagged(reviewer,consent),consent,verdict("Granted")),200);
+                String draft="{\"issueId\":\""+p.issue+"\",\"step\":1,\"fields\":{\"title\":\"Implement a useful adapter\"}}";
+                check(post(tagged(a,DRAFTS),DRAFTS,draft),200);
+                var before=check(send(DRAFTS,a.cookie,null),200);
+                var original=tagged(a,consent);
+                refresh(p,"ok");
+                check(post(original,path+"/funding",FUND),412);
+                var live=tagged(a,consent);
+                var key=UUID.randomUUID();
+                var response=check(post(live,path+"/funding",FUND,key),202);
+                var fid=UUID.fromString(response.get("id").asString());
+                int gross=reward==2500?2750:550000;
+                assertThat(response.get("amount").get("minorUnits").asInt()).isEqualTo(gross);
+                check(payment(fid,UUID.randomUUID(),"pending",gross),202);
+                refresh(p,"ok");
+                check(post(tagged(a,consent),path+"/funding",FUND,key),409);
+                check(payment(fid,UUID.randomUUID(),reward==2500?"failed":"confirmed",gross),202);
+                assertThat(check(send(DRAFTS,a.cookie,null),200)).isEqualTo(before);
+            }
+            var page=check(send("/me/transactions?limit=1",a.cookie,null),200);
+            var next=check(send("/me/transactions?limit=1&cursor="+page.get("nextCursor").asString(),a.cookie,null),200);
+            assertThat(page.get("items")).isNotEqualTo(next.get("items"));
+            check(send("/me/transactions?limit=1&cursor="+page.get("nextCursor").asString()+"x",a.cookie,null),400);
+        }
+
+        @Test void fundingAuthorityLoss() throws Exception {
+            var p=project(6309);
+            var a=funder(6408);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            String path=approve(a,p,reviewer);
+            var id=initiate(a,path);
+            var e=UUID.randomUUID();
+            control(id(a),"restrict");
+            check(payment(id,e,"confirmed",2756),202);
+            assertThat(finance(id,"read")).startsWith("confirmed:authority:0:1:0:");
+            assertThat(send("/funding/"+id,a.cookie,null).statusCode()).isIn(401,403);
+        }
+
+        @Test void fundingDecisionGuards() throws Exception {
+            var p=project(6310);
+            var a=funder(6409);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            check(post(a,PROPOSE+"/"+UUID.randomUUID()+"/funding",FUND),404);
+            String path=PROPOSE+"/"+submit(a,p);
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Denied")),200);
+            check(post(tagged(a,path+"/consent"),path+"/funding",FUND),409);
+            path=approve(a,p,reviewer);
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Revoked")),200);
+            check(post(tagged(a,path+"/consent"),path+"/funding",FUND),409);
+            path=approve(a,p,reviewer);
+            var id=initiate(a,path);
+            check(send("/hooks/payments",null,"{}","Provider-Signature","sim-v1="+"0".repeat(64),
+                "Provider-Delivery",UUID.randomUUID().toString()),401);
+            var e=UUID.randomUUID();
+            check(payment(id,e,"unknown",2756),202);
+            check(payment(id,e,"confirmed",2756),409);
+            assertThat(finance(id,"read")).startsWith("unknown:conflict:0:0:");
         }
 
         @Test void immutableReview() throws Exception {

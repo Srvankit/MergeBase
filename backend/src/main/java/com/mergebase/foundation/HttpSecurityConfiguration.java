@@ -79,7 +79,7 @@ class HttpSecurityConfiguration {
                 .cors(c -> c.configurationSource(source))
                 .sessionManagement(s -> s.sessionCreationPolicy(org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
                 .addFilterBefore(participants,org.springframework.security.web.csrf.CsrfFilter.class)
-                .csrf(c -> c.csrfTokenRepository(participants).ignoringRequestMatchers("/api/v1/hooks/github")
+                .csrf(c -> c.csrfTokenRepository(participants).ignoringRequestMatchers("/api/v1/hooks/github","/api/v1/hooks/payments")
                     .csrfTokenRequestHandler(new org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler()))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -89,7 +89,7 @@ class HttpSecurityConfiguration {
                     .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                             "/actuator/health/readiness").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK,"/api/v1/companies/*","/api/v1/repositories").permitAll()
-                    .requestMatchers(HttpMethod.POST, ParticipantFilter.START,"/api/v1/hooks/github").permitAll()
+                    .requestMatchers(HttpMethod.POST, ParticipantFilter.START,"/api/v1/hooks/github","/api/v1/hooks/payments").permitAll()
                     .requestMatchers(HttpMethod.GET,"/api/v1/learning").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.READ).authenticated()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.WRITE).authenticated()

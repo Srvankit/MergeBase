@@ -387,6 +387,50 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
 $$;
 REVOKE ALL ON FUNCTION test_grades(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_grades(uuid,uuid) TO mergebase_test_app;
+CREATE FUNCTION test_finance_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(jsonb_build_array((SELECT jsonb_agg(f ORDER BY id) FROM funding f),
+        (SELECT jsonb_agg(b ORDER BY id) FROM bounty b),(SELECT jsonb_agg(j ORDER BY id) FROM journal j),
+        (SELECT jsonb_agg(p ORDER BY id) FROM posting p),
+        (SELECT jsonb_agg(w ORDER BY id) FROM webhook_receipt w WHERE disputed_issue IS NOT NULL))::text)
+$$;
+CREATE FUNCTION test_finance(fid uuid,mode text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF mode='balances' THEN
+        RETURN (SELECT string_agg(code||'='||balance,',' ORDER BY code) FROM (
+            SELECT a.code,coalesce(sum(x.signed_minor),0) balance FROM ledger_account a
+            LEFT JOIN (SELECT p.* FROM posting p JOIN journal j ON j.id=p.journal_id
+                JOIN funding f ON f.provider_ref=j.reconciliation_ref WHERE f.id=fid) x ON x.ledger_id=a.id
+            GROUP BY a.code) totals);
+    ELSIF mode='disputed' THEN
+        RETURN (SELECT concat_ws(':',count(*),count(DISTINCT w.body_digest),
+            (SELECT count(*) FROM audit_event WHERE action='funding.discrepancy' AND resource_key='funding:'||fid))
+            FROM webhook_receipt w JOIN funding f ON f.id=w.disputed_funding
+            JOIN webhook_receipt original ON original.id=f.evidence
+            JOIN specification s ON s.id=f.spec_id JOIN proposal p ON p.id=s.proposal_id
+            WHERE f.id=fid AND original.event_name='failed' AND w.event_name='confirmed'
+                AND w.disputed_issue=p.issue_id AND w.body_digest<>original.body_digest);
+    ELSIF mode='release' THEN
+        UPDATE webhook_receipt SET conflict=false WHERE disputed_funding=fid;
+    ELSIF mode='unbalanced' THEN
+        INSERT INTO journal(operation_key,reconciliation_ref) VALUES('fee:'||fid,'sim-'||fid);
+    ELSIF mode='tamper' THEN UPDATE posting SET signed_minor=1;
+    ELSIF mode='currency' THEN INSERT INTO ledger_account(code,currency) VALUES('invalid','EUR');
+    ELSIF mode='rewrite' THEN UPDATE journal SET operation_key='rewrite';
+    ELSIF mode='regress' THEN UPDATE funding SET state='pending',version=version+1 WHERE id=fid;
+    ELSIF mode='pause' THEN UPDATE bounty SET status='paused',version=version+1 WHERE funding_id=fid;
+    END IF;
+    RETURN (SELECT concat_ws(':',f.state,coalesce(f.hold_reason,'clear'),
+        (SELECT count(*) FROM bounty WHERE funding_id=fid),
+        (SELECT count(*) FROM journal WHERE reconciliation_ref=f.provider_ref),
+        (SELECT coalesce(sum(signed_minor),0) FROM posting p JOIN journal j ON j.id=p.journal_id
+            WHERE j.reconciliation_ref=f.provider_ref),
+        (SELECT count(*) FROM outbox WHERE aggregate_key=f.id::text AND event_type='funding.changed.v1'))
+        FROM funding f WHERE f.id=fid);
+END $$;
+REVOKE ALL ON FUNCTION test_finance_snapshot(),test_finance(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_finance_snapshot(),test_finance(uuid,text) TO mergebase_test_app;
 CREATE FUNCTION test_governance_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT md5(jsonb_build_array((SELECT jsonb_agg(d ORDER BY id) FROM draft d),

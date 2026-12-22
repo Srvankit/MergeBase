@@ -69,7 +69,12 @@ public class Database {
             }
             if (!migration) {
                 try (var rows = stmt.executeQuery(
-                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012','0013','0014','0015','0016')"
+                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012','0013','0014','0015','0016','0017','0018')"
+                        + " AND NOT has_any_column_privilege('mergebase.funding','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.bounty','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.posting','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.journal','INSERT,UPDATE,SELECT')"
+                        + " AND NOT has_any_column_privilege('mergebase.ledger_account','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.draft','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.proposal','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.specification','INSERT,UPDATE,SELECT')"
@@ -101,7 +106,7 @@ public class Database {
                         + " AND has_function_privilege('mergebase.finish_event(uuid,uuid,text,integer)','EXECUTE')"
                         + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
                         + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
-                    if (!rows.next() || rows.getInt(1)!=16) throw new SQLException();
+                    if (!rows.next() || rows.getInt(1)!=18) throw new SQLException();
                 }
             }
             return pool;
@@ -129,6 +134,10 @@ public class Database {
                 config.target("14");
             if ("b07".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
                 config.target("15");
+            if ("b08".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("16");
+            if ("b08audit".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("17");
             String staff=env.getOrDefault("MB_OPERATOR_PROOF","");
             if (!staff.matches("[A-Za-z0-9+/=_-]{43,128}") || staff.equals(env.get("MB_IDENTITY_PROOF")))
                 throw new IllegalStateException("Independent operator capability required");
