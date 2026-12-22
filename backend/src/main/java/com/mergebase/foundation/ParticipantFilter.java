@@ -14,8 +14,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenRepository {
     static final String ROOT="/api/v1";
     static final String LEARNING=ROOT+"/me/learning", SEATS=ROOT+"/me/organizations", PROFILE=ROOT+"/organizations/*/profile";
-    static final String[] READ={ROOT+"/session",ROOT+"/me/settings",SEATS,LEARNING};
-    static final String[] WRITE={LEARNING,ROOT+"/me/assessments",ROOT+"/me/practice",ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
+    static final String DRAFTS=ROOT+"/me/drafts", PROPOSALS=ROOT+"/me/proposals", CONSENT=ROOT+"/proposals/*/consent";
+    static final String[] READ={DRAFTS,PROPOSALS,CONSENT,ROOT+"/session",ROOT+"/me/settings",SEATS,LEARNING};
+    static final String[] WRITE={DRAFTS,ROOT+"/me/drafts/*/discard",ROOT+"/proposals",CONSENT,
+            LEARNING,ROOT+"/me/assessments",ROOT+"/me/practice",ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
             ROOT+"/me/onboarding",ROOT+"/me/completion",ROOT+"/session/role",ROOT+"/me/settings",ROOT+"/repositories/installations",PROFILE};
     static final String START=ROOT+"/oauth/start", CALLBACK=ROOT+"/oauth/callback";
     static final Set<String> PATHS=new HashSet<>(List.of(START,CALLBACK));
@@ -60,7 +62,8 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
     @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)
             throws ServletException,IOException {
         String path=req.getRequestURI();
-        if (PATHS.contains(path) || path.matches("/api/v1/organizations/[^/]+/profile")) {
+        if (PATHS.contains(path) || path.matches("/api/v1/(me/drafts/[^/]+/discard|proposals/[^/]+/consent)")
+                || path.matches("/api/v1/organizations/[^/]+/profile")) {
             res.setHeader("Cache-Control","no-store");
             try { authenticate(req,res,path); }
             catch (Identity.Failure failure) { problems.reject(req,res,failure.status); return; }
@@ -77,11 +80,13 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
         boolean post="POST".equals(req.getMethod());
         if (post && (!origin.equals(req.getHeader("Origin")) || Collections.list(req.getHeaders("Origin")).size()!=1
                 || Collections.list(req.getHeaders(CSRF)).size()!=1)) throw new Identity.Failure(403);
-        if (req.getQueryString()!=null && !path.equals(CALLBACK) && !path.equals(SEATS) && !path.equals(LEARNING)) throw new Identity.Failure(400);
+        if (req.getQueryString()!=null && !path.equals(CALLBACK) && !path.equals(SEATS) && !path.equals(LEARNING)
+                && !path.equals(DRAFTS) && !path.equals(PROPOSALS)) throw new Identity.Failure(400);
         String credential=cookie(req,"__Host-mb");
         String browser=cookie(req,"__Host-flow");
         // POST activity is recorded only by change_identity inside the authorized transaction.
-        boolean activity=req.getMethod().equals("GET") && !path.equals(SEATS) && !path.equals(LEARNING) && List.of(READ).contains(path)
+        boolean activity=req.getMethod().equals("GET") && !path.equals(SEATS) && !path.equals(LEARNING) && !path.equals(DRAFTS)
+                && !path.equals(PROPOSALS) && List.of(READ).contains(path)
                 && !"cross-site".equals(req.getHeader("Sec-Fetch-Site"));
         var principal=identity.resolve(credential,activity);
         if (principal.isPresent()) {

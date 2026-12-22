@@ -2,6 +2,14 @@
 
 B03 adds the [isolated operator security boundary](../docs/B03_IMPLEMENTATION_REPORT.md). B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
 
+## B07 proposal governance
+
+See [approved governance decisions](../docs/BOUNTY_GOVERNANCE_ARCHITECTURE.md) and the [implementation report](../docs/B07_IMPLEMENTATION_REPORT.md). V0016 adds [authority continuity](../docs/B07_FINAL_AUDIT.md) and leaves earlier decisions without inferred periods. V0015 uses the existing identity capability and B05 records. No live credentials are needed for the isolated suite. Use a fresh disposable database for every verification.
+
+Read /api/v1/me/drafts for a collection ETag. Send If-Match for save and discard. Omit id and version on creation. Echo both on edit. The saved issue is fixed. Steps 1–7 and up to 20 live drafts per sponsor follow the wizard. Submit complete issueId, spec and terms independently to /api/v1/proposals. All POSTs require participant session, origin, CSRF and UUID idempotency key. Reuse the original key and precondition only for an identical retry.
+
+Owner lists accept q, limit 1–100, newest or oldest sort, a five-minute signed cursor and URL-encoded step or status filter with comma alternatives. Read the protected consent view for an authorized, known proposal ID. Send the reviewer ETag and matching edition on decision. Responses are no-store. Never interpret an approval as payment. The operations-only OpenAPI file remains scoped to probes.
+
 ## B06 learning and practice
 
 See the [decision record](../docs/LEARNING_CENTRE_ARCHITECTURE.md) and [verification report](../docs/B06_IMPLEMENTATION_REPORT.md). The [final audit](../docs/B06_FINAL_AUDIT.md) records local acceptance. V0014 starts empty. Only the disposable native test profile installs test_curriculum. Never package or provision those examples as live content.
@@ -24,7 +32,7 @@ Lists accept q, newest or oldest sort, limit 1–100 (default 20), filter (URL-e
 
 Read the [B01 transaction and recovery report](../docs/B01_IMPLEMENTATION_REPORT.md) before integrating a caller. No worker is scheduled and no audit, receipt or dispatch HTTP route exists. Only trusted server code can supply the authorization callback. Never accept an actor, operation label or digest from the browser.
 
-The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012, V0013 and V0014 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql and company-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
+The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012, V0013, V0014, V0015 and V0016 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql, company-upgrade.sql and governance-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
 
 The native launcher also checks B01-only startup rejection and compares durable state across an orderly restart of its isolated server. No persistent service is restarted. Use poll with a handler for dispatch, consume for atomic local writes and finish only for RETRY or PARK. Do not log or transfer claims. The runtime is trusted to perform the declared processing. An ACK is a local declaration and cannot prove any remote outcome. See the [B01 audit](../docs/B01_FINAL_AUDIT.md).
 

@@ -1504,6 +1504,434 @@ class IdentityIT {
         }
         private String listing() throws Exception { return check(send("/repositories",null,null),200).toString(); }
 
+        private static final String DRAFTS="/me/drafts", PROPOSE="/proposals", OWN="/me/proposals";
+        private record Project(Member owner,String issue,long install,String setup,UUID key,UUID org) {}
+
+        private Project project(int subject) throws Exception {
+            var owner=company(""+subject);
+            var org=create(owner.sid,"govern-"+subject,UUID.randomUUID());
+            long install=subject+1000L;
+            var setup=registration(owner,org,install);
+            var key=UUID.randomUUID();
+            check(post(owner.browser,INSTALL,setup,key),200);
+            String issue=sql.queryForObject("SELECT test_ticket(?)",UUID.class,AppFixture.REPO+install-7001).toString();
+            return new Project(owner,issue,install,setup,key,org);
+        }
+
+        private Browser role(Browser b,String name) throws Exception {
+            control(id(b),name);
+            var r=send("/session",b.cookie,null);
+            check(r,200);
+            return authenticated(post(new Browser(b.cookie,b.csrf,header(r,"ETag")),"/session/role","{\"role\":\""+name+"\"}"));
+        }
+
+        private Browser funder(int n) throws Exception { return role(active(""+n,"fund-"+n),"Funder"); }
+
+        private String proposal(String issue) {
+            return """
+                    {"issueId":"%s","spec":{"title":"Implement a useful adapter","problem":"synthetic-governance-marker",
+                    "background":"Example","solution":"Add adapter","deliverables":["Adapter"],"criteria":["Compiles"],
+                    "tests":"Unit tests","constraints":"Local","exclusions":"Hosting","skills":"Java","contribution":"PR",
+                    "docs":"Readme","tech":["Example SDK"],"language":"Java","difficulty":"Intermediate"},
+                    "terms":{"mode":"limited-competition","slots":3,"durationDays":14,"rewardMinor":2505}}
+                    """.formatted(issue);
+        }
+
+        private String verdict(String state) {
+            return """
+                    {"decision":"%s","edition":1,"summary":"Documented decision","findings":"Reviewed scope","confirmed":true}
+                    """.formatted(state);
+        }
+
+        private Browser tagged(Browser b,String path) throws Exception {
+            var r=send(path,b.cookie,null);
+            check(r,200);
+            return new Browser(b.cookie,b.csrf,header(r,"ETag"));
+        }
+
+        private String recordState(String pid,String action) {
+            return sql.queryForObject("SELECT test_governance_check(?,?)",String.class,UUID.fromString(pid),action);
+        }
+
+        private String submit(Browser b,Project project) throws Exception {
+            return check(post(b,PROPOSE,proposal(project.issue)),200).path("id").asString();
+        }
+
+        @Test void immutableReview() throws Exception {
+            var project=project(6101);
+            var b=funder(6201);
+            var other=funder(6202);
+            String draft="{\"issueId\":\""+project.issue+"\",\"step\":1,\"fields\":{\"title\":\"Early\"}}";
+            var original=tagged(b,DRAFTS);
+            var key=UUID.randomUUID();
+            var saved=check(post(original,DRAFTS,draft,key),200);
+            assertThat(check(post(original,DRAFTS,draft,key),200)).isEqualTo(saved);
+            check(post(original,DRAFTS,draft),412);
+            var pid=submit(b,project);
+            var path=PROPOSE+"/"+pid+"/consent";
+            var first=check(send(path,b.cookie,null),200);
+            check(send(path,other.cookie,null),403);
+            check(send(path,null,null),401);
+            check(send(path,project.owner.browser.cookie,null),403);
+            check(post(project.owner.browser,PROPOSE,proposal(project.issue)),403);
+            assertThat(check(send(OWN,b.cookie,null),200).path("items").get(0)).isEqualTo(first.get("submission"));
+            assertThat(check(send(DRAFTS,b.cookie,null),200).path("items").size()).isOne();
+            var edit=saved.toString().replace("Early","Changed");
+            check(post(tagged(other,DRAFTS),DRAFTS,edit),404);
+            check(post(tagged(b,DRAFTS),DRAFTS,edit),200);
+            check(post(tagged(b,DRAFTS),DRAFTS+"/"+saved.get("id").asString()+"/discard",CONFIRM),200);
+            assertThat(check(send(DRAFTS,b.cookie,null),200).path("items").size()).isZero();
+            var reviewer=role(project.owner.browser,"Maintainer");
+            var review=check(send(path,reviewer.cookie,null),200);
+            assertThat(review).isEqualTo(first);
+            assertThat(review.get("state").asString()).isEqualTo("Pending");
+            assertThat(review.get("feeMinor").asInt()).isEqualTo(251);
+            assertThat(review.get("totalMinor").asInt()).isEqualTo(2756);
+            assertThat(review.get("currency").asString()).isEqualTo("USD");
+            assertThat(review.get("submission").get("proposal").get("spec").get("title").asString()).isEqualTo("Implement a useful adapter");
+            assertThat(review.toString()).contains("Example SDK").doesNotContain("sponsor","grant_id","binding","token","verified","owner","userId","organization");
+            assertThatThrownBy(()->recordState(pid,"alter")).isInstanceOf(DataAccessException.class);
+            var ready=tagged(reviewer,path);
+            var decisionKey=UUID.randomUUID();
+            check(post(ready,path,verdict("Granted").replace("\"edition\":1","\"edition\":2")),412);
+            var result=check(post(ready,path,verdict("Granted"),decisionKey),200);
+            assertThat(result.toString()).doesNotContain("submission");
+            assertThat(check(post(ready,path,verdict("Granted"),decisionKey),200)).isEqualTo(result);
+            check(post(ready,path,verdict("Denied"),decisionKey),409);
+            check(post(ready,path,verdict("Denied")),412);
+            var granted=check(send(path,b.cookie,null),200);
+            assertThat(granted.get("currentGrant").asBoolean()).isTrue();
+            assertThat(granted.get("submission").get("specificationId")).isEqualTo(first.get("submission").get("specificationId"));
+            assertThat(recordState(pid,"read")).isEqualTo("approved:1:2:1");
+            check(post(b,PROPOSE,proposal(project.issue)),409);
+            check(post(tagged(reviewer,path),path,verdict("Revoked")),200);
+            assertThat(recordState(pid,"read")).isEqualTo("blocked:2:3:2");
+            assertThat(recordState(pid,"attribution")).isEqualTo("2");
+            refused(()->recordState(pid,"tamper"));
+            assertThat(check(send(path,b.cookie,null),200).get("currentGrant").asBoolean()).isFalse();
+            var next=submit(b,project);
+            var replacement=check(send(PROPOSE+"/"+next+"/consent",b.cookie,null),200);
+            assertThat(replacement.get("state").asString()).isEqualTo("Pending");
+            assertThat(replacement.get("submission").get("specificationId")).isNotEqualTo(first.get("submission").get("specificationId"));
+            String fresh=PROPOSE+"/"+next+"/consent";
+            check(post(ready,fresh,verdict("Granted")),412);
+            check(post(tagged(reviewer,fresh),fresh,verdict("Granted")),200);
+            assertThat(recordState(next,"read")).isEqualTo("approved:1:2:1");
+            assertThat(sql.queryForObject("SELECT test_check_storage(?)",Boolean.class,"synthetic-governance-marker")).isTrue();
+        }
+
+        @Test void competingSubmissions() throws Exception {
+            var p=project(6102);
+            var a=funder(6203);
+            var b=funder(6204);
+            String data=proposal(p.issue);
+            var pair=race(()->post(a,PROPOSE,data),()->post(a,PROPOSE,data));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,409);
+            var key=UUID.randomUUID();
+            var first=check(post(b,PROPOSE,data,key),200);
+            var pid=first.get("id").asString();
+            assertThat(check(post(b,PROPOSE,data,key),200)).isEqualTo(first);
+            check(post(b,PROPOSE,data.replace("2505","2506"),key),409);
+            var path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            var decisions=race(()->post(ready,path,verdict("Denied")),()->post(ready,path,verdict("Denied")));
+            assertThat(decisions.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+            assertThat(recordState(pid,"read")).isEqualTo("denied:1:2:1");
+            check(post(tagged(reviewer,path),path,verdict("Granted")),410);
+            assertThat(submit(b,p)).isNotEqualTo(pid);
+            assertThat(check(send(OWN+"?filter=status%3Ddenied",b.cookie,null),200).get("items").size()).isOne();
+            var page=check(send(OWN+"?limit=1",b.cookie,null),200);
+            var next=check(send(OWN+"?limit=1&cursor="+page.get("nextCursor").asString(),b.cookie,null),200);
+            assertThat(next.get("items")).isNotEqualTo(page.get("items"));
+        }
+
+        @Test void approvalRequiresPersonalGrant() throws Exception {
+            var p=project(6103);
+            var b=funder(6205);
+            var pid=submit(b,p);
+            var path=PROPOSE+"/"+pid+"/consent";
+            var outsider=role(active("6206","outside-reviewer"),"Maintainer");
+            check(send(path,outsider.cookie,null),403);
+            check(post(outsider,path,verdict("Granted")),403);
+            var sponsor=role(p.owner.browser,"Funder");
+            var own=submit(sponsor,p);
+            var reviewer=role(sponsor,"Maintainer");
+            check(post(reviewer,PROPOSE+"/"+own+"/consent",verdict("Granted")),403);
+            var ready=tagged(reviewer,path);
+            recordState(pid,"revoke");
+            check(send(path,reviewer.cookie,null),404);
+            check(post(ready,path,verdict("Granted")),404);
+            assertThat(recordState(pid,"read")).isEqualTo("submitted:0:1:0");
+        }
+
+        @Test void governanceAtomicity() throws Exception {
+            var p=project(6104);
+            var b=funder(6207);
+            var data=proposal(p.issue);
+            var key=UUID.randomUUID();
+            String counts="SELECT concat_ws(':',(SELECT count(id) FROM command_receipt),"
+                    +"(SELECT count(id) FROM audit_event),(SELECT count(id) FROM outbox))";
+            var baseline=sql.queryForObject(counts,String.class);
+            for (String stage:List.of("proposal.changed.v1","command_receipt","audit.recorded.v1")) {
+                var before=sql.queryForObject("SELECT test_governance_snapshot()",String.class);
+                sql.update("INSERT INTO test_fault VALUES (?)",stage);
+                try { check(post(b,PROPOSE,data,key),503); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(sql.queryForObject("SELECT test_governance_snapshot()",String.class)).isEqualTo(before);
+                assertThat(sql.queryForObject(counts,String.class)).isEqualTo(baseline);
+            }
+            var receipt=check(post(b,PROPOSE,data,key),200);
+            String pid=receipt.get("id").asString(), path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            sql.update("INSERT INTO test_fault VALUES ('maintainer_consent.changed.v1')");
+            try { check(post(ready,path,verdict("Granted")),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(recordState(pid,"read")).isEqualTo("submitted:0:1:0");
+            context.close();
+            start();
+            assertThat(check(post(b,PROPOSE,data,key),200)).isEqualTo(receipt);
+            check(post(ready,path,verdict("Granted")),200);
+        }
+
+        @Test void transferBlocksReview() throws Exception {
+            var p=project(6105);
+            var b=funder(6208);
+            var key=UUID.randomUUID();
+            String pid=check(post(b,PROPOSE,proposal(p.issue),key),200).get("id").asString();
+            String path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(login("6105"),"Maintainer");
+            var ready=tagged(reviewer,path);
+            github.mode="transfer";
+            try { check(post(p.owner.browser,INSTALL,p.setup,p.key),403); }
+            finally { github.mode="ok"; }
+            check(send(path,b.cookie,null),404);
+            check(post(ready,path,verdict("Granted")),404);
+            check(post(b,PROPOSE,proposal(p.issue),key),404);
+            assertThat(check(send(OWN,b.cookie,null),200).get("items").size()).isZero();
+        }
+
+        private void refresh(Project p,String mode) throws Exception {
+            github.mode=mode;
+            try {
+                check(hook(UUID.randomUUID().toString(),payload(p.install)),202);
+                github.run((GenericApplicationContext)context);
+            } finally { github.mode="ok"; }
+        }
+
+        @Test void equivalentEvidence() throws Exception {
+            var p=project(6120);
+            var b=funder(6220);
+            String pid=submit(b,p), path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(login("6120"),"Maintainer");
+            var ready=tagged(reviewer,path);
+            var period=recordState(pid,"period");
+            assertThat(recordState(pid,"expire")).isEqualTo(period);
+            check(send(path,reviewer.cookie,null),404);
+            check(post(ready,path,verdict("Granted")),404);
+            refresh(p,"ok");
+            check(post(ready,path,verdict("Granted")),412);
+            check(post(tagged(reviewer,path),path,verdict("Granted")),200);
+            var history=recordState(pid,"history");
+            assertThatThrownBy(()->recordState(pid,"rollback")).isInstanceOf(DataAccessException.class);
+            assertThat(recordState(pid,"period")).isEqualTo(period);
+            recordState(pid,"close");
+            check(send(path,b.cookie,null),404);
+            recordState(pid,"open");
+            for (var mode:List.of("ok","rename")) {
+                refresh(p,mode);
+                assertThat(check(send(path,b.cookie,null),200).get("currentGrant").asBoolean()).isTrue();
+                assertThat(recordState(pid,"period")).isEqualTo(period);
+                assertThat(recordState(pid,"history")).isEqualTo(history);
+            }
+            github.mode="outage";
+            try { assertThat(post(p.owner.browser,INSTALL,p.setup,p.key).statusCode()).isIn(502,503); }
+            finally { github.mode="ok"; }
+            check(send(path,reviewer.cookie,null),404);
+            assertThat(check(send(OWN,b.cookie,null),200).get("items").size()).isZero();
+            assertThat(recordState(pid,"period")).isEqualTo(period);
+            refresh(p,"ok");
+            assertThat(check(send(path,b.cookie,null),200).get("currentGrant").asBoolean()).isTrue();
+            recordState(pid,"expire");
+            check(send(path,b.cookie,null),404);
+            refresh(p,"ok");
+            assertThat(check(send(path,b.cookie,null),200).get("currentGrant").asBoolean()).isTrue();
+            assertThat(recordState(pid,"expire")).isEqualTo(period);
+            context.close();
+            start();
+            assertThat(recordState(pid,"period")).isEqualTo(period);
+            assertThat(recordState(pid,"history")).isEqualTo(history);
+            check(send(path,b.cookie,null),404);
+        }
+
+        @Test void interruptedEvidence() throws Exception {
+            var b=funder(6221);
+            int subject=6121;
+            for (String mode:List.of("denied","transfer","private","missing","archive")) {
+                var p=project(subject);
+                String pid=submit(b,p), path=PROPOSE+"/"+pid+"/consent";
+                var reviewer=role(login(""+subject++),"Maintainer");
+                check(post(tagged(reviewer,path),path,verdict("Granted")),200);
+                var history=recordState(pid,"history");
+                var period=recordState(pid,"period");
+                refresh(p,mode);
+                check(send(path,b.cookie,null),404);
+                var interrupted=recordState(pid,"period");
+                assertThat(interrupted).isNotEqualTo(period);
+                assertThat(recordState(pid,"read")).isEqualTo("approved:1:2:1");
+                var setup=registration(p.owner,p.org,p.install);
+                check(post(p.owner.browser,INSTALL,setup,UUID.randomUUID()),200);
+                assertThat(recordState(pid,"period")).isNotIn(period,interrupted);
+                var review=check(send(path,b.cookie,null),200);
+                assertThat(review.get("currentGrant").asBoolean()).isFalse();
+                assertThat(review.get("state").asString()).isEqualTo("Granted");
+                check(post(b,PROPOSE,proposal(p.issue)),409);
+                check(post(tagged(reviewer,path),path,verdict("Granted")),410);
+                check(post(tagged(reviewer,path),path,verdict("Revoked")),200);
+                String next=PROPOSE+"/"+submit(b,p)+"/consent";
+                assertThat(check(send(next,b.cookie,null),200).get("state").asString()).isEqualTo("Pending");
+                check(post(tagged(reviewer,next),next,verdict("Granted")),200);
+                assertThat(recordState(pid,"history")).isEqualTo(history);
+            }
+        }
+
+        @Test void decisionDuringRefresh() throws Exception {
+            concurrentDecision(6126,"ok");
+            concurrentDecision(6127,"private");
+        }
+
+        private void concurrentDecision(int subject,String mode) throws Exception {
+            var p=project(subject);
+            var b=funder(subject+100);
+            String pid=submit(b,p), path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            var period=recordState(pid,"period");
+            var entered=new CountDownLatch(1);
+            var resume=new CountDownLatch(1);
+            github.beforeCommit=()->{
+                entered.countDown();
+                try { if (!resume.await(8,TimeUnit.SECONDS)) throw new AssertionError(); }
+                catch (InterruptedException e) { throw new AssertionError(e); }
+            };
+            check(hook(UUID.randomUUID().toString(),payload(p.install)),202);
+            try (var pool=Executors.newSingleThreadExecutor()) {
+                var worker=pool.submit(()->github.run((GenericApplicationContext)context));
+                try {
+                    assertThat(entered.await(6,TimeUnit.SECONDS)).isTrue();
+                    check(post(ready,path,verdict("Granted")),200);
+                    github.beforeCommit=()->{};
+                    refresh(p,mode);
+                } finally { resume.countDown(); }
+                assertThatThrownBy(()->worker.get(10,TimeUnit.SECONDS)).hasCauseInstanceOf(DataAccessException.class);
+            } finally { github.beforeCommit=()->{}; }
+            if (mode.equals("private")) {
+                assertThat(recordState(pid,"period")).isNotEqualTo(period);
+                check(send(path,b.cookie,null),404);
+                assertThat(recordState(pid,"read")).isEqualTo("approved:1:2:1");
+                return;
+            }
+            assertThat(recordState(pid,"period")).isEqualTo(period);
+            assertThat(check(send(path,b.cookie,null),200).get("currentGrant").asBoolean()).isTrue();
+        }
+
+        @Test void governanceProviderLifecycle() throws Exception {
+            var b=funder(6210);
+            int subject=6110;
+            for (String mode:List.of("archive","private")) {
+                var p=project(subject++);
+                String pid=submit(b,p), path=PROPOSE+"/"+pid+"/consent";
+                var reviewer=role(p.owner.browser,"Maintainer");
+                var initial=check(send(path,reviewer.cookie,null),200);
+                try {
+                    github.mode="rename";
+                    check(hook(UUID.randomUUID().toString(),payload(p.install)),202);
+                    github.run((GenericApplicationContext)context);
+                    var renamed=check(send(path,reviewer.cookie,null),200);
+                    assertThat(renamed.get("repositoryId")).isEqualTo(initial.get("repositoryId"));
+                    assertThat(renamed.get("submission")).isEqualTo(initial.get("submission"));
+                    var ready=tagged(reviewer,path);
+                    github.mode=mode;
+                    check(hook(UUID.randomUUID().toString(),payload(p.install)),202);
+                    github.run((GenericApplicationContext)context);
+                    check(send(path,reviewer.cookie,null),404);
+                    check(post(ready,path,verdict("Granted")),404);
+                    check(post(b,PROPOSE,proposal(p.issue)),404);
+                    assertThat(recordState(pid,"read")).isEqualTo("submitted:0:1:0");
+                } finally { github.mode="ok"; }
+            }
+        }
+
+        @Test void proposalIsolation() throws Exception {
+            var p=project(6112);
+            var funder=funder(6211);
+            var data=proposal(p.issue);
+            var outsider=active("6212","study-only");
+            check(post(outsider,PROPOSE,data),403);
+            var learner=authenticated(post(outsider,"/session/role","{\"role\":\"Learner\"}"));
+            check(post(learner,PROPOSE,data),403);
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var staff=gateway.login(gateway.active("Moderator"));
+            check(send(OWN,staff.cookies(),null),401);
+            check(send(PROPOSE,staff.cookies(),data,"Origin",ORIGIN,"X-CSRF-Token",staff.csrf(),
+                    "Idempotency-Key",UUID.randomUUID().toString()),403);
+            for (String extra:List.of("organizationId","sponsorId","repositoryId","category","currency"))
+                check(post(funder,PROPOSE,data.replace("\"issueId\"","\""+extra+"\":\"practice\",\"issueId\"")),400);
+            check(post(funder,PROPOSE,data.replace(p.issue,UUID.randomUUID().toString())),404);
+            check(post(funder,PROPOSE,data.replace("2505","2505.5")),400);
+            check(post(funder,PROPOSE,data.replace("2505","2505,\"feeMinor\":0")),400);
+            var education=educationSnapshot();
+            var pid=submit(funder,p);
+            var path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            check(post(ready,path,verdict("Denied").replace("Documented decision"," ")),400);
+            check(post(ready,path,verdict("Granted")),200);
+            assertThat(educationSnapshot()).isEqualTo(education);
+            var revoke=tagged(reviewer,path);
+            recordState(pid,"close");
+            check(post(revoke,path,verdict("Revoked")),404);
+            assertThat(recordState(pid,"read")).isEqualTo("approved:1:2:1");
+            check(post(funder,"/session/end",CONFIRM),200);
+            check(post(funder,PROPOSE,data),403);
+            for (String table:List.of("draft","proposal","specification","maintainer_consent"))
+                refused(()->sql.execute("SELECT * FROM "+table));
+        }
+
+        @Test void independentDraftsAndOrganizationRestriction() throws Exception {
+            var p=project(6113);
+            var a=funder(6213);
+            var b=funder(6214);
+            String data="{\"issueId\":\""+p.issue+"\",\"step\":1,\"fields\":{}}";
+            var one=check(post(tagged(a,DRAFTS),DRAFTS,data),200);
+            var two=check(post(tagged(b,DRAFTS),DRAFTS,data),200);
+            assertThat(one.get("id")).isNotEqualTo(two.get("id"));
+            var pid=submit(a,p);
+            var path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            manage("verification",p.org,null,"verified",1);
+            manage("verification",p.org,null,"restricted",2);
+            check(post(ready,path,verdict("Granted")),404);
+            check(send(path,a.cookie,null),404);
+            assertThat(check(send(DRAFTS,b.cookie,null),200).get("items").size()).isZero();
+        }
+
+        @Test void historicalDecisionDoesNotConferAccess() throws Exception {
+            var p=project(6114);
+            var b=funder(6215);
+            String pid=submit(b,p), path=PROPOSE+"/"+pid+"/consent";
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var ready=tagged(reviewer,path);
+            var key=UUID.randomUUID();
+            check(post(ready,path,verdict("Granted"),key),200);
+            control(p.owner.uid,"company-off");
+            check(send(path,b.cookie,null),404);
+            check(post(ready,path,verdict("Granted"),key),404);
+            assertThat(recordState(pid,"read")).isEqualTo("approved:1:2:1");
+        }
+
         @Test void setupBindingAndExpiry() throws Exception {
             var owner=company("6010");
             var org=create(owner.sid,"audit-binding",UUID.randomUUID());

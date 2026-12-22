@@ -2301,7 +2301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Decision"
+                  "$ref": "#/components/schemas/ConsentReview"
                 }
               }
             }
@@ -7183,6 +7183,25 @@
             "type": "boolean",
             "const": true
           }
+        }
+      },
+      "ConsentReview": {
+        "type": "object",
+        "readOnly": true,
+        "additionalProperties": false,
+        "description": "Decision fields plus the immutable submission. Technology and language are sponsor declarations. currentGrant denotes matching live consent evidence only. Currency amounts use USD cents.",
+        "required": ["id", "state", "version", "submission", "repositoryId", "currency", "feeMinor", "totalMinor", "currentGrant"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "state": { "type": "string", "maxLength": 2000 },
+          "reason": { "type": "string", "maxLength": 2000 },
+          "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "submission": { "$ref": "#/components/schemas/ProposalView" },
+          "repositoryId": { "type": "string", "format": "uuid" },
+          "currency": { "type": "string", "const": "USD" },
+          "feeMinor": { "type": "integer", "minimum": 250, "maximum": 50000 },
+          "totalMinor": { "type": "integer", "minimum": 2750, "maximum": 550000 },
+          "currentGrant": { "type": "boolean" }
         }
       },
       "Decision": {

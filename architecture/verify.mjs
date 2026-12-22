@@ -236,7 +236,7 @@ assert(
 assert.equal(done.size, 18);
 assert.equal(ids.size, 73);
 assert.equal(Object.keys(api.paths).length, 62);
-assert.equal(Object.keys(api.components.schemas).length, 94);
+assert.equal(Object.keys(api.components.schemas).length, 95);
 assert.equal(methods.size, 85);
 assert.equal(mapping.size, 67);
 assert.equal(used.size, 32);

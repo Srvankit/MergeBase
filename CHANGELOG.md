@@ -1,5 +1,12 @@
 # Changelog
 
+## B07 · Bounty proposal governance · Unreleased
+
+- Separated synchronization versions from consent continuity in V0016. Deny stale or inconclusive authority until independent refresh. Preserve historical decisions after confirmed loss without automatic revival.
+
+- Added private drafts, competing individual proposals, immutable specifications and personal repository authority checks for independent consent.
+- Extended only the consent GET response with ConsentReview. Preserved the shared Decision contract. Added migration, concurrency, rollback, authority and monetary checks. See the [report](docs/B07_IMPLEMENTATION_REPORT.md).
+
 ## B06 · Learning and practice · Unreleased
 
 - Passed the [local acceptance audit](docs/B06_FINAL_AUDIT.md) with documented limitations. Bounded assessment answer sizes, aligned Unicode validation and strengthened grade history, achievement and rollback tests.
