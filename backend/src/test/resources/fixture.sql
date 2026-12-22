@@ -490,4 +490,63 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
 $$;
 REVOKE ALL ON FUNCTION test_education_snapshot() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_education_snapshot() TO mergebase_test_app;
+
+CREATE FUNCTION test_market_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
+        SELECT q::text v FROM issue_request q UNION ALL SELECT l::text FROM library_item l
+        UNION ALL SELECT concat(id,library_version,library_view) FROM account
+        UNION ALL SELECT o::text FROM outbox o WHERE event_type LIKE 'marketplace.%'
+        UNION ALL SELECT a::text FROM audit_event a WHERE action LIKE 'marketplace.%') rows
+$$;
+CREATE FUNCTION test_market(ticket uuid,action_name text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+BEGIN
+    IF action_name='populate' THEN
+        INSERT INTO issue(repo_id,github_id,issue_no,title,status,remote_updated)
+        SELECT i.repo_id,900000000000+n,1000+n,'Synthetic search '||n,'open',now()
+        FROM issue i CROSS JOIN generate_series(1,250) n WHERE i.id=ticket;
+    ELSIF action_name='expand' THEN
+        INSERT INTO issue(repo_id,github_id,issue_no,title,status,remote_updated)
+        SELECT i.repo_id,900000000000+n,1000+n,'Synthetic search '||n,'open',now()
+        FROM issue i CROSS JOIN generate_series(251,1000) n WHERE i.id=ticket;
+    ELSIF action_name='history' THEN
+        RETURN (SELECT md5(string_agg(l::text,',' ORDER BY id)) FROM library_item l
+            WHERE opportunity_key='discover-'||ticket);
+    ELSIF action_name='restrict' THEN
+        UPDATE account SET status='restricted' WHERE id=(SELECT requester_id FROM issue_request WHERE issue_id=ticket);
+    ELSIF action_name='suspend' THEN
+        UPDATE installation SET status='suspended' WHERE id=(SELECT r.installation_id FROM repository r
+            JOIN issue i ON i.repo_id=r.id WHERE i.id=ticket);
+    ELSIF action_name='practice' THEN
+        INSERT INTO content(kind,slug,edition,body,repo_id,issue_id)
+            SELECT 'practice','closure-'||ticket,1,
+                '{"title":"Independent edition","body":"Check the source","difficulty":"Expert","correct":"a"}',
+                repo_id,id FROM issue WHERE id=ticket;
+        UPDATE content SET publication='published' WHERE slug='closure-'||ticket;
+        RETURN (SELECT id::text FROM content WHERE slug='closure-'||ticket);
+    ELSIF action_name='plan' THEN
+        DECLARE line text; plan text:='';
+        BEGIN
+            FOR line IN EXECUTE 'EXPLAIN (ANALYZE,BUFFERS) SELECT item FROM market_catalog()
+                WHERE listed AND item->>''kind''=''discover'' AND lower(item->>''title'') LIKE ''%synthetic%''
+                ORDER BY item->>''key'' LIMIT 20 OFFSET 100' LOOP
+                plan:=plan||line||chr(10);
+            END LOOP;
+            RETURN plan;
+        END;
+    ELSIF action_name IN ('paused','closed') THEN
+        UPDATE bounty SET status=action_name,version=version+1 WHERE issue_id=ticket AND status<>'closed';
+    ELSIF action_name='rename' THEN
+        UPDATE repository SET full_name='changed/'||ticket WHERE id=(SELECT repo_id FROM issue WHERE id=ticket);
+    ELSIF action_name IN ('open','shut') THEN
+        UPDATE issue SET status=CASE WHEN action_name='open' THEN 'open' ELSE 'closed' END WHERE id=ticket;
+    ELSIF action_name='hide' THEN
+        UPDATE repository SET opted_out=true WHERE id=(SELECT repo_id FROM issue WHERE id=ticket);
+    END IF;
+    RETURN (SELECT count(*)::text||':'||count(o.id) FROM issue_request q LEFT JOIN outbox o
+        ON o.event_type='marketplace.request.created.v1' AND o.aggregate_key=q.id::text WHERE q.issue_id=ticket);
+END $$;
+REVOKE ALL ON FUNCTION test_market_snapshot(),test_market(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_market_snapshot(),test_market(uuid,text) TO mergebase_test_app;
 COMMIT;

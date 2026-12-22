@@ -16,6 +16,8 @@
         "maintainer_consent.changed.v1",
         "funding.changed.v1",
         "bounty.changed.v1",
+        "marketplace.request.created.v1",
+        "marketplace.library.changed.v1",
         "claim.changed.v1",
         "queue_entry.changed.v1",
         "submission.changed.v1",
