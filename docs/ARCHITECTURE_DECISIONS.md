@@ -2,6 +2,10 @@
 
 See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
 
+## B09 · Marketplace decisions D1–D8
+
+The product owner approved [D1–D8](MARKETPLACE_DISCOVERY_ARCHITECTURE.md). Use exclusive current issue classification and immutable category keys, aggregate private requests, require evidence for metadata and trust, restrict paid history and quarantine, use deterministic PostgreSQL search, maintain versioned private collections and emit two minimal transactional events. D8 excludes closed bounty issues from automatic marketplace re-entry. B07 and B08 retain independent authority over subsequent legitimate activation. The original closed identity never changes. Explicit reopening remains deferred. The [B09 audit](B09_FINAL_AUDIT.md) verifies D6 replacement against the complete owner key set and D8 suppression independently of successor activation.
+
 ## B08 · Simulation decisions D1–D8
 
 The owner approved [all eight decisions](FUNDING_ACTIVATION_ARCHITECTURE.md). Serialize initiation on the issue, retain confirmed holds, balance simulated gross and allocation journals, consume authenticated status snapshots, preserve independent drafts, implement five existing finance operations and bind current consent to authorization and recovery. D8 preserves contradictory late confirmation as immutable issue-wide quarantine, with no transition from Failed, corrective journal or automatic release. Commercial provider, custody and settlement decisions remain open.

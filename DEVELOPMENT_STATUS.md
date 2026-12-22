@@ -1,5 +1,9 @@
 # Development status · 2026-12-22
 
+## B09 · Marketplace discovery · Local audit passed with documented limitations
+
+[Architecture decisions](docs/MARKETPLACE_DISCOVERY_ARCHITECTURE.md) and [implementation report](docs/B09_IMPLEMENTATION_REPORT.md). V0019 brings canonical storage to 34/53 tables. Five routes bring coverage to 44/73 with 41 success paths. There are 30 canonical events. The [final audit](docs/B09_FINAL_AUDIT.md) passed 197 backend and 603 frontend tests, including F14 A–J. Hosted CI and production-scale qualification remain outstanding. No B10, frontend cutover or live financial processing.
+
 ## B08 · Funding and activation · Local audit passed with documented limitations
 
 [Implementation report](docs/B08_IMPLEMENTATION_REPORT.md) and [approved decisions](docs/FUNDING_ACTIVATION_ARCHITECTURE.md). V0017 brings canonical storage to 32/53 tables. Five local simulation operations bring mapping to 39/73. V0018 adds immutable issue quarantine. The [final audit](docs/B08_FINAL_AUDIT.md) covers 185 backend and 603 frontend tests, 788 total. Disputed possible obligations remain unresolved pending explicit policy. No B09, financial launch or real payment authorization.

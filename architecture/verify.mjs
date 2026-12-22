@@ -240,7 +240,7 @@ assert.equal(Object.keys(api.components.schemas).length, 95);
 assert.equal(methods.size, 85);
 assert.equal(mapping.size, 67);
 assert.equal(used.size, 32);
-assert.equal(new Set(events).size, 28);
+assert.equal(new Set(events).size, 30);
 for (const file of [
   "README.md",
   "CHANGELOG.md",

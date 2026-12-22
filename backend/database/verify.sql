@@ -63,6 +63,9 @@ BEGIN
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0015')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0016')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0017')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0019')
+       OR has_table_privilege('issue_request','SELECT,INSERT,UPDATE,DELETE')
+       OR has_table_privilege('library_item','SELECT,INSERT,UPDATE,DELETE')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0018')
        OR has_function_privilege('preserve_discrepancy()','EXECUTE')
        OR EXISTS (SELECT FROM pg_class WHERE relnamespace='mergebase'::regnamespace

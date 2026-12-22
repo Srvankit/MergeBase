@@ -69,7 +69,8 @@ class IdentityIT {
     // Each batch gets an independent application budget. Keep real per-source limits intact.
     private int cases;
     @BeforeEach void isolateBudgets() {
-        if (++cases%6==0) { context.close(); start(); }
+        // Multi-actor marketplace scenarios issue many requests from the same loopback source.
+        if (++cases%3==0) { context.close(); start(); }
     }
 
     @AfterAll void close() { http.close(); if(context!=null) context.close(); }
@@ -1596,6 +1597,363 @@ class IdentityIT {
             return id;
         }
 
+        private static final String MARKET="/opportunities", LIB="/me/library";
+        private static final String ASK="""
+                {"why":"private-purpose","impact":"private-impact","suggestedMinor":3500}
+                """;
+        private String inspect(Project p,String action) {
+            return sql.queryForObject("SELECT test_market(?,?)",String.class,UUID.fromString(p.issue),action);
+        }
+        private String ask(Project p) { return "/issues/"+p.issue+"/requests"; }
+        private JsonNode browse(String query) throws Exception {
+            return check(send(MARKET+"?"+query,null,null),200);
+        }
+
+        @Test void marketplaceRequestCoordination() throws Exception {
+            var p=project(6601);
+            var a=funder(6701);
+            var b=funder(6702);
+            String discover=MARKET+"/discover-"+p.issue;
+            String requested=MARKET+"/requested-"+p.issue;
+            var original=check(send(discover,null,null),200);
+            assertThat(original.path("repository").path("verification").asString()).isEqualTo("unknown");
+            assertThat(original.has("difficulty")).isFalse();
+            assertThat(original.has("maintainer")).isFalse();
+            check(send(ask(p),null,ASK),403);
+            check(post(a,ask(p),ASK.replace("3500","0")),400);
+            sql.update("INSERT INTO test_fault VALUES ('marketplace.request.created.v1')");
+            try { check(post(a,ask(p),ASK),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(inspect(p,"count")).isEqualTo("0:0");
+            var pair=race(()->post(a,ask(p),ASK),()->post(a,ask(p),ASK));
+            assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,409);
+            var key=UUID.randomUUID();
+            var first=check(post(b,ask(p),ASK,key),200);
+            assertThat(check(post(b,ask(p),ASK,key),200)).isEqualTo(first);
+            check(post(b,ask(p),ASK.replace("3500","4000"),key),409);
+            assertThat(inspect(p,"count")).isEqualTo("2:2");
+            check(send(discover,null,null),404);
+            var aggregate=check(send(requested,null,null),200);
+            assertThat(aggregate.path("interest").asInt()).isEqualTo(2);
+            assertThat(aggregate.toString()).doesNotContain("private-purpose","private-impact","suggested","requester");
+            inspect(p,"rename");
+            assertThat(check(send(requested,null,null),200).path("key")).isEqualTo(aggregate.get("key"));
+            inspect(p,"hide");
+            check(send(requested,null,null),404);
+            assertThat(inspect(p,"count")).isEqualTo("2:2");
+        }
+
+        @Test void marketplaceClosureAndSuccessor() throws Exception {
+            var p=project(6602);
+            var a=funder(6703);
+            var b=funder(6704);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var key=UUID.randomUUID();
+            var receipt=check(post(a,ask(p),ASK,key),200);
+            String path=approve(a,p,reviewer), second=approve(b,p,reviewer);
+            check(send(MARKET+"/requested-"+p.issue,null,null),200);
+            var id=initiate(a,path);
+            check(send(MARKET+"/requested-"+p.issue,null,null),404);
+            check(post(b,ask(p),ASK),409);
+            check(payment(id,UUID.randomUUID(),"confirmed",2756),202);
+            String query="category=funded&q=ADAPTER%20sdk&min=2505&max=2505&filter=mode=limited-competition;language=Java;difficulty=Intermediate";
+            var page=browse(query+"&limit=100");
+            String historical=null;
+            for (var item:page.path("items")) if (item.path("issueId").asString().equals(p.issue)) {
+                historical=MARKET+"/"+item.get("key").asString();
+                assertThat(item.path("availability").asString()).isEqualTo("Unknown");
+                assertThat(item.has("participants")).isFalse();
+                assertThat(item.toString()).doesNotContain("provider","ledger","sponsor","journal");
+            }
+            assertThat(historical).isNotNull();
+            var balances=finance(id,"balances");
+            inspect(p,"paused");
+            assertThat(check(send(historical,null,null),200).path("availability").asString()).isEqualTo("Restricted");
+            check(post(b,ask(p),ASK),409);
+            inspect(p,"closed");
+            inspect(p,"rename");
+            check(send(MARKET+"/discover-"+p.issue,null,null),404);
+            check(post(b,ask(p),ASK),409);
+            inspect(p,"shut");
+            inspect(p,"open");
+            refresh(p,"ok");
+            assertThat(check(send(historical,null,null),200).path("bountyState").asString()).isEqualTo("closed");
+            check(send(MARKET+"/discover-"+p.issue,null,null),404);
+            check(send(MARKET+"/requested-"+p.issue,null,null),404);
+            assertThat(browse(query).toString()).doesNotContain(p.issue);
+            check(post(b,ask(p),ASK),409);
+            assertThat(check(post(a,ask(p),ASK,key),200)).isEqualTo(receipt);
+            assertThat(inspect(p,"count")).isEqualTo("1:1");
+            assertThat(finance(id,"balances")).isEqualTo(balances);
+            var next=initiate(b,second);
+            check(payment(next,UUID.randomUUID(),"confirmed",2756),202);
+            assertThat(browse(query+"&limit=100").toString()).contains(p.issue).doesNotContain(historical.substring(MARKET.length()+1));
+            inspect(p,"hide");
+            check(send(historical,null,null),404);
+        }
+
+        @Test void marketplaceRequestDuringActivation() throws Exception {
+            var p=project(6606);
+            var a=funder(6710);
+            var b=funder(6711);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var id=initiate(a,approve(a,p,reviewer));
+            var responses=race(()->post(b,ask(p),ASK),()->payment(id,UUID.randomUUID(),"confirmed",2756));
+            check(responses.getFirst(),409);
+            check(responses.get(1),202);
+            assertThat(inspect(p,"count")).isEqualTo("0:0");
+            assertThat(finance(id,"read")).startsWith("confirmed:clear:1:3:");
+        }
+
+        @Test void marketplaceQuarantine() throws Exception {
+            var p=project(6603);
+            var a=funder(6705);
+            var b=funder(6706);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var failed=failedAttempt(a,approve(a,p,reviewer));
+            var active=initiate(b,approve(b,p,reviewer));
+            check(payment(active,UUID.randomUUID(),"confirmed",2756),202);
+            var matches=browse("category=funded&limit=100").get("items");
+            String key=null;
+            for (var item:matches) if (item.get("issueId").asString().equals(p.issue)) key=item.get("key").asString();
+            assertThat(key).isNotNull();
+            check(payment(failed,UUID.randomUUID(),"confirmed",2756),409);
+            assertThat(browse("category=funded&limit=100").toString()).doesNotContain(p.issue);
+            var detail=check(send(MARKET+"/"+key,null,null),200);
+            assertThat(detail.get("availability").asString()).isEqualTo("Restricted");
+            assertThat(detail.get("bountyState").asString()).isEqualTo("active");
+            assertThat(detail.toString()).doesNotContain("disputed","provider","conflict","journal");
+            check(post(a,ask(p),ASK),409);
+            inspect(p,"closed");
+            check(post(b,ask(p),ASK),409);
+            assertThat(finance(failed,"disputed")).isEqualTo("1:1:1");
+        }
+
+        @Test void marketplaceBoundedPages() throws Exception {
+            var p=project(6605);
+            inspect(p,"populate");
+            String query="category=discover&q=synthetic%20search&filter=trust=unknown;reliability=Unrated&sort=updated";
+            long start=System.nanoTime();
+            var page=browse(query+"&page=2&limit=100");
+            long elapsed=(System.nanoTime()-start)/1000;
+            assertThat(page.path("total").asInt()).isEqualTo(250);
+            assertThat(page.path("items").size()).isEqualTo(100);
+            var detail=page.get("items").get(0).get("key").asString();
+            start=System.nanoTime();
+            check(send(MARKET+"/"+detail,null,null),200);
+            long detailTime=(System.nanoTime()-start)/1000;
+            System.out.println("Marketplace page us="+elapsed+" detail us="+detailTime+" "+inspect(p,"plan"));
+            var a=funder(6709);
+            var keys=new ArrayList<String>();
+            for (int n=1;n<=3;n++) for (var item:browse(query+"&page="+n+"&limit=100").get("items"))
+                keys.add(item.get("key").asString());
+            var data=new HashMap<String,Object>();
+            data.put("saved",keys.subList(0,240));
+            data.put("recent",keys.subList(10,20));
+            data.put("view","list");
+            var result=check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(data)),200);
+            assertThat(result.path("recent").get(0).asString()).isEqualTo(keys.get(10));
+            assertThat(result.path("saved").size()).isEqualTo(240);
+            data.put("saved",keys.subList(0,241));
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(data)),400);
+            data.put("saved",List.of());
+            data.put("recent",keys.subList(0,11));
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(data)),400);
+            assertThat(new HashSet<>(keys)).hasSize(250);
+            inspect(p,"expand");
+            long expanded=System.nanoTime();
+            assertThat(browse(query+"&page=10&limit=100").path("total").asInt()).isEqualTo(1000);
+            long listing=System.nanoTime();
+            assertThat(check(send(MARKET+"?category=saved",a.cookie,null),200).path("total").asInt()).isEqualTo(240);
+            long detailStart=System.nanoTime();
+            check(send(MARKET+"/"+detail,null,null),200);
+            long finish=System.nanoTime();
+            System.out.println("Expanded page us="+(listing-expanded)/1000+" saved us="+(detailStart-listing)/1000+
+                    " detail us="+(finish-detailStart)/1000+" "+inspect(p,"plan"));
+            inspect(p,"hide");
+            assertThat(browse(query).path("total").asInt()).isZero();
+        }
+
+        private String marketSnapshot() {
+            return sql.queryForObject("SELECT test_market_snapshot()",String.class);
+        }
+
+        @Test void auditEventReplayAndPrivacy() throws Exception {
+            var p=project(6820);
+            var a=funder(6821);
+            var command=UUID.randomUUID();
+            var response=check(post(a,ask(p),ASK,command),200);
+            String snapshot=marketSnapshot();
+            assertThat(check(post(a,ask(p),ASK,command),200)).isEqualTo(response);
+            assertThat(marketSnapshot()).isEqualTo(snapshot);
+            String item="requested-"+p.issue;
+            var initial=tagged(a,LIB);
+            var saved=mapper.writeValueAsString(Map.of("saved",List.of(item),"recent",List.of(item),"view","list"));
+            var saveKey=UUID.randomUUID();
+            check(post(initial,LIB,saved,saveKey),200);
+            snapshot=marketSnapshot();
+            check(post(initial,LIB,saved,saveKey),200);
+            check(send(MARKET+"?category=saved",a.cookie,null),200);
+            check(send(MARKET+"/"+item,null,null),200);
+            assertThat(marketSnapshot()).isEqualTo(snapshot);
+            refresh(p,"private");
+            check(send(MARKET+"/"+item,null,null),404);
+            check(post(a,ask(p),ASK),404);
+            var empty=check(send(MARKET+"?category=saved",a.cookie,null),200);
+            assertThat(empty.get("total").asInt()).isZero();
+            assertThat(empty.get("facets").size()).isZero();
+            assertThat(check(send(LIB,a.cookie,null),200).toString()).contains(item)
+                    .doesNotContain("org/project","private-purpose","private-impact");
+            assertThat(inspect(p,"count")).isEqualTo("1:1");
+        }
+
+        @Test void auditHiddenCollection() throws Exception {
+            var a=funder(6810);
+            var hidden=project(6811);
+            var visible=project(6812);
+            String old="discover-"+hidden.issue, other="discover-"+visible.issue;
+            var body=new HashMap<String,Object>();
+            body.put("saved",List.of(old));
+            body.put("recent",List.of(old));
+            body.put("view","grid");
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(body)),200);
+            String before=inspect(hidden,"history");
+            assertThat(before).isNotBlank();
+            inspect(hidden,"suspend");
+            check(send(MARKET+"/"+old,null,null),404);
+            check(post(a,ask(hidden),ASK),404);
+            var snapshot=check(send(LIB,a.cookie,null),200);
+            assertThat(snapshot.toString()).contains(old).doesNotContain("repository","title");
+            body.put("view","list");
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(body)),200);
+            body.put("saved",List.of(old,other));
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(body)),200);
+            var page=check(send(MARKET+"?category=saved",a.cookie,null),200);
+            assertThat(page.path("total").asInt()).isOne();
+            assertThat(page.toString()).contains(other).doesNotContain(old);
+            assertThat(inspect(hidden,"history")).isEqualTo(before);
+            body.put("saved",List.of(other));
+            body.put("recent",List.of());
+            check(post(tagged(a,LIB),LIB,mapper.writeValueAsString(body)),200);
+            assertThat(inspect(hidden,"history")).isNull();
+        }
+
+        @Test void auditRequesterEligibility() throws Exception {
+            var p=project(6813);
+            var a=funder(6814);
+            var key=UUID.randomUUID();
+            check(post(a,ask(p),ASK,key),200);
+            assertThat(inspect(p,"restrict")).isEqualTo("1:1");
+            check(send(MARKET+"/requested-"+p.issue,null,null),404);
+            check(send(MARKET+"/discover-"+p.issue,null,null),200);
+            check(post(a,ask(p),ASK,key),403);
+            assertThat(inspect(p,"count")).isEqualTo("1:1");
+        }
+
+        @Test void auditHeldAndIndependentPractice() throws Exception {
+            var p=project(6815);
+            var a=funder(6816);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            String path=approve(a,p,reviewer);
+            var id=initiate(a,path);
+            var event=UUID.randomUUID();
+            sql.update("INSERT INTO test_fault VALUES ('bounty.changed.v1')");
+            try { check(payment(id,event,"confirmed",2756),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(finance(id,"read")).startsWith("confirmed:allocation:0:1:");
+            assertThat(browse("category=funded&limit=100").toString()).doesNotContain(p.issue);
+            check(send(MARKET+"/discover-"+p.issue,null,null),404);
+            check(post(a,ask(p),ASK),409);
+            check(payment(id,event,"confirmed",2756),202);
+            catalogue();
+            String practice="practice-"+inspect(p,"practice");
+            check(send(MARKET+"/"+practice,null,null),200);
+            inspect(p,"closed");
+            var exercise=check(send(MARKET+"/"+practice,null,null),200);
+            assertThat(exercise.toString()).doesNotContain("correct","funding","reward","repository","issueId");
+            assertThat(browse("category=practice&q=Independent").toString()).contains(practice);
+            inspect(p,"hide");
+            check(send(MARKET+"/"+practice,null,null),404);
+        }
+
+        @Test void auditSearchAndPrivacy() throws Exception {
+            var p=project(6817);
+            var a=funder(6818);
+            inspect(p,"rename");
+            String query="category=discover&q=CHANGED%20%20"+p.issue;
+            var page=browse(query);
+            assertThat(page.path("total").asInt()).isOne();
+            assertThat(page.path("facets").toString()).contains(p.issue);
+            var key="discover-"+p.issue;
+            var saved=mapper.writeValueAsString(Map.of("saved",List.of(key),"recent",List.of(),"view","grid"));
+            check(post(tagged(a,LIB),LIB,saved),200);
+            assertThat(check(send(MARKET+"?category=saved&max=0",a.cookie,null),200).path("total").asInt()).isZero();
+            assertThat(browse(query+"&filter=trust=verified").path("total").asInt()).isZero();
+            assertThat(browse(query+"&page=2").path("items").size()).isZero();
+            check(send(MARKET+"?category=invalid",null,null),400);
+            inspect(p,"hide");
+            var hidden=browse(query);
+            assertThat(hidden.path("total").asInt()).isZero();
+            assertThat(hidden.path("facets").size()).isZero();
+            assertThat(hidden.toString()).doesNotContain(p.issue);
+        }
+
+        @Test void marketplaceBrowse() throws Exception {
+            catalogue();
+            String query="category=practice&q=%20exERcise%20&filter=difficulty=Beginner;difficulty=Expert";
+            var first=browse(query+"&limit=1");
+            var second=browse(query+"&limit=1&page=2");
+            assertThat(first.path("total").asInt()).isEqualTo(4);
+            assertThat(first.path("items")).isNotEqualTo(second.path("items"));
+            assertThat(browse(query+"&limit=1").path("items")).isEqualTo(first.get("items"));
+            assertThat(first.toString()).doesNotContain("correct","diagnostic","reward","progress");
+            assertThat(first.path("facets").path("difficulty").path("Beginner").asInt()).isEqualTo(4);
+            assertThat(browse("category=practice&q=exercise%20none").path("total").asInt()).isZero();
+            for (String sort:List.of("newest","updated","high","low","ending","difficulty","relevance"))
+                browse("sort="+sort+"&page=500");
+            for (String invalid:List.of("page=501","limit=101","page=0","q=a&q=b","filter=x","filter=mode=no",
+                    "category=practice&min=1","sort=recent","min=9&max=5","q="+"a".repeat(121)))
+                check(send(MARKET+"?"+invalid,null,null),400);
+            check(send(MARKET+"?category=recent",null,null),401);
+        }
+
+        @Test void marketplaceLibrary() throws Exception {
+            var a=funder(6707);
+            var b=funder(6708);
+            var p=project(6604);
+            String key="discover-"+p.issue;
+            String empty="{\"view\":\"list\",\"saved\":[],\"recent\":[]}";
+            String saved=empty.replace("[]","[\""+key+"\"]");
+            var initial=tagged(a,LIB);
+            check(post(initial,LIB,empty),200);
+            check(post(initial,LIB,saved),412);
+            var current=tagged(a,LIB);
+            var command=UUID.randomUUID();
+            sql.update("INSERT INTO test_fault VALUES ('marketplace.library.changed.v1')");
+            try { check(post(current,LIB,saved,command),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(tagged(a,LIB).tag).isEqualTo(current.tag);
+            var pair=race(()->post(current,LIB,saved,command),()->post(current,LIB,saved,command));
+            for (var r:pair) check(r,200);
+            check(post(current,LIB,saved,command),200);
+            assertThat(check(send(LIB,b.cookie,null),200).toString()).doesNotContain(key);
+            assertThat(check(send(MARKET+"?category=recent&sort=recent",a.cookie,null),200).toString()).contains(key);
+            assertThat(check(send(MARKET+"?category=saved",b.cookie,null),200).path("total").asInt()).isZero();
+            var after=tagged(a,LIB);
+            check(post(after,LIB,saved),200);
+            assertThat(tagged(a,LIB).tag).isEqualTo(after.tag);
+            check(post(after,LIB,saved.replace(key+"\"",key+"\",\""+key+"\"")),400);
+            check(post(after,LIB,saved.replace(key,"discover-"+UUID.randomUUID())),404);
+            inspect(p,"hide");
+            assertThat(check(send(MARKET+"?category=saved",a.cookie,null),200).toString()).doesNotContain(key);
+            context.close();
+            start();
+            assertThat(check(send(LIB,a.cookie,null),200).toString()).contains(key);
+            var writes=race(()->post(after,LIB,empty),()->post(after,LIB,empty.replace("list","grid")));
+            assertThat(writes.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+            assertThat(check(send(LIB,a.cookie,null),200).toString()).doesNotContain(key);
+        }
+
         @Test void independentFinancialReconciliation() throws Exception {
             var p=project(6320);
             var a=funder(6420);
@@ -2339,6 +2697,7 @@ class IdentityIT {
                     .isInstanceOf(DataAccessException.class);
             String id=sql.queryForObject("SELECT test_content('linked')",UUID.class).toString();
             assertThat(catalogue()).containsEntry("linked",id);
+            check(send(MARKET+"/practice-"+id,null,null),200);
             var b=learner("9613");
             study(b,PROGRESS,command(id,"start"));
             var ready=revision(b);
@@ -2348,6 +2707,7 @@ class IdentityIT {
             try { check(post(owner.browser,INSTALL,body,key),403); }
             finally { github.mode="ok"; }
             assertThat(catalogue()).containsKey("challenge-1").doesNotContainKey("linked");
+            check(send(MARKET+"/practice-"+id,null,null),404);
             check(post(ready,PRACTICE,practice(id,"a"),attempt),404);
             assertThat(check(send(PROGRESS,b.cookie,null),200).path("items").size()).isZero();
             assertThat(IdentityIT.this.evidence(b,id)).isEqualTo("1:1:0:1:2");

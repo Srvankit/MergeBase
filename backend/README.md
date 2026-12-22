@@ -2,6 +2,10 @@
 
 B03 adds the [isolated operator security boundary](../docs/B03_IMPLEMENTATION_REPORT.md). B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
 
+## B09 marketplace discovery
+
+V0019 adds issue_request and library_item, account library version and preference, guarded live projections and two transactional event types. [Marketplace API and visibility](../docs/MARKETPLACE_DISCOVERY_ARCHITECTURE.md) covers all five operations. Run the native integration launcher on a fresh disposable cluster for the populated V0019 upgrade rehearsal, rollback, performance and restart checks. See the [B09 audit](../docs/B09_FINAL_AUDIT.md).
+
 ## B08 funding simulation
 
 V0017 adds five finance and activation tables. V0018 protects unresolved issue discrepancies. See the [audit](../docs/B08_FINAL_AUDIT.md). Read the [provider protocol and recovery runbook](../docs/FUNDING_ACTIVATION_ARCHITECTURE.md) before local use. Isolated tests generate their own key. Keep real payment credentials out of this system.
@@ -36,7 +40,7 @@ Lists accept q, newest or oldest sort, limit 1–100 (default 20), filter (URL-e
 
 Read the [B01 transaction and recovery report](../docs/B01_IMPLEMENTATION_REPORT.md) before integrating a caller. No worker is scheduled and no audit, receipt or dispatch HTTP route exists. Only trusted server code can supply the authorization callback. Never accept an actor, operation label or digest from the browser.
 
-The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012, V0013, V0014, V0015, V0016, V0017 and V0018 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql, company-upgrade.sql governance-upgrade.sql and finance-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
+The integration launcher upgrades a separate V0003 test database through V0005, V0008, V0012, V0013, V0014, V0015, V0016, V0017, V0018 and V0019 via the test-only MB_VERIFY_BASELINE selector, checks a fresh development schema and verifies zero pending changes on repeat. Leave that selector unset outside verification. The launcher rehearses src/test/resources/upgrade.sql, operator-upgrade.sql, company-upgrade.sql governance-upgrade.sql and finance-upgrade.sql in a rolled-back transaction and installs src/test/resources/fixture.sql as the test owner on a new disposable database only. Its test-effect table and rollback triggers must never be installed in a persistent environment. They are excluded from the executable JAR. Always use a fresh disposable cluster for the native profile.
 
 The native launcher also checks B01-only startup rejection and compares durable state across an orderly restart of its isolated server. No persistent service is restarted. Use poll with a handler for dispatch, consume for atomic local writes and finish only for RETRY or PARK. Do not log or transfer claims. The runtime is trusted to perform the declared processing. An ACK is a local declaration and cannot prove any remote outcome. See the [B01 audit](../docs/B01_FINAL_AUDIT.md).
 

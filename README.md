@@ -1,5 +1,9 @@
 # MergeBase
 
+## B09 · Marketplace discovery
+
+The [backend marketplace](docs/MARKETPLACE_DISCOVERY_ARCHITECTURE.md) exposes four opportunity kinds, private saved and recent collections and issue requests. Financial activity remains simulated. The existing frontend remains on its previous provider pending adapter cutover. See the [B09 local audit](docs/B09_FINAL_AUDIT.md).
+
 ## B08 · Funding and activation
 
 [Local financial simulation](docs/FUNDING_ACTIVATION_ARCHITECTURE.md) covers signed status evidence, holds and balanced activation journals. See the [final local audit](docs/B08_FINAL_AUDIT.md) for issue quarantine and unresolved obligations. No live provider or real collection.

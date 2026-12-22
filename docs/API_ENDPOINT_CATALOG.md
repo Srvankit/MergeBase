@@ -2,6 +2,8 @@
 
 BP11–15, BP17. Relative to /api/v1. Each row names the policy evaluated on every request. See [canonical JSON](../contracts/openapi/mergebase.json) and [adapter semantics](API_ARCHITECTURE.md). Brackets denote a cursor page. The provider-specific raw payload remains provisional. Internal commands such as scheduled expiry and payout dispatch deliberately have no browser endpoint.
 
+B09 maps browse, opportunity, requestIssue, library and saveLibrary. Cumulative coverage is 44/73 mapped, 41 success paths, two restricted and one partial. The [canonical query grammar and sort order](MARKETPLACE_DISCOVERY_ARCHITECTURE.md#d5--query-contract) include repeated field=value terms separated by semicolons inside filter, page 1–500 and limit 1–100. [Projection changes](MARKETPLACE_DISCOVERY_ARCHITECTURE.md#d3--provenance-and-compatibility) preserve unknown evidence. Historical detail never grants new funding authority. Replace the library from its complete owner response with If-Match. Saved and recent browse pages filter unavailable items and cannot serve as replacement payloads.
+
 B08 maps fund, receipt, portfolio, history and paymentEvent in local simulation. The cumulative inventory is 39 mapped with 36 success paths, two restricted and one partial. [Signed delivery and projection semantics](FUNDING_ACTIVATION_ARCHITECTURE.md) apply. Health endpoints remain separate.
 
 | Port | Method and path | Operation | Policy | Input | Output |

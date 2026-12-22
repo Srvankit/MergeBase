@@ -1,5 +1,12 @@
 # Changelog
 
+## B09 · Marketplace discovery · Unreleased
+
+- Added live eligibility projections, numbered search, request aggregation and private collections in V0019.
+- Preserved paid history and financial quarantine across issue changes. Closed opportunities cannot automatically re-enter unpaid discovery.
+- Preserved item timestamps on preference changes and bounded the ordered page query. Added private-repository, hidden-key, interest eligibility, hold and linked Practice regression coverage.
+- Added two internal events. Documented missing public metadata and future adapter requirements.
+
 ## B08 · Funding and activation · Unreleased
 
 - Added local simulation of funding initiation, signed reconciliation, unallocated holds, balanced journals and guarded activation in V0017.

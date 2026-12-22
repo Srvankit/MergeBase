@@ -51,4 +51,19 @@ BEGIN
         OR (SELECT count(*) FROM posting)<>2 OR EXISTS(SELECT FROM webhook_receipt WHERE disputed_issue IS NOT NULL)
         THEN RAISE EXCEPTION 'V17 evidence changed'; END IF;
 END $$;
+-- Rehearse V0019 on this same populated V0018 state before the disposable rollback.
+CREATE TEMP VIEW source_state AS SELECT jsonb_build_array(
+    (SELECT jsonb_agg(to_jsonb(a)-'library_view'-'library_version' ORDER BY id) FROM account a),
+    (SELECT jsonb_agg(r ORDER BY id) FROM repository r),
+    (SELECT jsonb_agg(i ORDER BY id) FROM issue i)) AS snapshot;
+CREATE TEMP TABLE before_market AS SELECT * FROM source_state;
+\ir ../../main/resources/db/migration/V0019__marketplace.sql
+DO $$
+BEGIN
+    IF (SELECT snapshot FROM original) IS DISTINCT FROM (SELECT snapshot FROM financial_state)
+        OR (SELECT snapshot FROM before_market) IS DISTINCT FROM (SELECT snapshot FROM source_state)
+        OR EXISTS(SELECT FROM account WHERE library_version<>1 OR library_view<>'grid')
+        OR EXISTS(SELECT FROM issue_request) OR EXISTS(SELECT FROM library_item)
+        THEN RAISE EXCEPTION 'Marketplace upgrade changed prior evidence'; END IF;
+END $$;
 ROLLBACK;

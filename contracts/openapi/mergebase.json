@@ -6389,8 +6389,6 @@
           "created",
           "updated",
           "skills",
-          "language",
-          "difficulty",
           "labels"
         ],
         "properties": {
@@ -6425,7 +6423,15 @@
           },
           "availability": {
             "type": "string",
-            "enum": ["Available", "Limited", "Full", "Queue", "Expired"]
+            "enum": [
+              "Available",
+              "Limited",
+              "Full",
+              "Queue",
+              "Expired",
+              "Restricted",
+              "Unknown"
+            ]
           },
           "skills": {
             "type": "array",
@@ -6610,7 +6616,15 @@
               },
               "availability": {
                 "type": "string",
-                "enum": ["Available", "Limited", "Full", "Queue", "Expired"]
+                "enum": [
+                  "Available",
+                  "Limited",
+                  "Full",
+                  "Queue",
+                  "Expired",
+                  "Restricted",
+                  "Unknown"
+                ]
               },
               "interest": false,
               "status": false,
@@ -6626,13 +6640,11 @@
               "issueNumber",
               "issueState",
               "activity",
-              "maintainer",
               "reliability",
               "bountyId",
               "mode",
               "reward",
               "deadline",
-              "participants",
               "capacity",
               "consent",
               "funding",
@@ -6705,7 +6717,6 @@
               "issueNumber",
               "issueState",
               "activity",
-              "maintainer",
               "reliability",
               "interest",
               "status"
@@ -6770,9 +6781,7 @@
               "issueNumber",
               "issueState",
               "activity",
-              "maintainer",
-              "reliability",
-              "requirements"
+              "reliability"
             ]
           },
           {
@@ -6815,7 +6824,7 @@
                 "maxLength": 2000
               }
             },
-            "required": ["track", "hours", "objective"]
+            "required": ["objective"]
           }
         ]
       },
