@@ -66,4 +66,13 @@ BEGIN
         OR EXISTS(SELECT FROM issue_request) OR EXISTS(SELECT FROM library_item)
         THEN RAISE EXCEPTION 'Marketplace upgrade changed prior evidence'; END IF;
 END $$;
+\ir ../../main/resources/db/migration/V0020__competition.sql
+DO $$
+BEGIN
+    IF (SELECT snapshot FROM original) IS DISTINCT FROM (SELECT snapshot FROM financial_state)
+        OR (SELECT snapshot FROM before_market) IS DISTINCT FROM (SELECT snapshot FROM source_state)
+        OR EXISTS(SELECT FROM claim) OR EXISTS(SELECT FROM queue_entry)
+        OR (SELECT count(*) FROM posting)<>2
+        THEN RAISE EXCEPTION 'Competition upgrade changed prior evidence'; END IF;
+END $$;
 ROLLBACK;

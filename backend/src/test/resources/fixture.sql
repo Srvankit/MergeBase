@@ -54,7 +54,7 @@ GRANT EXECUTE ON FUNCTION test_identity_snapshot() TO mergebase_test_app;
 CREATE FUNCTION test_control(subject_id uuid, mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog,mergebase,pg_temp AS $$
 BEGIN
-    IF mode IN ('Funder','Maintainer') THEN
+    IF mode IN ('Funder','Maintainer','Hunter') THEN
         INSERT INTO user_role(user_id,role_name) VALUES(subject_id,mode) ON CONFLICT DO NOTHING;
     ELSIF mode='expire-installation' THEN UPDATE installation SET expires_at=clock_timestamp() WHERE user_id=subject_id;
     ELSIF mode='restrict' THEN UPDATE account SET status='restricted' WHERE id=subject_id;
@@ -548,5 +548,87 @@ BEGIN
         ON o.event_type='marketplace.request.created.v1' AND o.aggregate_key=q.id::text WHERE q.issue_id=ticket);
 END $$;
 REVOKE ALL ON FUNCTION test_market_snapshot(),test_market(uuid,text) FROM PUBLIC;
+-- Mirror claims the oldest ready delivery with SKIP LOCKED. Keep synthetic retries
+-- from other scenarios out of the two-delivery race without modifying their evidence.
+CREATE FUNCTION test_isolate_mirror_retries() RETURNS bigint LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT count(*) FILTER (WHERE next_run<=now()) FROM (
+        SELECT next_run FROM webhook_receipt WHERE provider='github' AND status='ready'
+            AND attempts>0 FOR UPDATE) retries
+$$;
+REVOKE ALL ON FUNCTION test_isolate_mirror_retries() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_isolate_mirror_retries() TO mergebase_test_app;
+CREATE FUNCTION test_competition_plans() RETURNS SETOF text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE sample record;
+BEGIN
+    IF EXISTS(SELECT hunter_id FROM (
+        SELECT c.hunter_id FROM claim c JOIN bounty b ON b.id=c.bounty_id WHERE c.state='active' AND b.deadline>now()
+        UNION ALL SELECT hunter_id FROM queue_entry WHERE state='offered' AND expires_at>now()
+    ) active GROUP BY hunter_id HAVING count(*)>1) THEN RAISE EXCEPTION 'Incompatible paid commitments'; END IF;
+    IF EXISTS(SELECT FROM bounty b JOIN proposal p ON p.id=b.proposal_id
+        CROSS JOIN LATERAL competition_seats(b.id,now()) s
+        WHERE (p.capacity>0 AND s.participants+s.reserved>p.capacity)
+           OR (p.capacity=0 AND (s.waiting OR s.reserved>0))) THEN RAISE EXCEPTION 'Invalid occupied capacity'; END IF;
+    IF EXISTS(SELECT FROM queue_entry q WHERE q.state='accepted' AND NOT EXISTS(
+        SELECT FROM claim c WHERE c.offer_id=q.id)) THEN RAISE EXCEPTION 'Unlinked acceptance'; END IF;
+    IF EXISTS(SELECT FROM (SELECT id,version FROM claim UNION ALL SELECT id,version FROM queue_entry) c
+        WHERE (SELECT count(*) FROM outbox o WHERE o.aggregate_key=c.id::text
+            AND o.event_type IN ('claim.changed.v1','queue_entry.changed.v1'))<>c.version)
+        THEN RAISE EXCEPTION 'Missing or duplicate competition event'; END IF;
+    IF EXISTS(SELECT FROM command_receipt r WHERE r.operation LIKE 'competition.%' AND NOT EXISTS(
+        SELECT FROM audit_event a JOIN outbox o ON o.aggregate_key=a.id::text AND o.event_type='audit.recorded.v1'
+        WHERE a.id=r.id AND a.actor_kind='USER' AND a.action||':'||a.resource_key=r.operation))
+        THEN RAISE EXCEPTION 'Unmatched participation command'; END IF;
+    RETURN NEXT 'Competition commitment, capacity, linkage and event checks passed';
+    SELECT * INTO STRICT sample FROM queue_entry ORDER BY ticket LIMIT 1;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT id,created_at FROM claim
+        WHERE hunter_id=$1 UNION ALL SELECT id,created_at FROM queue_entry WHERE hunter_id=$1
+        ORDER BY created_at DESC,id LIMIT 21' USING sample.hunter_id;
+    RETURN NEXT (SELECT format('dataset claims=%s entries=%s bounties=%s',
+        (SELECT count(*) FROM claim),(SELECT count(*) FROM queue_entry),(SELECT count(*) FROM bounty)));
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT * FROM competition_seats($1,now())' USING sample.bounty_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT ticket FROM queue_entry
+        WHERE bounty_id=$1 AND state=''waiting'' ORDER BY ticket LIMIT 1' USING sample.bounty_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT count(*) FROM queue_entry
+        WHERE bounty_id=$1 AND ticket<=$2 AND (state=''waiting'' OR (state=''offered'' AND expires_at>now()))'
+        USING sample.bounty_id,sample.ticket;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT competition_busy($1,now())' USING sample.hunter_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE, COSTS OFF) SELECT item FROM market_catalog($1)' USING 'funded-'||sample.bounty_id;
+END $$;
+REVOKE ALL ON FUNCTION test_competition_plans() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_competition_plans() TO mergebase_test_app;
+CREATE FUNCTION test_competition_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
+        SELECT c::text v FROM claim c UNION ALL SELECT q::text FROM queue_entry q
+        UNION ALL SELECT o::text FROM outbox o WHERE event_type IN ('claim.changed.v1','queue_entry.changed.v1')
+        UNION ALL SELECT a::text FROM audit_event a WHERE action LIKE 'competition.%'
+        UNION ALL SELECT r::text FROM command_receipt r WHERE operation LIKE 'competition.%'
+        UNION ALL SELECT q.id::text||competition_busy(q.hunter_id,now())::text FROM queue_entry q
+            WHERE q.state='offered' AND q.expires_at>now()) evidence
+$$;
+CREATE FUNCTION test_competition(fid uuid,mode text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE bid uuid;
+BEGIN
+    SELECT id INTO STRICT bid FROM bounty WHERE funding_id=fid;
+    IF mode='counts' THEN
+        RETURN (SELECT concat_ws(':',participants,reserved,waiting::int) FROM competition_seats(bid,clock_timestamp()));
+    ELSIF mode='short' THEN
+        UPDATE bounty SET deadline=clock_timestamp()+interval '1 hour' WHERE id=bid;
+    ELSIF mode='bounded' THEN
+        RETURN (SELECT count(*)::text FROM queue_entry q JOIN bounty b ON b.id=q.bounty_id
+            WHERE b.id=bid AND q.state='offered' AND q.expires_at=b.deadline
+            AND competition_busy(q.hunter_id,q.expires_at-interval '1 microsecond')
+            AND NOT competition_busy(q.hunter_id,q.expires_at));
+    ELSIF mode='due' THEN UPDATE bounty SET deadline=clock_timestamp() WHERE id=bid;
+    ELSIF mode='expire' THEN UPDATE queue_entry SET offered_at=clock_timestamp()-interval '24 hours',
+        expires_at=clock_timestamp()-interval '1 second' WHERE bounty_id=bid AND state='offered';
+    END IF;
+    RETURN bid::text;
+END $$;
+REVOKE ALL ON FUNCTION test_competition_snapshot(),test_competition(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_competition_snapshot(),test_competition(uuid,text) TO mergebase_test_app;
 GRANT EXECUTE ON FUNCTION test_market_snapshot(),test_market(uuid,text) TO mergebase_test_app;
 COMMIT;

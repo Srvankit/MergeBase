@@ -1,4 +1,8 @@
-# Development status · 2026-12-22
+# Development status · 2026-12-23
+
+## B10 · Competition and queues · Local audit passed with documented limitations
+
+[Implementation report](docs/B10_IMPLEMENTATION_REPORT.md) and [approved architecture](docs/COMPETITION_CONCURRENCY_ARCHITECTURE.md). V0020 brings storage to 36/53 tables. Four Hunter operations bring coverage to 48/73 mapped and 45 success paths. The event catalogue remains at 30. The [final audit](docs/B10_FINAL_AUDIT.md) passed 209 backend and 603 frontend tests including F14 A–J, 812 total. PostgreSQL upgrade and restart checks passed. The reproduced B05 timeout passed with earlier synthetic retries isolated. Track historical attribution, B03 intermittency, hosted Maven availability, performance and scheduling. Funds remain simulated. B11 and remote integration await authorization.
 
 ## B09 · Marketplace discovery · Local audit passed with documented limitations
 

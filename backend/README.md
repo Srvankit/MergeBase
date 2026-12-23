@@ -1,5 +1,11 @@
 # MergeBase backend runbook
 
+## B10 competition
+
+Apply V0020 through the existing migration launcher. The cumulative inventory is 36 canonical tables, 20 migrations and 48 mapped operations. The two additional outbox types already exist in the 30-event catalogue. See [competition rules](../docs/COMPETITION_CONCURRENCY_ARCHITECTURE.md) and [API usage](../docs/API_ENDPOINT_CATALOG.md).
+
+Scheduling defaults off. Set MERGEBASE_COMPETITION_SCHEDULED=true on a designated backend process to enable fixed-delay polling every 60 seconds. A pass handles at most 32 candidates. Without polling, expiration affects eligibility immediately but physical cleanup and promotion wait for a pass. Monitor due work, blocked heads, errors and transaction contention. Native integration invokes the same sweep directly and checks persisted evidence after PostgreSQL restart. The populated upgrade rehearsal also checks V0020 against earlier postings and source snapshots. The [audit](../docs/B10_FINAL_AUDIT.md) covers failure injection, worker retries and test isolation.
+
 B03 adds the [isolated operator security boundary](../docs/B03_IMPLEMENTATION_REPORT.md). B02 adds the [audited participant API and verification matrix](../docs/B02_FINAL_AUDIT.md) to the three B00 loopback probes. The frontend still uses simulated providers. See the [final audit and retained cluster inventory](../docs/B00_FINAL_AUDIT.md) and [evidence and version inventory](../docs/B00_IMPLEMENTATION_REPORT.md) and [F17 decisions](../architecture/decisions/F17.md).
 
 ## B09 marketplace discovery
