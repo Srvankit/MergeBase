@@ -1,5 +1,12 @@
 # Changelog
 
+## B10 · Competition and queues · Unreleased
+
+- Added guarded claim and queue persistence, global commitment coordination, FIFO offers, explicit acceptance and deadline processing.
+- Mapped four Hunter operations and replaced the funded marketplace placeholder with effective occupancy and availability.
+- Project expired offers and claims consistently before worker cleanup. Extended the populated migration rehearsal through V0020.
+- Added native concurrency, rollback, quarantine, expiry and restart checks. No change to payment simulation or frontend providers.
+
 ## B09 · Marketplace discovery · Unreleased
 
 - Added live eligibility projections, numbered search, request aggregation and private collections in V0019.

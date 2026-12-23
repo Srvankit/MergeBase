@@ -1,5 +1,7 @@
 # Marketplace discovery architecture
 
+B10 supersedes the B09 funded Unknown placeholder. [Competition](COMPETITION_CONCURRENCY_ARCHITECTURE.md) computes public effective participant counts and availability from PostgreSQL. Reserved seats and waiting priority affect availability. Neither queue identities nor individual eligibility are public. Existing visibility restrictions, historical detail rules and closed issue suppression still apply. See the [D8 audit](B10_FINAL_AUDIT.md#u--marketplace-and-confidentiality) for availability precedence and confidentiality checks.
+
 B09 implements the [F17 marketplace port](DOMAIN_OWNERSHIP_MATRIX.md) under /api/v1. See [contracts](../contracts/openapi/mergebase.json), [policies](../contracts/policies.json), [events](../contracts/events.schema.json) and [implementation evidence](B09_IMPLEMENTATION_REPORT.md). No background index, external search, GitHub call, financial mutation or implicit recent-history write occurs on browse.
 
 ## D1 · Classification and keys

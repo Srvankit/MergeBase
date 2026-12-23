@@ -1609,6 +1609,417 @@ class IdentityIT {
             return check(send(MARKET+"?"+query,null,null),200);
         }
 
+        private String arenaId(UUID fid,String operation) {
+            return sql.queryForObject("SELECT test_competition(?,?)",String.class,fid,operation);
+        }
+        private UUID arena(int n,int slots) throws Exception {
+            var p=project(n);
+            var sponsor=funder(n+100);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var mode=slots==0?"open-race":slots==1?"exclusive-assignment":"limited-competition";
+            var body=proposal(p.issue).replace("limited-competition",mode).replace("\"slots\":3","\"slots\":"+slots);
+            String path=PROPOSE+"/"+check(post(sponsor,PROPOSE,body),200).path("id").asString();
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            var fid=initiate(sponsor,path);
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            return fid;
+        }
+        private Browser hunter(int n) throws Exception { return active(""+n,"hunter-"+n); }
+        private Browser ready(Browser b,String bid) throws Exception { return tagged(b,"/bounties/"+bid+"/eligibility"); }
+        private HttpResponse<String> play(Browser b,String bid,String action,UUID key) throws Exception {
+            long start=System.nanoTime();
+            var response=post(b,"/bounties/"+bid+"/participations","{\"action\":\""+action+"\",\"edition\":1}",key);
+            System.out.printf("B10 %s %d %d us%n",action,response.statusCode(),(System.nanoTime()-start)/1000);
+            return response;
+        }
+        private void move(Browser b,String bid,String action,int status) throws Exception {
+            check(play(ready(b,bid),bid,action,UUID.randomUUID()),status);
+        }
+        private String eligibility(Browser b,String bid) throws Exception {
+            return check(send("/bounties/"+bid+"/eligibility",b.cookie,null),200).path("code").asString();
+        }
+        private int sweep() {
+            long start=System.nanoTime();
+            int changed=context.getBean(com.mergebase.competition.application.Competition.class).sweep();
+            System.out.printf("B10 sweep %d %d us%n",changed,(System.nanoTime()-start)/1000);
+            return changed;
+        }
+
+        private String competitionEvidence() {
+            return sql.queryForObject("SELECT test_competition_snapshot()",String.class);
+        }
+
+        @Test void competitionConcurrentRestriction() throws Exception {
+            var fid=arena(6918,0);
+            String bid=arenaId(fid,"read");
+            var h=hunter(7130);
+            var account=id(h);
+            var evidence=ready(h,bid);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var barrier=new CyclicBarrier(2);
+                var suspend=pool.submit(()->{
+                    barrier.await(5,TimeUnit.SECONDS);
+                    control(account,"restrict");
+                    return true;
+                });
+                var claim=pool.submit(()->{
+                    barrier.await(5,TimeUnit.SECONDS);
+                    return play(evidence,bid,"claim",UUID.randomUUID()).statusCode();
+                });
+                assertThat(suspend.get()).isTrue();
+                int code=claim.get();
+                assertThat(code).isIn(200,401,403);
+                assertThat(arenaId(fid,"counts")).isEqualTo(code==200?"1:0:0":"0:0:0");
+                assertThat(play(evidence,bid,"claim",UUID.randomUUID()).statusCode()).isIn(401,403);
+            }
+        }
+
+        @Test void competitionInterruptedPromotionAndRevocation() throws Exception {
+            var fid=arena(6917,1);
+            String bid=arenaId(fid,"read");
+            var a=hunter(7127);
+            var b=hunter(7128);
+            var c=hunter(7129);
+            move(a,bid,"claim",200);
+            var key=UUID.randomUUID();
+            var initial=ready(b,bid);
+            var entry=check(play(initial,bid,"join",key),200);
+            assertThat(check(play(initial,bid,"join",key),200)).isEqualTo(entry);
+            move(c,bid,"join",200);
+            move(a,bid,"withdraw",200);
+            var before=competitionEvidence();
+            sql.update("INSERT INTO test_fault VALUES ('queue_entry.changed.v1')");
+            try { assertThatThrownBy(()->sweep()).isInstanceOf(DataAccessException.class); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(competitionEvidence()).isEqualTo(before);
+            assertThat(arenaId(fid,"counts")).isEqualTo("0:0:1");
+            sweep();
+            assertThat(eligibility(b,bid)).isEqualTo("offer");
+            assertThat(eligibility(c,bid)).isEqualTo("waiting");
+            var conditional=ready(b,bid);
+            control(id(b),"restrict");
+            assertThat(play(conditional,bid,"accept",UUID.randomUUID()).statusCode()).isIn(401,403);
+            assertThat(play(initial,bid,"join",key).statusCode()).isIn(401,403);
+            assertThat(arenaId(fid,"counts")).isEqualTo("0:1:1");
+        }
+
+        @Test void competitionReleaseRaces() throws Exception {
+            var xf=arena(6915,1);
+            var yf=arena(6916,1);
+            String x=arenaId(xf,"read");
+            String y=arenaId(yf,"read");
+            var a=hunter(7124);
+            var b=hunter(7125);
+            var h=hunter(7126);
+            move(a,x,"claim",200);
+            move(b,y,"claim",200);
+            move(h,x,"join",200);
+            move(h,y,"join",200);
+            move(a,x,"withdraw",200);
+            sweep();
+            move(b,y,"withdraw",200);
+            var offered=ready(h,x);
+            assertThat(alongsideSweep(()->play(offered,x,"accept",UUID.randomUUID()))).isEqualTo(200);
+            assertThat(arenaId(xf,"counts")).isEqualTo("1:0:0");
+            assertThat(arenaId(yf,"counts")).isEqualTo("0:0:1");
+            var release=ready(h,x);
+            var replacement=ready(a,x);
+            var r=race(()->play(release,x,"withdraw",UUID.randomUUID()),()->play(replacement,x,"claim",UUID.randomUUID()));
+            assertThat(r.get(0).statusCode()).isEqualTo(200);
+            assertThat(r.get(1).statusCode()).isIn(410,412);
+            assertThat(arenaId(xf,"counts")).isEqualTo("0:0:0");
+            var waiting=ready(h,y);
+            int status=alongsideSweep(()->play(waiting,y,"leave",UUID.randomUUID()));
+            assertThat(status).isIn(200,412);
+            if (status==412) move(h,y,"leave",200);
+            assertThat(arenaId(yf,"counts")).isEqualTo("0:0:0");
+            move(a,x,"claim",200);
+            move(h,x,"join",200);
+            move(a,x,"withdraw",200);
+            sweep();
+            assertThat(arenaId(xf,"counts")).isEqualTo("0:1:0");
+            assertThat(eligibility(h,y)).isEqualTo("limit");
+        }
+
+        @Test void competitionExclusiveBoundary() throws Exception {
+            var fid=arena(6913,1);
+            String bid=arenaId(fid,"short");
+            var a=hunter(7120);
+            var b=hunter(7121);
+            var x=ready(a,bid);
+            var y=ready(b,bid);
+            var pair=race(()->play(x,bid,"claim",UUID.randomUUID()),()->play(y,bid,"claim",UUID.randomUUID()));
+            assertThat(pair.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            boolean first=pair.get(0).statusCode()==200;
+            var winner=first?a:b;
+            var waiter=first?b:a;
+            move(waiter,bid,"withdraw",410);
+            move(waiter,bid,"join",200);
+            move(winner,bid,"withdraw",200);
+            sweep();
+            assertThat(arenaId(fid,"bounded")).isEqualTo("1");
+            assertThat(arenaId(fid,"counts")).isEqualTo("0:1:0");
+            move(winner,bid,"accept",410);
+            move(winner,bid,"leave",410);
+            move(waiter,bid,"accept",200);
+            assertThat(arenaId(fid,"counts")).isEqualTo("1:0:0");
+            move(winner,bid,"join",200);
+            arenaId(fid,"due");
+            assertThat(check(send("/me/claims?filter=active",waiter.cookie,null),200).path("items").size()).isZero();
+            assertThat(check(send("/bounties/"+bid+"/queue",winner.cookie,null),200).path("items").size()).isZero();
+            assertThat(check(send("/me/claims?filter=waiting",winner.cookie,null),200).path("items").size()).isOne();
+            assertThat(arenaId(fid,"counts")).startsWith("0:0:");
+            sweep();
+        }
+
+        @Test void competitionConflictAndRestriction() throws Exception {
+            var p=project(6914);
+            var sponsor=funder(7014);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var fid=initiate(sponsor,approve(sponsor,p,reviewer));
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            String bid=arenaId(fid,"read");
+            move(role(sponsor,"Hunter"),bid,"claim",410);
+            move(role(reviewer,"Hunter"),bid,"claim",410);
+            var a=hunter(7122);
+            var b=hunter(7123);
+            move(a,bid,"claim",200);
+            var stale=ready(b,bid);
+            inspect(p,"paused");
+            check(play(stale,bid,"claim",UUID.randomUUID()),412);
+            move(b,bid,"claim",410);
+            inspect(p,"closed");
+            move(b,bid,"claim",410);
+            assertThat(eligibility(a,bid)).isEqualTo("participating");
+            assertThat(arenaId(fid,"counts")).isEqualTo("1:0:0");
+        }
+
+        @Test void competitionLastSlot() throws Exception {
+            String bid=arenaId(arena(6901,2),"read");
+            var a=hunter(7101);
+            var b=hunter(7102);
+            var c=hunter(7103);
+            move(a,bid,"claim",200);
+            var x=ready(b,bid);
+            var y=ready(c,bid);
+            var responses=race(()->play(x,bid,"claim",UUID.randomUUID()),()->play(y,bid,"claim",UUID.randomUUID()));
+            assertThat(responses.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            var waiter=responses.get(0).statusCode()==200?c:b;
+            move(waiter,bid,"join",200);
+            String queue="/bounties/"+bid+"/queue";
+            assertThat(check(send(queue,a.cookie,null),200).path("items").size()).isZero();
+            assertThat(check(send(queue,waiter.cookie,null),200).path("items").get(0).path("rank").asInt()).isOne();
+            var item=check(send(MARKET+"/funded-"+bid,null,null),200);
+            assertThat(item.path("participants").asInt()).isEqualTo(2);
+            assertThat(item.path("availability").asString()).isEqualTo("Queue");
+        }
+
+        @Test void competitionCrossBounty() throws Exception {
+            String x=arenaId(arena(6902,0),"read");
+            String y=arenaId(arena(6903,1),"read");
+            var a=hunter(7104);
+            var t=ready(a,x);
+            var u=ready(a,y);
+            var results=race(()->play(t,x,"claim",UUID.randomUUID()),()->play(u,y,"claim",UUID.randomUUID()));
+            assertThat(results.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            boolean open=results.get(0).statusCode()==200;
+            move(a,open?y:x,"claim",409);
+            move(a,open?x:y,"withdraw",200);
+            move(a,x,"join",410);
+            move(a,x,"claim",200);
+            move(hunter(7105),x,"claim",200);
+            var history=check(send("/me/claims?limit=1",a.cookie,null),200);
+            String cursor=history.path("nextCursor").asString();
+            check(send("/me/claims?limit=1&cursor="+cursor,a.cookie,null),200);
+            check(send("/me/claims?limit=2&cursor="+cursor,a.cookie,null),400);
+        }
+
+        @Test void competitionReservationExclusion() throws Exception {
+            String x=arenaId(arena(6904,1),"read");
+            String y=arenaId(arena(6905,1),"read");
+            String z=arenaId(arena(6906,0),"read");
+            var a=hunter(7106);
+            var b=hunter(7107);
+            var h=hunter(7108);
+            var tail=hunter(7109);
+            move(a,x,"claim",200);
+            move(b,y,"claim",200);
+            move(h,z,"claim",200);
+            move(h,x,"join",200);
+            move(h,y,"join",200);
+            move(tail,x,"join",200);
+            move(a,x,"withdraw",200);
+            move(b,y,"withdraw",200);
+            sweep();
+            assertThat(eligibility(tail,x)).isEqualTo("waiting");
+            move(a,x,"claim",410);
+            move(h,z,"withdraw",200);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var one=pool.submit(()->sweep());
+                var two=pool.submit(()->sweep());
+                one.get();
+                two.get();
+            }
+            assertThat(List.of(eligibility(h,x),eligibility(h,y))).containsExactlyInAnyOrder("offer","waiting");
+            move(h,z,"claim",409);
+            String offered=eligibility(h,x).equals("offer")?x:y;
+            var ticket=ready(h,offered);
+            var key=UUID.randomUUID();
+            var beforeFailure=competitionEvidence();
+            sql.update("INSERT INTO test_fault VALUES ('claim.changed.v1')");
+            try { check(play(ticket,offered,"accept",key),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(eligibility(h,offered)).isEqualTo("offer");
+            assertThat(competitionEvidence()).isEqualTo(beforeFailure);
+            var accepted=check(play(ticket,offered,"accept",key),200);
+            assertThat(check(play(ticket,offered,"accept",key),200)).isEqualTo(accepted);
+            check(play(ready(h,offered),offered,"accept",key),409);
+            sweep();
+            assertThat(eligibility(h,offered.equals(x)?y:x)).isEqualTo("waiting");
+        }
+
+        @Test void competitionLogicalExpiration() throws Exception {
+            var fid=arena(6907,1);
+            String x=arenaId(fid,"read");
+            String y=arenaId(arena(6908,0),"read");
+            var a=hunter(7110);
+            var b=hunter(7111);
+            var c=hunter(7112);
+            move(a,x,"claim",200);
+            move(b,x,"join",200);
+            move(c,x,"join",200);
+            move(b,x,"leave",200);
+            move(b,x,"join",200);
+            move(a,x,"withdraw",200);
+            sweep();
+            assertThat(eligibility(c,x)).isEqualTo("offer");
+            var stale=ready(c,x);
+            arenaId(fid,"expire");
+            assertThat(check(send("/me/claims?filter=offered",c.cookie,null),200).path("items").size()).isZero();
+            check(play(stale,x,"accept",UUID.randomUUID()),412);
+            move(c,y,"claim",200);
+            assertThat(alongsideSweep(()->play(stale,x,"accept",UUID.randomUUID()))).isEqualTo(412);
+            sweep();
+            assertThat(eligibility(b,x)).isEqualTo("offer");
+            move(b,x,"leave",200);
+            move(a,x,"claim",200);
+            arenaId(fid,"due");
+            move(a,y,"claim",200);
+            sweep();
+            assertThat(check(send("/me/claims?filter=expired",a.cookie,null),200).path("items").size()).isOne();
+        }
+
+        private int alongsideSweep(Callable<HttpResponse<String>> command) throws Exception {
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var barrier=new CyclicBarrier(2);
+                var worker=pool.submit(()->{ barrier.await(); return sweep(); });
+                var request=pool.submit(()->{ barrier.await(); return command.call(); });
+                worker.get();
+                return request.get().statusCode();
+            }
+        }
+
+        @Test void competitionClaimVersusPromotion() throws Exception {
+            var fid=arena(6911,1);
+            String x=arenaId(fid,"read");
+            String y=arenaId(arena(6912,0),"read");
+            var owner=hunter(7118);
+            var hunter=hunter(7119);
+            move(owner,x,"claim",200);
+            move(hunter,x,"join",200);
+            move(owner,x,"withdraw",200);
+            var direct=ready(hunter,y);
+            int result=alongsideSweep(()->play(direct,y,"claim",UUID.randomUUID()));
+            if (result==200) {
+                assertThat(eligibility(hunter,x)).isEqualTo("waiting");
+                move(hunter,y,"withdraw",200);
+                sweep();
+            } else assertThat(result).isEqualTo(412);
+            assertThat(eligibility(hunter,x)).isEqualTo("offer");
+            var accept=ready(hunter,x);
+            var blocked=ready(hunter,y);
+            var pair=race(()->play(accept,x,"accept",UUID.randomUUID()),()->play(blocked,y,"claim",UUID.randomUUID()));
+            assertThat(pair.get(0).statusCode()).isEqualTo(200);
+            assertThat(pair.get(1).statusCode()).isIn(409,412);
+            move(hunter,x,"withdraw",200);
+            move(owner,x,"claim",200);
+            move(hunter,x,"join",200);
+            move(owner,x,"withdraw",200);
+            sweep();
+            arenaId(fid,"expire");
+            var released=ready(hunter,x);
+            assertThat(alongsideSweep(()->play(released,x,"claim",UUID.randomUUID()))).isEqualTo(200);
+            assertThat(eligibility(hunter,x)).isEqualTo("participating");
+        }
+
+        @Test void competitionOpenRaceVersusDispute() throws Exception {
+            var p=project(6919);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var old=funder(7019);
+            var prior=failedAttempt(old,approve(old,p,reviewer));
+            var sponsor=funder(7020);
+            String body=proposal(p.issue).replace("limited-competition","open-race").replace("\"slots\":3","\"slots\":0");
+            String path=PROPOSE+"/"+check(post(sponsor,PROPOSE,body),200).path("id").asString();
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            var fid=initiate(sponsor,path);
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            String bid=arenaId(fid,"read");
+            var h=hunter(7131);
+            var initial=ready(h,bid);
+            var pair=race(()->play(initial,bid,"claim",UUID.randomUUID()),
+                    ()->payment(prior,UUID.randomUUID(),"confirmed",2756));
+            check(pair.get(1),409);
+            int status=pair.get(0).statusCode();
+            assertThat(status).isIn(200,412);
+            assertThat(arenaId(fid,"counts")).isEqualTo(status==200?"1:0:0":"0:0:0");
+            move(hunter(7132),bid,"claim",410);
+            if (status==200) move(h,bid,"withdraw",200);
+            move(h,bid,"claim",410);
+        }
+
+        @Test void competitionQuarantine() throws Exception {
+            var p=project(6909);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var old=funder(7009);
+            var prior=failedAttempt(old,approve(old,p,reviewer));
+            var sponsor=funder(7010);
+            var fid=initiate(sponsor,approve(sponsor,p,reviewer));
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            String bid=arenaId(fid,"read");
+            check(send("/bounties/"+bid+"/eligibility",null,null),401);
+            check(send("/bounties/"+bid+"/eligibility",sponsor.cookie,null),403);
+            var a=hunter(7113);
+            var b=hunter(7114);
+            var c=hunter(7115);
+            var d=hunter(7116);
+            var e=hunter(7117);
+            move(a,bid,"claim",200);
+            move(b,bid,"claim",200);
+            move(c,bid,"claim",200);
+            var x=ready(d,bid);
+            var y=ready(e,bid);
+            var results=race(()->play(x,bid,"join",UUID.randomUUID()),()->play(y,bid,"join",UUID.randomUUID()));
+            assertThat(results.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            boolean first=results.get(0).statusCode()==200;
+            var head=first?d:e;
+            var next=first?e:d;
+            move(next,bid,"join",200);
+            move(a,bid,"withdraw",200);
+            sweep();
+            assertThat(eligibility(head,bid)).isEqualTo("offer");
+            var balances=finance(fid,"balances");
+            check(payment(prior,UUID.randomUUID(),"confirmed",2756),409);
+            move(head,bid,"accept",410);
+            move(a,bid,"claim",410);
+            move(a,bid,"join",410);
+            move(b,bid,"withdraw",200);
+            sweep();
+            assertThat(eligibility(next,bid)).isEqualTo("waiting");
+            assertThat(eligibility(c,bid)).isEqualTo("participating");
+            move(head,bid,"leave",200);
+            assertThat(finance(fid,"balances")).isEqualTo(balances);
+        }
+
         @Test void marketplaceRequestCoordination() throws Exception {
             var p=project(6601);
             var a=funder(6701);
@@ -1661,8 +2072,8 @@ class IdentityIT {
             String historical=null;
             for (var item:page.path("items")) if (item.path("issueId").asString().equals(p.issue)) {
                 historical=MARKET+"/"+item.get("key").asString();
-                assertThat(item.path("availability").asString()).isEqualTo("Unknown");
-                assertThat(item.has("participants")).isFalse();
+                assertThat(item.path("availability").asString()).isEqualTo("Available");
+                assertThat(item.path("participants").asInt(-1)).isZero();
                 assertThat(item.toString()).doesNotContain("provider","ledger","sponsor","journal");
             }
             assertThat(historical).isNotNull();
@@ -2805,6 +3216,19 @@ class IdentityIT {
         }
 
         @Test void staleSynchronizationCannotReviveGrant() throws Exception {
+            // Model another worker holding earlier retries. No receipt data is changed.
+            try (var conn=sql.getDataSource().getConnection()) {
+                conn.setAutoCommit(false);
+                try (var stmt=conn.createStatement();
+                     var retries=stmt.executeQuery("SELECT test_isolate_mirror_retries()")) {
+                    assertThat(retries.next()).isTrue();
+                    System.out.println("Earlier due synthetic GitHub retries: "+retries.getLong(1));
+                    checkStaleSynchronization();
+                } finally { conn.rollback(); }
+            }
+        }
+
+        private void checkStaleSynchronization() throws Exception {
             var owner=company("6006");
             var tenant=create(owner.sid,"sync-six",UUID.randomUUID());
             String body=registration(owner,tenant,7006);

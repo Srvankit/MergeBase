@@ -1,5 +1,9 @@
 # Frontend architecture decisions
 
+## B10 backend decisions
+
+The owner approved D1 active Hunter and global one-claim policy, D2 sponsor and reviewer exclusions, D3 explicit Open Race participation, D4 strict FIFO, D5 explicit offer acceptance, D6 database deadline expiry, D7 bounded transactional processing, D8 aggregate availability and D9 one global offer mutually exclusive with an active paid claim. [Rules, locking and future limits](COMPETITION_CONCURRENCY_ARCHITECTURE.md) govern over earlier planning assumptions. Waiting has no global cap. The [final audit](B10_FINAL_AUDIT.md) records the D6 correction to effective private history and the D7 recovery evidence.
+
 See [F17 proposed decisions](../architecture/decisions/F17.md) for the separate backend design register. Earlier frontend decisions remain in effect.
 
 ## B09 · Marketplace decisions D1–D8

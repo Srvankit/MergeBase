@@ -1,5 +1,9 @@
 # MergeBase
 
+## B10 · Competition and queues
+
+The [competition backend](docs/COMPETITION_CONCURRENCY_ARCHITECTURE.md) coordinates paid claims, FIFO reservations and marketplace availability. [Implementation report](docs/B10_IMPLEMENTATION_REPORT.md) and [final audit](docs/B10_FINAL_AUDIT.md). Financial processing remains simulated and frontend integration is deferred.
+
 ## B09 · Marketplace discovery
 
 The [backend marketplace](docs/MARKETPLACE_DISCOVERY_ARCHITECTURE.md) exposes four opportunity kinds, private saved and recent collections and issue requests. Financial activity remains simulated. The existing frontend remains on its previous provider pending adapter cutover. See the [B09 local audit](docs/B09_FINAL_AUDIT.md).
