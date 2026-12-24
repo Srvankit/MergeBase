@@ -1,5 +1,9 @@
 # Proposal, claim and competition rules
 
+## B11 submitted claims
+
+[Contribution verification](CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) implements the reserved Active → Submitted transition. V0021 reuses the participant and issue locks. The existing competition_busy and competition_seats predicates already count submitted work without expiry. Claim submission increments the same claim version, never creates a second claim and never frees capacity. The locked write revalidates the sponsor account and Funder role, original consent holder, Maintainer role, installation and current admin grant. Review and expiry remain independent. B12 must resolve extraordinary or terminal release policies separately.
+
 ## B10 implementation under approved decisions D1–D9
 
 These decisions govern B10 where earlier planning text differs. See [implementation evidence](B10_IMPLEMENTATION_REPORT.md) and [independent verification](B10_FINAL_AUDIT.md).

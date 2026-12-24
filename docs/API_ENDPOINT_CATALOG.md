@@ -1,5 +1,12 @@
 # API and authorization matrix
 
+B11 maps submit, attempts, review and governance. Cumulative coverage is 52/73 mapped and 49 success paths with a configured verifier. Two identity operations remain restricted and one reporting operation is partial. See [contribution rules](CONTRIBUTION_VERIFICATION_ARCHITECTURE.md).
+
+- GET /claims/{id}/attempts supplies the private command ETag, including for an empty page. Use the caller's current tag as If-Match on either POST with CSRF and a UUID idempotency key. Submission returns the attempt UUID in Receipt.id. Review returns the decision UUID.
+- The reference is an exact HTTPS github.com owner/repository/pull/number URL. Send edition, summary, tests and docs. For revisions add previous (latest attempt UUID) and updatedFrom (that attempt's head SHA).
+- Review requires explicit confirmed, compliant, decision, summary and findings. In findings send one nonblank numbered line per criterion, starting with “1. ”. Technical decisions expose findings, compliance and decision time. Revision includes submissionId, specificationId and the pinned specification. Verification describes the recorded check outcome.
+- Private pages support limit 1–100, signed cursor, q and filter=all. Attempts sort newest first and search summaries. Governance sorts by repository name and searches canonical names. Nested collections cap at 240. Fetch claim history separately before deciding. Refresh on 412 and avoid treating a 503 as evidence of a failed contribution.
+
 B10 maps eligibility, participate, queue and work. The cumulative inventory is 48/73 mapped, 45 success paths, two restricted and one partial. All four require the selected Hunter role. Send the eligibility ETag as If-Match with the idempotency key, session CSRF proof, edition and one of claim, withdraw, join, leave or accept. Refresh stale eligibility after 412. Queue returns only the caller's live position. Work returns private history. Both support limit 1–100, signed cursor, sort newest or oldest, bounty UUID substring q and a state filter. Queue filters are waiting and offered. No worker endpoint is exposed.
 
 BP11–15, BP17. Relative to /api/v1. Each row names the policy evaluated on every request. See [canonical JSON](../contracts/openapi/mergebase.json) and [adapter semantics](API_ARCHITECTURE.md). Brackets denote a cursor page. The provider-specific raw payload remains provisional. Internal commands such as scheduled expiry and payout dispatch deliberately have no browser endpoint.

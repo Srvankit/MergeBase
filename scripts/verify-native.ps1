@@ -52,7 +52,7 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,0 } else { 20,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,0 } else { 21,0 }
         $upgradeIndex = 0
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
@@ -63,7 +63,7 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 7) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10')[$upgradeIndex] }
+                if ($upgradeIndex -lt 8) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11')[$upgradeIndex] }
                 $upgradeIndex++
             }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
@@ -123,6 +123,7 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
   (SELECT test_finance_snapshot()),
   (SELECT test_market_snapshot()),
   (SELECT test_competition_snapshot()),
+  (SELECT test_contribution_snapshot()),
   (SELECT test_mirror_snapshot()),
   (SELECT jsonb_agg(jsonb_build_array(id,user_id,operator_id,operation) ORDER BY id) FROM command_receipt),
   (SELECT jsonb_agg(id ORDER BY id) FROM audit_event),
@@ -139,7 +140,7 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
     $env:PGPASSWORD = $testApp
     try {
         Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_app',
-            '-d','mergebase_test','-At','-c','SELECT * FROM test_competition_plans()')
+            '-d','mergebase_test','-At','-c','SELECT * FROM test_competition_plans(); SELECT * FROM test_contribution_plans()')
     } finally { $env:PGPASSWORD = $null }
     $before = Get-DurableState
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')

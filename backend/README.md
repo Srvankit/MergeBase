@@ -1,5 +1,13 @@
 # MergeBase backend runbook
 
+## B11 contribution verification
+
+The [B11 audit](../docs/B11_FINAL_AUDIT.md) covers the populated V20 rehearsal and local evidence checks. Package cleanly before native verification and keep backend inputs fixed during the run.
+
+Apply V0021 via the existing launcher. Local tests register a controlled PullRequests provider. Without a verifier, new evidence-dependent commands fail closed. No live credentials are needed for the test fixtures.
+
+After separate operational approval, the optional github value of mergebase.contribution.provider selects the read-only adapter. It requires the existing server-side GitHub App configuration and selected-repository permissions in the [permission record](../docs/GITHUB_INTEGRATION_ARCHITECTURE.md). MB_GH_REQUIRED_<numeric repository ID> specifies semicolon-separated source:producerId:context entries. Use check with the trusted GitHub App ID or status with the creator subject. An empty policy never passes acceptance. Qualify permissions, query visibility, pagination, producer ownership and recovery before enabling. The adapter rejects incomplete pages. No webhook or periodic reconciliation is added. See the [implementation report](../docs/B11_IMPLEMENTATION_REPORT.md).
+
 ## B10 competition
 
 Apply V0020 through the existing migration launcher. The cumulative inventory is 36 canonical tables, 20 migrations and 48 mapped operations. The two additional outbox types already exist in the 30-event catalogue. See [competition rules](../docs/COMPETITION_CONCURRENCY_ARCHITECTURE.md) and [API usage](../docs/API_ENDPOINT_CATALOG.md).
