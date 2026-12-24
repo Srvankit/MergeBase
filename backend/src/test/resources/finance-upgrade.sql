@@ -24,7 +24,7 @@ BEGIN
     INSERT INTO issue(repo_id,github_id,issue_no,title,status,remote_updated)
         VALUES(repo,101,1,'Legacy task','open',now()) RETURNING id INTO ticket;
     INSERT INTO proposal(id,issue_id,repo_id,sponsor_id,status,reward_minor,duration_days,mode,capacity)
-        VALUES(pid,ticket,repo,sponsor,'approved',2500,10,'exclusive',1);
+        VALUES(pid,ticket,repo,sponsor,'approved',2500,10,'limited',2);
     INSERT INTO specification(proposal_id,edition,title,requirements,policy_version)
         VALUES(pid,1,'Legacy task','{}',1) RETURNING id INTO spec;
     INSERT INTO maintainer_consent(id,spec_id,reviewer_id,decision,summary,findings,grant_id,grant_version,grant_checked_at,installation_id)
@@ -74,5 +74,60 @@ BEGIN
         OR EXISTS(SELECT FROM claim) OR EXISTS(SELECT FROM queue_entry)
         OR (SELECT count(*) FROM posting)<>2
         THEN RAISE EXCEPTION 'Competition upgrade changed prior evidence'; END IF;
+END $$;
+-- Populate V20 before applying B11. The two limited seats are occupied by
+-- one active claim and one live reservation. V20 has no submission writer.
+SET CONSTRAINTS ALL DEFERRED;
+DO $$
+DECLARE f funding; bid uuid; ticket uuid; failed uuid:=gen_random_uuid(); rid uuid:=gen_random_uuid();
+    who uuid; n int;
+BEGIN
+    SELECT * INTO STRICT f FROM funding;
+    INSERT INTO bounty(created_at,proposal_id,issue_id,spec_id,funding_id,status,deadline)
+        SELECT now()-interval '1 day',p.id,p.issue_id,s.id,f.id,'active',now()+interval '9 days'
+        FROM specification s JOIN proposal p ON p.id=s.proposal_id WHERE s.id=f.spec_id
+        RETURNING id,issue_id INTO bid,ticket;
+    PERFORM finance_post(f,'fee',f.fee_minor,'unallocated','deferred_fee');
+    PERFORM finance_post(f,'reward',f.reward_minor,'unallocated','obligation');
+    UPDATE funding SET version=version+1,hold_reason=NULL,held_at=NULL,resolved_at=clock_timestamp() WHERE id=f.id;
+    FOR n IN 1..4 LOOP
+        INSERT INTO account(handle,status) VALUES('legacy-hunter-'||n,'active') RETURNING id INTO who;
+        INSERT INTO user_role(user_id,role_name) VALUES(who,'Hunter');
+        IF n=1 THEN
+            INSERT INTO claim(id,bounty_id,hunter_id,spec_id,state,last_activity)
+                VALUES(gen_random_uuid(),bid,who,f.spec_id,'active',now());
+        ELSE
+            INSERT INTO queue_entry(id,created_at,bounty_id,hunter_id,state,offered_at,expires_at)
+                VALUES(gen_random_uuid(),CASE n WHEN 2 THEN now()-interval '24 hours' ELSE now() END,bid,who,CASE n WHEN 2 THEN 'expired' WHEN 3 THEN 'offered' ELSE 'waiting' END,
+                    CASE n WHEN 2 THEN now()-interval '24 hours' WHEN 3 THEN now() END,
+                    CASE n WHEN 2 THEN now() WHEN 3 THEN now()+interval '24 hours' END);
+        END IF;
+    END LOOP;
+    INSERT INTO webhook_receipt(id,provider,delivery_id,body_digest,payload_cipher,status,event_name)
+        VALUES(rid,'payment-sim',rid::text,repeat('c',64),''::bytea,'done','failed');
+    INSERT INTO funding(id,spec_id,consent_id,provider_ref,evidence,state,reward_minor,fee_minor)
+        VALUES(failed,f.spec_id,f.consent_id,'sim-'||failed,rid,'failed',2500,250);
+    INSERT INTO webhook_receipt(id,provider,delivery_id,body_digest,payload_cipher,status,event_name,
+            conflict,disputed_funding,disputed_issue)
+        VALUES(gen_random_uuid(),'payment-sim-dispute',gen_random_uuid()::text,repeat('d',64),''::bytea,
+            'dead','confirmed',true,failed,ticket);
+END $$;
+SET CONSTRAINTS ALL IMMEDIATE;
+CREATE TEMP VIEW legacy_competition AS SELECT jsonb_build_array(
+    (SELECT snapshot FROM financial_state),
+    (SELECT jsonb_agg(b ORDER BY id) FROM bounty b),
+    (SELECT jsonb_agg(c ORDER BY id) FROM claim c),
+    (SELECT jsonb_agg(q ORDER BY ticket) FROM queue_entry q),
+    (SELECT jsonb_agg(w ORDER BY id) FROM webhook_receipt w)) AS snapshot;
+CREATE TEMP TABLE before_contributions AS SELECT * FROM legacy_competition;
+\ir ../../main/resources/db/migration/V0021__contributions.sql
+DO $$
+BEGIN
+    IF (SELECT snapshot FROM before_contributions) IS DISTINCT FROM (SELECT snapshot FROM legacy_competition)
+        OR NOT EXISTS (SELECT FROM competition_seats((SELECT id FROM bounty),now())
+            WHERE participants=1 AND reserved=1 AND waiting)
+        OR NOT EXISTS (SELECT FROM webhook_receipt WHERE disputed_issue IS NOT NULL)
+        OR EXISTS(SELECT FROM submission) OR EXISTS(SELECT FROM attempt) OR EXISTS(SELECT FROM technical_review)
+        THEN RAISE EXCEPTION 'Contribution upgrade changed prior evidence'; END IF;
 END $$;
 ROLLBACK;

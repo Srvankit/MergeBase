@@ -1,5 +1,9 @@
 # MergeBase
 
+## B11 · Contribution verification and technical review
+
+[Submission and review architecture](docs/CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) and [implementation report](docs/B11_IMPLEMENTATION_REPORT.md). See the [B11 local audit](docs/B11_FINAL_AUDIT.md) for limitations. Local verification uses controlled GitHub evidence. The frontend remains simulated. Technical acceptance does not authorize payment.
+
 ## B10 · Competition and queues
 
 The [competition backend](docs/COMPETITION_CONCURRENCY_ARCHITECTURE.md) coordinates paid claims, FIFO reservations and marketplace availability. [Implementation report](docs/B10_IMPLEMENTATION_REPORT.md) and [final audit](docs/B10_FINAL_AUDIT.md). Financial processing remains simulated and frontend integration is deferred.

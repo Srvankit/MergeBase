@@ -1,5 +1,11 @@
 # Frontend architecture decisions
 
+## B11 backend decisions
+
+The [independent audit](B11_FINAL_AUDIT.md) records the D3 observation floor, B10 authority revalidation and D11 closure safeguards.
+
+[Contribution verification and review](CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) records D1–D9 and follow-up D10 and D11. A timely verified submission protects the commitment. The human decision has no financial side effects. After cutoff, block changes and revision while retaining authorized acceptance or rejection. Closed issues require proof of closure by the same timely merged PR.
+
 ## B10 backend decisions
 
 The owner approved D1 active Hunter and global one-claim policy, D2 sponsor and reviewer exclusions, D3 explicit Open Race participation, D4 strict FIFO, D5 explicit offer acceptance, D6 database deadline expiry, D7 bounded transactional processing, D8 aggregate availability and D9 one global offer mutually exclusive with an active paid claim. [Rules, locking and future limits](COMPETITION_CONCURRENCY_ARCHITECTURE.md) govern over earlier planning assumptions. Waiting has no global cap. The [final audit](B10_FINAL_AUDIT.md) records the D6 correction to effective private history and the D7 recovery evidence.

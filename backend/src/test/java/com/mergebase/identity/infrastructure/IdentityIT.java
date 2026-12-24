@@ -45,6 +45,7 @@ class IdentityIT {
     private final String secret=UUID.randomUUID().toString();
     private ConfigurableApplicationContext context;
     private final AppFixture github=new AppFixture();
+    private final ContributionFixture pulls=new ContributionFixture();
     private String base;
     private ObjectMapper mapper;
     private JdbcTemplate sql;
@@ -58,6 +59,8 @@ class IdentityIT {
         properties.putAll(github.properties());
         properties.put("MB_SIM_PAYMENT_KEY",paymentKey);
         app.addInitializers(c -> github.register((GenericApplicationContext)c));
+        app.addInitializers(c -> ((GenericApplicationContext)c).registerBean(
+                com.mergebase.repositories.application.PullRequests.class,()->pulls));
         app.setDefaultProperties(properties);
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean("isolated",GitHub.Transport.class,
                 () -> this::provider,definition -> definition.setPrimary(true)));
@@ -1701,6 +1704,261 @@ class IdentityIT {
             assertThat(play(conditional,bid,"accept",UUID.randomUUID()).statusCode()).isIn(401,403);
             assertThat(play(initial,bid,"join",key).statusCode()).isIn(401,403);
             assertThat(arenaId(fid,"counts")).isEqualTo("0:1:1");
+        }
+
+        private record Journey(Project project,Browser lin,Browser ada,UUID fid,String claim,String path,int number) {}
+        private Journey journey(int n) throws Exception {
+            var p=project(n);
+            var studio=funder(n+100);
+            var ada=role(p.owner.browser,"Maintainer");
+            var fid=initiate(studio,approve(studio,p,ada));
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            String bid=arenaId(fid,"read");
+            var lin=hunter(n+200);
+            var receipt=check(play(ready(lin,bid),bid,"claim",UUID.randomUUID()),200);
+            String claim=receipt.get("id").asString();
+            pulls.author=""+(n+200);
+            pulls.mergeTime=null;
+            pulls.mode="open";
+            pulls.head="a".repeat(40);
+            return new Journey(p,lin,ada,fid,claim,"/claims/"+claim+"/attempts",n);
+        }
+        private String attempt(Journey j) {
+            return """
+                {"edition":1,"reference":"https://github.com/org/project/pull/%d","summary":"Adapter",
+                 "tests":"Unit suite","docs":"Updated README"}
+                """.formatted(j.number).strip();
+        }
+        private String reviewBody(String decision) {
+            return """
+                {"decision":"%s","confirmed":true,"compliant":%s,"summary":"Independent review","findings":"1. Compilation checked"}
+                """.formatted(decision,decision.equals("accept"));
+        }
+        private String submitAttempt(Journey j) throws Exception {
+            return check(post(tagged(j.lin,j.path),j.path,attempt(j)),200).get("id").asString();
+        }
+        private HttpResponse<String> decide(Journey j,String id,String decision) throws Exception {
+            return post(tagged(j.ada,j.path),"/attempts/"+id+"/reviews",reviewBody(decision));
+        }
+        private JsonNode revisions(Journey j) throws Exception {
+            return check(send(j.path,j.lin.cookie,null),200).get("items");
+        }
+        @Test void contributionTwoRevisions() throws Exception {
+            var j=journey(7301);
+            String balances=finance(j.fid,"balances");
+            var tag=tagged(j.lin,j.path);
+            var key=UUID.randomUUID();
+            var first=check(post(tag,j.path,attempt(j),key),200);
+            assertThat(check(post(tag,j.path,attempt(j),key),200)).isEqualTo(first);
+            String id=first.get("id").asString();
+            assertThat(arenaId(j.fid,"counts")).isEqualTo("1:0:0");
+            check(decide(j,id,"accept"),409);
+            check(decide(j,id,"changes"),200);
+            String revised=attempt(j).replace("}",",\"previous\":\""+id+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+            check(post(tagged(j.lin,j.path),j.path,revised),409);
+            pulls.head="b".repeat(40);
+            String second=check(post(tagged(j.lin,j.path),j.path,revised),200).get("id").asString();
+            check(decide(j,id,"accept"),412);
+            pulls.mode="spoof";
+            check(decide(j,second,"accept"),409);
+            pulls.mode="merged";
+            var acceptKey=UUID.randomUUID();
+            var current=tagged(j.ada,j.path);
+            String reviewPath="/attempts/"+second+"/reviews";
+            var accepted=check(post(current,reviewPath,reviewBody("accept"),acceptKey),200);
+            assertThat(check(post(current,reviewPath,reviewBody("accept"),acceptKey),200)).isEqualTo(accepted);
+            check(post(current,reviewPath,reviewBody("reject"),acceptKey),409);
+            check(decide(j,second,"reject"),409);
+            var rows=revisions(j);
+            assertThat(rows.size()).isEqualTo(2);
+            assertThat(rows.get(0).path("review").path("state").asString()).isEqualTo("accepted");
+            assertThat(rows.get(1).path("review").path("state").asString()).isEqualTo("changes");
+            assertThat(rows.get(0).get("specificationId").asString()).isEqualTo(rows.get(1).get("specificationId").asString());
+            assertThat(rows.get(0).get("submissionId")).isEqualTo(rows.get(1).get("submissionId"));
+            assertThat(check(send("/me/repositories",j.ada.cookie,null),200).toString()).contains(second);
+            check(send("/me/repositories",j.lin.cookie,null),403);
+            check(send(j.path,hunter(7509).cookie,null),404);
+            assertThat(finance(j.fid,"balances")).isEqualTo(balances);
+            assertThat(arenaId(j.fid,"counts")).isEqualTo("1:0:0");
+        }
+
+        @Test void contributionFailures() throws Exception {
+            var j=journey(7302);
+            var tag=tagged(j.lin,j.path);
+            check(post(tag,j.path,attempt(j).replace("github.com","github.com.invalid")),400);
+            for (String mode:List.of("offline","stale","draft","wrong")) {
+                pulls.mode=mode;
+                check(post(tag,j.path,attempt(j)),Set.of("offline","stale").contains(mode)?503:422);
+            }
+            pulls.mode="open";
+            pulls.author="999";
+            check(post(tag,j.path,attempt(j)),422);
+            pulls.author="7502";
+            sql.update("INSERT INTO test_fault VALUES ('attempt.created.v1')");
+            try { check(post(tag,j.path,attempt(j)),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(revisions(j).size()).isZero();
+            assertThat(eligibility(j.lin,arenaId(j.fid,"read"))).isEqualTo("participating");
+            pulls.observed=()->arenaId(j.fid,"due");
+            try { check(post(tag,j.path,attempt(j)),412); }
+            finally { pulls.observed=()->{}; }
+            assertThat(revisions(j).size()).isZero();
+        }
+
+        @Test void contributionReviewRace() throws Exception {
+            var j=journey(7303);
+            var tag=tagged(j.lin,j.path);
+            var pair=race(()->post(tag,j.path,attempt(j)),()->post(tag,j.path,attempt(j)));
+            assertThat(pair.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            var rows=revisions(j);
+            assertThat(rows.size()).isOne();
+            String path="/attempts/"+rows.get(0).get("id").asString()+"/reviews";
+            var ada=tagged(j.ada,j.path);
+            var result=race(()->post(ada,path,reviewBody("changes")),()->post(ada,path,reviewBody("reject")));
+            assertThat(result.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            assertThat(revisions(j).get(0).path("review").path("state").asString()).isIn("changes","rejected");
+        }
+
+        @Test void contributionRevisionCannotPredateChangesReview() throws Exception {
+            var j=journey(7316);
+            var id=submitAttempt(j);
+            pulls.mode="changes";
+            check(decide(j,id,"changes"),200);
+            String revised=attempt(j).replace("}",",\"previous\":\""+id+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+            pulls.head="b".repeat(40);
+            pulls.mode="older";
+            check(post(tagged(j.lin,j.path),j.path,revised),412);
+            assertThat(revisions(j).size()).isOne();
+            pulls.mode="open";
+            check(post(tagged(j.lin,j.path),j.path,revised),200);
+        }
+
+        @Test void contributionClosedIssue() throws Exception {
+            var j=journey(7306);
+            inspect(j.project,"shut");
+            pulls.mode="merged";
+            check(post(tagged(j.lin,j.path),j.path,attempt(j)),410);
+            pulls.mode="closer";
+            var id=submitAttempt(j);
+            pulls.mode="merged";
+            check(decide(j,id,"accept"),410);
+            pulls.mode="closer";
+            check(decide(j,id,"accept"),200);
+        }
+
+        @Test void contributionFinancialHold() throws Exception {
+            for (int n:List.of(7310,7311,7315)) {
+                var p=project(n);
+                var ada=role(p.owner.browser,"Maintainer");
+                var old=funder(n+300);
+                var failed=failedAttempt(old,approve(old,p,ada));
+                var sponsor=funder(n+100);
+                var fid=initiate(sponsor,approve(sponsor,p,ada));
+                check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+                String bid=arenaId(fid,"read");
+                var lin=hunter(n+200);
+                String claim=check(play(ready(lin,bid),bid,"claim",UUID.randomUUID()),200).get("id").asString();
+                var j=new Journey(p,lin,ada,fid,claim,"/claims/"+claim+"/attempts",n);
+                pulls.author=""+(n+200);
+                pulls.mergeTime=null;
+                pulls.head="f".repeat(40);
+                pulls.mode="merged";
+                String balances=finance(fid,"balances");
+                if (n==7310) check(payment(failed,UUID.randomUUID(),"confirmed",2756),409);
+                var id=submitAttempt(j);
+                if (n==7315) {
+                    check(decide(j,id,"changes"),200);
+                    check(payment(failed,UUID.randomUUID(),"confirmed",2756),409);
+                    String next=attempt(j).replace("}",",\"previous\":\""+id+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+                    pulls.head="e".repeat(40);
+                    String revision=check(post(tagged(j.lin,j.path),j.path,next),200).get("id").asString();
+                    check(decide(j,revision,"accept"),410);
+                    assertThat(revisions(j).size()).isEqualTo(2);
+                } else if (n==7310) {
+                    for (String decision:List.of("accept","reject","changes")) check(decide(j,id,decision),410);
+                    assertThat(revisions(j).get(0).has("review")).isFalse();
+                } else {
+                    check(decide(j,id,"accept"),200);
+                    check(payment(failed,UUID.randomUUID(),"confirmed",2756),409);
+                    assertThat(revisions(j).get(0).path("review").path("state").asString()).isEqualTo("accepted");
+                }
+                assertThat(arenaId(fid,"counts")).isEqualTo("1:0:0");
+                assertThat(finance(fid,"balances")).isEqualTo(balances);
+            }
+        }
+
+        @Test void contributionAuthorityAndRollback() throws Exception {
+            var j=journey(7312);
+            var id=submitAttempt(j);
+            String path="/attempts/"+id+"/reviews";
+            check(post(tagged(j.lin,j.path),path,reviewBody("accept")),403);
+            var tag=tagged(j.ada,j.path);
+            pulls.mode="merged";
+            sql.update("INSERT INTO test_fault VALUES ('technical_review.changed.v1')");
+            try { check(post(tag,path,reviewBody("accept")),503); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(revisions(j).get(0).has("review")).isFalse();
+            pulls.head="d".repeat(40);
+            check(post(tag,path,reviewBody("accept")),409);
+            pulls.head="a".repeat(40);
+            inspect(j.project,"suspend");
+            check(send(j.path,j.ada.cookie,null),404);
+            check(send(j.path,j.lin.cookie,null),404);
+            check(post(tag,path,reviewBody("accept")),404);
+        }
+
+        @Test void contributionDelayedAndConcurrent() throws Exception {
+            var j=journey(7313);
+            String other=arenaId(arena(7314,0),"read");
+            var submit=tagged(j.lin,j.path);
+            var competing=ready(j.lin,other);
+            var responses=race(()->post(submit,j.path,attempt(j)),
+                    ()->play(competing,other,"claim",UUID.randomUUID()));
+            check(responses.get(0),200);
+            assertThat(responses.get(1).statusCode()).isIn(409,412);
+            String id=revisions(j).get(0).get("id").asString();
+            var tag=tagged(j.ada,j.path);
+            check(post(tag,"/attempts/"+id+"/reviews",reviewBody("changes").replace("1. ","")),400);
+            check(decide(j,id,"changes"),200);
+            var revision=attempt(j).replace("}",",\"previous\":\""+id+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+            pulls.head="b".repeat(40);
+            arenaId(j.fid,"due");
+            check(post(tagged(j.lin,j.path),j.path,revision),410);
+            assertThat(revisions(j).size()).isOne();
+            move(j.lin,other,"claim",409);
+        }
+
+        @Test void contributionSponsorRestrictionDuringRead() throws Exception {
+            var j=journey(7317);
+            var tag=tagged(j.lin,j.path);
+            pulls.observed=()->arenaId(j.fid,"restrict-sponsor");
+            try { check(post(tag,j.path,attempt(j)),412); }
+            finally { pulls.observed=()->{}; }
+            check(post(tagged(j.lin,j.path),j.path,attempt(j)),410);
+            assertThat(revisions(j).size()).isZero();
+        }
+
+        @Test void contributionTimelyMergeCanBeAcceptedAfterCutoff() throws Exception {
+            var j=journey(7318);
+            pulls.mode="merged";
+            var id=submitAttempt(j);
+            arenaId(j.fid,"due");
+            check(decide(j,id,"changes"),410);
+            check(decide(j,id,"accept"),200);
+            assertThat(arenaId(j.fid,"counts")).isEqualTo("1:0:0");
+        }
+
+        @Test void contributionLateReview() throws Exception {
+            var j=journey(7304);
+            String id=submitAttempt(j);
+            arenaId(j.fid,"due");
+            sweep();
+            check(decide(j,id,"changes"),410);
+            assertThat(revisions(j).get(0).has("review")).isFalse();
+            check(decide(j,id,"reject"),200);
+            assertThat(arenaId(j.fid,"counts")).isEqualTo("1:0:0");
+            String other=arenaId(arena(7305,0),"read");
+            move(j.lin,other,"claim",409);
         }
 
         @Test void competitionReleaseRaces() throws Exception {

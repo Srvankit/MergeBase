@@ -36,3 +36,21 @@ Apply [signature verification](https://docs.github.com/en/webhooks/using-webhook
 ## Contributions
 
 Claim owner acknowledges exact edition, supplies HTTPS GitHub PR link, explanation, tests and docs. Canonicalize exact host and repository path, reject credentials, foreign schemes, unexpected redirects and mismatched references. Use configured API origin and parsed IDs only. Verify repository and author numeric subjects, base issue relationship, revision SHA, submitted time, required checks, merge commit and merge time independently. Record provenance and immutable snapshots. Request changes on current attempt only. A revision appends a numbered attempt under the same claim and edition. Recheck provider evidence on changed head. Ignore stale checks and require independent repository reviewer with no ownership conflict. Acceptance needs verified passing checks and timely submission and merge before deadline. Later review may preserve timely work. Multiple eligible acceptances do not select a winner. Exceptional author association, revert and late revision cases require explicit resolution. Keep affected eligibility held.
+
+## B11 pre-implementation permission record · D2 and D3
+
+This is the approved read boundary. Live configuration and provider qualification remain outstanding. B05 GitHubApp validates exactly metadata and issues read access. Keep its tokens narrow. B11 needs a separately enabled verifier with the following installation permissions on the selected base repository. No organization grant, write operation, contributor code execution or new webhook subscription is authorized.
+
+| GitHub App repository permission | Access | Purpose and data |
+|---|---|---|
+| metadata | Existing read | Repository ID, installation scope and canonical repository metadata |
+| issues | Existing read | Match the known issue ID and base repository to provider evidence |
+| pull_requests | Additional read | GET /repos/{owner}/{repo}/pulls/{pull_number} for stable PR and author IDs, base, lifecycle, head, merge SHA and time. Query PullRequest.closingIssuesReferences for the provider relationship |
+| checks | Additional read | GET /repos/{owner}/{repo}/commits/{ref}/check-runs for exact head, trusted App identity, configured job, completion and conclusion |
+| statuses | Additional read | GET /repos/{owner}/{repo}/commits/{ref}/statuses for required legacy contexts, producer identity and state at the exact SHA |
+
+Consult the [GitHub App permission matrix](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps) and [pull request schema](https://docs.github.com/en/graphql/reference/pulls). Match provider IDs in a consistent namespace. Link text alone is insufficient. Require complete, unambiguous evidence. Use configured API origins and identifiers derived from authorized records. Never fetch a supplied URL directly. Preserve trusted producer bindings per repository outside participant control. Reject missing or ambiguous required results for acceptance. Recheck mutable evidence within 60 seconds at the locked decision after external reads outside the transaction.
+
+For D11, read the latest ClosedEvent closer through the authorized issue query. Hold progression on missing, unrelated or unmerged closers even if the mirror still reports open. The database also checks the cutoff.
+
+Keep app signing material and installation credentials server-side, outside responses, logs, audit and persisted evidence. Use controlled synthetic fixtures locally. Before enabling a live verifier, obtain operational approval for permission changes, validate installation authorization and selected repository scope, qualify GraphQL field visibility and pagination, configure trusted required producers, and verify provider rate, outage and credential rotation handling. Do not broaden B05 token scope or assume that an installation establishes personal review authority.

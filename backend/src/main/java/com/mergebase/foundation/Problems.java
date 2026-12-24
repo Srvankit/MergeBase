@@ -56,6 +56,7 @@ final class Problems {
     ResponseEntity<Body> handle(Exception failure, HttpServletRequest request) {
         int status = switch (failure) {
             case com.mergebase.repositories.application.Repositories.Failure error -> error.status;
+            case com.mergebase.contributions.application.Contributions.Failure error -> error.status;
             case com.mergebase.competition.application.Competition.Failure error -> error.status;
             case com.mergebase.marketplace.application.Marketplace.Failure error -> error.status;
             case com.mergebase.finance.application.Finance.Failure error -> error.status;
