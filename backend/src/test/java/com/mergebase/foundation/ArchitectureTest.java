@@ -179,6 +179,8 @@ class ArchitectureTest {
                             ROOT+"contributions.application.Verification").contains(source.getName())
                             && (target.startsWith(ROOT+"repositories.application.PullRequests")
                             || target.equals(ROOT+"repositories.application.Repositories$Failure"))) continue;
+                    if (Set.of(ROOT+"admin.infrastructure.Operators",ROOT+"finance.infrastructure.PostgresFinance")
+                            .contains(source.getName()) && target.equals(ROOT+"contributions.application.CandidateEvidence")) continue;
                     if (source.getName().equals(ROOT+"finance.infrastructure.PostgresFinance")
                             && target.startsWith(ROOT+"bounties.application.Governance")) continue;
                     if (Set.of(ROOT+"contributions.infrastructure.PostgresContributions",ROOT+"competition.infrastructure.PostgresCompetition",ROOT+"marketplace.infrastructure.PostgresMarketplace",ROOT+"finance.infrastructure.PostgresFinance",ROOT+"learning.infrastructure.PostgresLearning",ROOT+"bounties.infrastructure.PostgresGovernance").contains(source.getName())

@@ -1,6 +1,8 @@
 package com.mergebase.identity.infrastructure;
 
 import com.mergebase.MergeBaseApplication;
+import com.mergebase.admin.infrastructure.ResolutionProbe;
+import com.mergebase.finance.infrastructure.MovementProbe;
 import com.mergebase.repositories.infrastructure.AppFixture;
 import com.mergebase.verification.GatewayFixture;
 import com.mergebase.identity.application.Identity;
@@ -58,6 +60,8 @@ class IdentityIT {
                 "MB_GITHUB_REDIRECT",ORIGIN+"/api/v1/oauth/callback","MB_GITHUB_CLIENT_SECRET",secret));
         properties.putAll(github.properties());
         properties.put("MB_SIM_PAYMENT_KEY",paymentKey);
+        properties.put("MB_SIM_PAYOUT_KEY",Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32)));
+        properties.put("MB_SIM_OBSERVATION_KEY",Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32)));
         app.addInitializers(c -> github.register((GenericApplicationContext)c));
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean(
                 com.mergebase.repositories.application.PullRequests.class,()->pulls));
@@ -1586,10 +1590,11 @@ class IdentityIT {
             check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
             return path;
         }
-        private UUID initiate(Browser b,String path) throws Exception {
+        private UUID initiate(Browser b,String path) throws Exception { return initiate(b,path,2756); }
+        private UUID initiate(Browser b,String path,int gross) throws Exception {
             var receipt=check(post(tagged(b,path+"/consent"),path+"/funding",FUND),202);
             assertThat(receipt.get("state").asString()).isEqualTo("pending");
-            assertThat(receipt.get("amount").get("minorUnits").asInt()).isEqualTo(2756);
+            assertThat(receipt.get("amount").get("minorUnits").asInt()).isEqualTo(gross);
             return UUID.fromString(receipt.get("id").asString());
         }
 
@@ -1707,12 +1712,114 @@ class IdentityIT {
         }
 
         private record Journey(Project project,Browser lin,Browser ada,UUID fid,String claim,String path,int number) {}
-        private Journey journey(int n) throws Exception {
+        private String resolutionFixture(UUID target,String task,UUID staff) {
+            return sql.queryForObject("SELECT test_resolution_control(?,?,?)",String.class,target,task,staff);
+        }
+
+        @Test void disputeAcknowledgmentIsScopedAndNonFinancial() throws Exception {
+            var j=journey(7361);
+            UUID bid=UUID.fromString(arenaId(j.fid,"read"));
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var op=new ResolutionProbe(context,gateway,bid,"acknowledge",UUID.randomUUID());
+            var wrong=new ResolutionProbe(context,gateway,bid,"reserve",UUID.randomUUID());
+            String balances=finance(j.fid,"balances");
+            UUID dispute=UUID.fromString(resolutionFixture(bid,"open",null));
+            var report=op.report("disputes",dispute);
+            assertThat(report.toString()).doesNotContain("person","opened_by","evidence","Simulated inquiry");
+            String tag=report.get("fields").get("tag").asString();
+            UUID key=UUID.randomUUID();
+            assertThat(wrong.acknowledge(dispute,tag,key)).isEqualTo(403);
+            assertThat(op.acknowledge(dispute,tag,key)).isEqualTo(200);
+            assertThat(op.acknowledge(dispute,tag,key)).isEqualTo(200);
+            assertThat(op.acknowledge(dispute,tag,UUID.randomUUID())).isEqualTo(412);
+            assertThat(resolutionFixture(dispute,"ack",null)).isEqualTo("open:2:true");
+            assertThat(finance(j.fid,"balances")).isEqualTo(balances);
+            assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("0:0:0:0:0:0:active");
+        }
+
+        @Test void thresholdDoesNotReleaseOrRebindAuthority() throws Exception {
+            var j=journey(7362);
+            submitAttempt(j);
+            UUID bid=UUID.fromString(arenaId(j.fid,"due"));
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var op=new ResolutionProbe(context,gateway,bid,"release",UUID.randomUUID());
+            var claim=UUID.fromString(j.claim);
+            var body=Map.of("code","prolonged","reason","Independent recovery review");
+            assertThatThrownBy(()->op.internal("release",claim,resolutionTag(bid),body,UUID.randomUUID()))
+                    .isInstanceOf(com.mergebase.admin.application.StaffAccess.Denied.class);
+            resolutionFixture(bid,"deadline",null);
+            var tag=resolutionTag(bid);
+            resolutionFixture(bid,"revoke",op.staff());
+            assertThatThrownBy(()->resolutionFixture(bid,"replace",op.staff())).isInstanceOf(DataAccessException.class);
+            assertThatThrownBy(()->op.internal("release",claim,tag,body,UUID.randomUUID()))
+                    .isInstanceOf(com.mergebase.admin.application.StaffAccess.Denied.class);
+            var independent=new ResolutionProbe(context,gateway,bid,"release",UUID.randomUUID());
+            assertThat(independent.internal("release",claim,tag,body,UUID.randomUUID()).status()).isEqualTo("released");
+        }
+
+        @Test void releasedSubmissionCanWinWithoutReplacementCapacity() throws Exception {
+            for(int slots:List.of(0,1,3)) {
+                int n=7363+slots;
+                var j=journey(n,slots);
+                String id=submitAttempt(j);
+                UUID bid=UUID.fromString(arenaId(j.fid,"read"));
+                var waiter=hunter(7800+slots);
+                if(slots==1) move(waiter,bid.toString(),"join",200);
+                var gateway=new GatewayFixture(sql,http,base,mapper);
+                var release=new ResolutionProbe(context,gateway,bid,"release",UUID.randomUUID());
+                var judge=new ResolutionProbe(context,gateway,bid,"resolve",UUID.randomUUID());
+                String tag=resolutionTag(bid);
+                var reason=Map.of("code","provider","reason","Independent outage assessment");
+                var claim=UUID.fromString(j.claim);
+                sql.update("INSERT INTO test_fault VALUES ('claim.changed.v1')");
+                try {
+                    assertThatThrownBy(()->release.internal("release",claim,tag,reason,UUID.randomUUID()))
+                            .isInstanceOf(RuntimeException.class);
+                } finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(resolutionTag(bid)).isEqualTo(tag);
+                try(var pool=Executors.newFixedThreadPool(2)) {
+                    var barrier=new CyclicBarrier(2);
+                    var a=pool.submit(()->{barrier.await();return release.internal("release",claim,tag,reason,UUID.randomUUID());});
+                    var b=pool.submit(()->{barrier.await();return sweep();});
+                    assertThat(a.get().status()).isEqualTo("released");
+                    b.get();
+                }
+                assertThat(resolutionFixture(bid,"seat",null)).isEqualTo(slots==0?"0":"1");
+                if(slots==1) {
+                    sweep();
+                    assertThat(eligibility(waiter,bid.toString())).isEqualTo("waiting");
+                } else {
+                    move(waiter,bid.toString(),"claim",200);
+                    assertThat(resolutionFixture(bid,"seat",null)).isEqualTo(slots==0?"0":"2");
+                }
+                pulls.mode="merged";
+                check(decide(j,id,"accept"),200);
+                String review=revisions(j).get(0).get("review").get("id").asString();
+                var body=Map.of("reason","One eligible submission","review",review,"tie",false,
+                        "findings",Map.of(review,List.of("Verified required compilation")));
+                assertThatThrownBy(()->judge.internal("resolve",bid,resolutionTag(bid),body,UUID.randomUUID()))
+                        .isInstanceOf(com.mergebase.admin.application.StaffAccess.Denied.class);
+                arenaId(j.fid,"due");
+                assertThat(resolutionFixture(bid,"seat",null)).isEqualTo("0");
+                sweep();
+                assertThat(judge.internal("resolve",bid,resolutionTag(bid),body,UUID.randomUUID()).status()).isEqualTo("resolved");
+                assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:0:0:0:0:0:active");
+            }
+        }
+
+        private Journey journey(int n) throws Exception { return journey(n,3); }
+        private Journey journey(int n,int slots) throws Exception {
             var p=project(n);
             var studio=funder(n+100);
             var ada=role(p.owner.browser,"Maintainer");
-            var fid=initiate(studio,approve(studio,p,ada));
-            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            var mode=slots==0?"open-race":slots==1?"exclusive-assignment":"limited-competition";
+            var body=proposal(p.issue).replace("limited-competition",mode).replace("\"slots\":3","\"slots\":"+slots);
+            int gross=n==7367?11000:2756;
+            if(n==7367) body=body.replace("2505","10000");
+            String path=PROPOSE+"/"+check(post(studio,PROPOSE,body),200).path("id").asString();
+            check(post(tagged(ada,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            var fid=initiate(studio,path,gross);
+            check(payment(fid,UUID.randomUUID(),"confirmed",gross),202);
             String bid=arenaId(fid,"read");
             var lin=hunter(n+200);
             var receipt=check(play(ready(lin,bid),bid,"claim",UUID.randomUUID()),200);
@@ -1743,6 +1850,232 @@ class IdentityIT {
         private JsonNode revisions(Journey j) throws Exception {
             return check(send(j.path,j.lin.cookie,null),200).get("items");
         }
+        private String resolutionTag(UUID bid) {
+            return sql.queryForObject("SELECT resolution_tag(resolution_context(?,?))",String.class,
+                    System.getenv("MB_OPERATOR_PROOF"),bid);
+        }
+        @Test void compareAcceptedRevisionsAndSerializeJudges() throws Exception {
+            var j=journey(7341);
+            String bid=arenaId(j.fid,"read");
+            var second=hunter(7542);
+            String claim=check(play(ready(second,bid),bid,"claim",UUID.randomUUID()),200).get("id").asString();
+            var other=new Journey(j.project,second,j.ada,j.fid,claim,"/claims/"+claim+"/attempts",7342);
+            pulls.authors.put(7342L,"7542");
+            var first=submitAttempt(j);
+            var next=submitAttempt(other);
+            pulls.mode="merged";
+            check(decide(j,first,"accept"),200);
+            check(decide(other,next,"accept"),200);
+            String a=revisions(j).get(0).get("review").get("id").asString();
+            String b=revisions(other).get(0).get("review").get("id").asString();
+            UUID id=UUID.fromString(arenaId(j.fid,"due"));
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            var judge=new ResolutionProbe(context,gateway,id,"resolve",UUID.randomUUID());
+            var rival=new ResolutionProbe(context,gateway,id,"resolve",UUID.randomUUID());
+            String tag=resolutionTag(id);
+            var findings=Map.of(a,List.of("Compiled all target configurations"),b,List.of("Compiled default configuration"));
+            var body=Map.of("review",a,"reason","Additional supported configurations","findings",findings,"tie",false);
+            var tie=new HashMap<String,Object>(body);
+            tie.put("tie",true);
+            assertThatThrownBy(()->judge.internal("resolve",id,tag,tie,UUID.randomUUID()))
+                    .isInstanceOf(com.mergebase.admin.application.StaffAccess.Denied.class);
+            var before=competitionEvidence();
+            sql.update("INSERT INTO test_fault VALUES ('claim.changed.v1')");
+            try {
+                assertThatThrownBy(()->judge.internal("resolve",id,tag,body,UUID.randomUUID()))
+                        .isInstanceOf(RuntimeException.class);
+            } finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(competitionEvidence()).isEqualTo(before);
+            assertThat(resolutionTag(id)).isEqualTo(tag);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var start=new java.util.concurrent.CyclicBarrier(2);
+                java.util.List<java.util.concurrent.Future<Integer>> tasks=new ArrayList<>();
+                for (var op:List.of(judge,rival)) tasks.add(pool.submit(()->{
+                    start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                    try { op.internal("resolve",id,tag,body,UUID.randomUUID()); return 1; }
+                    catch (com.mergebase.admin.application.StaffAccess.Denied | com.mergebase.contributions.application.Contributions.Failure stale) {
+                        return 0;
+                    }
+                }));
+                assertThat(tasks.get(0).get()+tasks.get(1).get()).isOne();
+            }
+            assertThat(revisions(other).get(0).get("id").asString()).isEqualTo(next);
+            assertThat(finance(j.fid,"balances")).contains("obligation=-2505,payable=0");
+        }
+
+        @Test void unresolvedAndRejectedClaimsNeedSeparateRelease() throws Exception {
+            for (int n:List.of(7343,7344)) {
+                var j=journey(n);
+                var attemptId=submitAttempt(j);
+                String verdict=n==7343?"reject":"changes";
+                check(decide(j,attemptId,verdict),200);
+                UUID bid=UUID.fromString(arenaId(j.fid,"due"));
+                var gateway=new GatewayFixture(sql,http,base,mapper);
+                var judge=new ResolutionProbe(context,gateway,bid,"resolve",UUID.randomUUID());
+                var recovery=new ResolutionProbe(context,gateway,bid,"release",UUID.randomUUID());
+                String tag=resolutionTag(bid);
+                assertThatThrownBy(()->judge.internal("resolve",bid,tag,Map.of("reason","No eligible work"),UUID.randomUUID()))
+                        .isInstanceOf(com.mergebase.contributions.application.Contributions.Failure.class);
+                var evidence=Map.of("code",n==7343?"rejected":"changes","reason","Expired review window");
+                var receipt=recovery.internal("release",UUID.fromString(j.claim),tag,evidence,UUID.randomUUID());
+                assertThat(receipt.status()).isEqualTo("released");
+                assertThat(finance(j.fid,"balances")).contains("obligation=-2505,payable=0");
+            }
+        }
+
+        @Test void exceptionalReleaseRetainsSeat() throws Exception {
+            var j=journey(7321);
+            var attemptId=submitAttempt(j);
+            var bid=UUID.fromString(arenaId(j.fid,"read"));
+            var op=new ResolutionProbe(context,new GatewayFixture(sql,http,base,mapper),bid,"release",UUID.randomUUID());
+            var key=UUID.randomUUID();
+            var tag=resolutionTag(bid);
+            var evidence=Map.of("code","provider","reason","Independent provider outage observation");
+            UUID claim=UUID.fromString(j.claim);
+            String competing=arenaId(arena(7322,0),"read");
+            Browser conditional=ready(j.lin,competing);
+            long started=System.nanoTime();
+            com.mergebase.admin.application.StaffAccess.Receipt receipt;
+            try(var pool=Executors.newFixedThreadPool(2)) {
+                var start=new CyclicBarrier(2);
+                var a=pool.submit(()->{start.await();return op.internal("release",claim,tag,evidence,key);});
+                var b=pool.submit(()->{start.await();return play(conditional,competing,"claim",UUID.randomUUID()).statusCode();});
+                receipt=a.get();
+                int status=b.get();
+                assertThat(status).isIn(200,409,412);
+                if(status!=200) move(j.lin,competing,"claim",200);
+            }
+            System.out.println("B12 release us "+(System.nanoTime()-started)/1000);
+            assertThat(op.internal("release",claim,tag,evidence,key)).isEqualTo(receipt);
+            assertThat(revisions(j).get(0).get("id").asString()).isEqualTo(attemptId);
+            assertThat(arenaId(j.fid,"counts")).isEqualTo("1:0:0");
+            String other=competing;
+            pulls.mode="merged";
+            check(decide(j,attemptId,"accept"),200);
+            assertThat(eligibility(j.lin,other)).isEqualTo("participating");
+        }
+
+        @Test void independentSettlementAndClosure() throws Exception { settleJourney(7319,false); }
+        @Test void contradictoryMovementUnderQuarantine() throws Exception { settleJourney(7320,true); }
+
+        @Test void hundredDollarAccounting() throws Exception { settleJourney(7367,false); }
+
+        private void settleJourney(int n,boolean contradiction) throws Exception {
+            var j=journey(n);
+            int reward=n==7367?10000:2505,fee=n==7367?1000:251;
+            String first=submitAttempt(j);
+            check(decide(j,first,"changes"),200);
+            String revised=attempt(j).replace("}",",\"previous\":\""+first+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+            pulls.head="b".repeat(40);
+            String id=check(post(tagged(j.lin,j.path),j.path,revised),200).get("id").asString();
+            pulls.mode="merged";
+            check(decide(j,id,"accept"),200);
+            var rows=revisions(j);
+            assertThat(rows.size()).isEqualTo(2);
+            String review=rows.get(0).get("review").get("id").asString();
+            String before=finance(j.fid,"balances");
+            UUID bid=UUID.fromString(arenaId(j.fid,"due"));
+            var gateway=new GatewayFixture(sql,http,base,mapper);
+            UUID judge=UUID.randomUUID();
+            var adjudicator=new ResolutionProbe(context,gateway,bid,"resolve",judge);
+            var masked=new ResolutionProbe(context,gateway,bid,"reserve",judge);
+            var financeOp=new ResolutionProbe(context,gateway,bid,"reserve",UUID.randomUUID());
+            var selection=Map.of("reason","Only qualifying solution","review",review,"tie",false,
+                    "findings",Map.of(review,List.of("Compiled and met immutable criterion one")));
+            String initial=resolutionTag(bid);
+            UUID key=UUID.randomUUID();
+            long startResolve=System.nanoTime();
+            var result=adjudicator.internal("resolve",bid,initial,selection,key);
+            System.out.println("B12 resolve us "+(System.nanoTime()-startResolve)/1000);
+            assertThat(adjudicator.internal("resolve",bid,initial,selection,key)).isEqualTo(result);
+            assertThat(finance(j.fid,"balances")).isEqualTo(before);
+            var tag=resolutionTag(bid);
+            assertThat(masked.reserve(result.id(),tag,UUID.randomUUID(),0)).isEqualTo(403);
+            assertThat(financeOp.reserve(result.id(),tag,UUID.randomUUID(),310)).isEqualTo(403);
+            long startReserve=System.nanoTime();
+            var reserveKey=UUID.randomUUID();
+            if(n==7367) {
+                var racing=new ResolutionProbe(context,gateway,bid,"reserve",UUID.randomUUID());
+                pulls.observed=()->resolutionFixture(bid,"revoke",racing.staff());
+                try { assertThat(racing.reserve(result.id(),tag,UUID.randomUUID(),0)).isIn(401,403); }
+                finally { pulls.observed=()->{}; }
+                assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:0:0:0:0:0:active");
+            }
+            sql.update("INSERT INTO test_fault VALUES ('settlement.changed.v1')");
+            try { assertThatThrownBy(()->financeOp.internal("reserve",result.id(),tag,Map.of("reason","Verified payable"),UUID.randomUUID())).isInstanceOf(RuntimeException.class); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:0:0:0:0:0:active");
+            assertThat(finance(j.fid,"balances")).isEqualTo(before);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var start=new CyclicBarrier(2);
+                Callable<Integer> authorize=()->{start.await();return financeOp.reserve(result.id(),tag,reserveKey,0);};
+                var one=pool.submit(authorize);
+                var two=pool.submit(authorize);
+                assertThat(one.get()).isEqualTo(200);
+                assertThat(two.get()).isEqualTo(200);
+            }
+            assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:1:0:1:0:0:active");
+            assertThat(financeOp.reserve(result.id(),tag,reserveKey,0)).isEqualTo(200);
+            System.out.println("B12 reserve with replay us "+(System.nanoTime()-startReserve)/1000);
+            assertThat(finance(j.fid,"balances")).contains("obligation=0,payable=-"+reward);
+            sql.update("INSERT INTO test_fault VALUES ('payout.changed.v1')");
+            try { assertThatThrownBy(()->new MovementProbe(context,bid,resolutionTag(bid))).isInstanceOf(RuntimeException.class); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:1:0:1:0:0:active");
+            var provider=new MovementProbe(context,bid,resolutionTag(bid));
+            UUID movement=UUID.randomUUID();
+            provider.send("unknown",null,false,false);
+            assertThat(provider.close(bid)).isFalse();
+            assertThatThrownBy(()->new MovementProbe(context,bid,resolutionTag(bid))).isInstanceOf(RuntimeException.class);
+            assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:1:1:1:0:0:active");
+            if (contradiction) {
+                provider.send("failed",null,false,false);
+                provider.send("completed",movement,false,false);
+                provider.send("completed",movement,false,false);
+                assertThat(finance(j.fid,"balances")).contains("payable=-"+reward);
+                assertThatThrownBy(()->provider.send("completed",movement,true,true))
+                        .isInstanceOf(com.mergebase.finance.application.Finance.Failure.class);
+            }
+            sql.update("INSERT INTO test_fault VALUES ('payout.changed.v1')");
+            try {
+                assertThatThrownBy(()->provider.send("completed",movement,contradiction,false))
+                        .isInstanceOf(RuntimeException.class);
+            } finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(finance(j.fid,"balances")).contains("payable=-"+reward);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var start=new java.util.concurrent.CyclicBarrier(2);
+                java.util.concurrent.Callable<Boolean> confirm=()->{
+                    start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                    provider.send("completed",movement,contradiction,false);
+                    return true;
+                };
+                var a=pool.submit(confirm);
+                var b=pool.submit(confirm);
+                assertThat(a.get()).isTrue();
+                assertThat(b.get()).isTrue();
+            }
+            provider.send("completed",movement,contradiction,false);
+            assertThat(finance(j.fid,"balances")).isEqualTo("clearing="+fee+",deferred_fee=-"+fee+",obligation=0,payable=0,unallocated=0");
+            if (!contradiction) {
+                sql.update("INSERT INTO test_fault VALUES ('bounty.changed.v1')");
+                try { assertThatThrownBy(()->provider.close(bid)).isInstanceOf(RuntimeException.class); }
+                finally { sql.update("DELETE FROM test_fault"); }
+                assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:1:1:2:0:1:active");
+            }
+            long closing=System.nanoTime();
+            assertThat(provider.close(bid)).isEqualTo(!contradiction);
+            System.out.println("B12 closure us "+(System.nanoTime()-closing)/1000);
+            provider.send("failed",null,false,false);
+            assertThat(finance(j.fid,"balances")).contains("clearing="+fee);
+            provider.send("completed",UUID.randomUUID(),true,false);
+            var finalState=resolutionFixture(bid,"evidence",null);
+            assertThat(finalState).startsWith("1:1:1:2:").endsWith(contradiction?":2:active":":2:closed");
+            var fields=financeOp.report("reconciliation",result.id()).get("fields");
+            for(String field:List.of("multipleMovements","posted","quarantine","contradiction"))
+                assertThat(fields.get(field).asString()).isEqualTo("true");
+            assertThat(fields.toString()).doesNotContain("person_ref","assurance","execution_key");
+        }
+
         @Test void contributionTwoRevisions() throws Exception {
             var j=journey(7301);
             String balances=finance(j.fid,"balances");
@@ -2025,7 +2358,8 @@ class IdentityIT {
             arenaId(fid,"due");
             assertThat(check(send("/me/claims?filter=active",waiter.cookie,null),200).path("items").size()).isZero();
             assertThat(check(send("/bounties/"+bid+"/queue",winner.cookie,null),200).path("items").size()).isZero();
-            assertThat(check(send("/me/claims?filter=waiting",winner.cookie,null),200).path("items").size()).isOne();
+            assertThat(check(send("/me/claims?filter=waiting",winner.cookie,null),200).path("items").size()).isZero();
+            assertThat(check(send("/me/claims?filter=expired",winner.cookie,null),200).path("items").size()).isPositive();
             assertThat(arenaId(fid,"counts")).startsWith("0:0:");
             sweep();
         }
@@ -2636,10 +2970,10 @@ class IdentityIT {
             var event=UUID.randomUUID();
             recordState(pid,"expire");
             check(payment(id,event,"confirmed",11000),202);
-            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=0,obligation=0,unallocated=-11000");
+            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=0,obligation=0,payable=0,unallocated=-11000");
             refresh(p,"ok");
             check(payment(id,event,"confirmed",11000),202);
-            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=-1000,obligation=-10000,unallocated=0");
+            assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=-1000,obligation=-10000,payable=0,unallocated=0");
         }
 
         @Test void delayedConfirmationQuarantine() throws Exception {
@@ -2701,10 +3035,10 @@ class IdentityIT {
                 assertThat(finance(id,"read")).startsWith("failed:conflict:0:0:");
                 if (phase.equals("active")) {
                     assertThat(finance(next,"read")).isEqualTo(before).startsWith("confirmed:clear:1:3:");
-                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=-251,obligation=-2505,unallocated=0");
+                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=-251,obligation=-2505,payable=0,unallocated=0");
                 } else {
                     assertThat(finance(next,"read")).matches("confirmed:(allocation|uncertain):0:1:0:.*");
-                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=0,obligation=0,unallocated=-2756");
+                    assertThat(finance(next,"balances")).isEqualTo("clearing=2756,deferred_fee=0,obligation=0,payable=0,unallocated=-2756");
                 }
             }
         }

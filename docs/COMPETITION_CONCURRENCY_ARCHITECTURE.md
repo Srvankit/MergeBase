@@ -42,3 +42,7 @@ BP05, BP08 and BP25. The authoritative [business rules](BUSINESS_RULES.md) and f
 |Submission|Validate owner, active claim and spec ID under lock. A submitted claim protects timely work. Neither rejection nor overdue review automatically cancels, releases funds or removes history.|
 
 Preserve 3–90 days with default 14, provisional seven-day inactivity and 24-hour warning, 72-hour review target. Inactivity scheduling and consequences await product authorization. Persist explicit deadlines and warn via outbox once per threshold. Do not introduce automatic adjudication. See [lifecycles](../contracts/lifecycles.json) and [SQL protection plan](DATABASE_ARCHITECTURE.md).
+
+## B12 winner resolution and financial integrity
+
+Personal release does not free protected seats before deadline. Waiting entries expire at cutoff. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).

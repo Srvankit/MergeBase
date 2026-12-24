@@ -29,3 +29,7 @@ The signed snapshot is both delivery and authoritative status evidence for this 
 - For pending or unknown, deliver an authenticated snapshot from the controlled simulator. No background collection retries. When activation fails after confirmation, redeliver the accepted signed confirmation. The activation transaction retrieves the durable provider receipt and rechecks all guards. A duplicate following activation performs no second posting.
 - For an uncertainty hold, restore independent fresh evidence first. For other holds preserve all obligations for separately authorized review. There is no operator release API. Do not modify SQL records to force eligibility.
 - No production provider retrieval, legal escrow, chargeback handling, revenue policy, refund, payout, settlement or real accounting is established. Production requires independent provider onboarding, durable external statements and monitoring, credential rotation and retention procedures, access review, accounting and legal approval. B10 owns competition scheduling. B12 owns financial resolution. External GitHub changes between checks remain unobservable.
+
+## B12 winner resolution and financial integrity
+
+Issue quarantine survives downstream accounting and blocks new execution and closure. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).

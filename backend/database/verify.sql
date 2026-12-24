@@ -64,6 +64,9 @@ BEGIN
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0016')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0017')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0021')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0022')
+       OR EXISTS(SELECT FROM unnest(ARRAY['winner_decision','settlement','payout','refund','dispute']) t
+           WHERE has_table_privilege(t,'SELECT,INSERT,UPDATE,DELETE'))
        OR has_table_privilege('submission','SELECT,INSERT,UPDATE,DELETE')
        OR has_table_privilege('attempt','SELECT,INSERT,UPDATE,DELETE')
        OR has_table_privilege('technical_review','SELECT,INSERT,UPDATE,DELETE')

@@ -145,6 +145,35 @@ final class StaffGateway {
         return new Assurance(Instant.ofEpochSecond(seconds),deadline);
     }
 
+    // An ordinary login assertion cannot substitute for a scoped decision.
+    Map<String,Object> decision(String assertion,String task,UUID session,String command,UUID key) {
+        var jwt=signed(assertion,"b12."+task);
+        try {
+            var now=Instant.now();
+            if (!"synthetic".equals(jwt.getClaim("assurance")) ||
+                !"phishing-resistant-mfa".equals(jwt.getClaim("acr")) ||
+                !session.toString().equals(jwt.getClaim("sid")) || !command.equals(jwt.getClaim("command"))
+                || !key.toString().equals(jwt.getId())) throw new Denied(403);
+            var auth=jwt.getClaim("auth_time");
+            if (!(auth instanceof Long || auth instanceof Integer)) throw new Denied(403);
+            long seconds=((Number)auth).longValue();
+            if (seconds>jwt.getIssuedAt().getEpochSecond() || seconds<=now.getEpochSecond()-300) throw new Denied(403);
+            var proof=new TreeMap<String,Object>();
+            proof.put("sub",jwt.getSubject());
+            proof.put("enrollment",canonical(jwt.getClaim("enrollment")));
+            proof.put("person",canonical(jwt.getClaim("person")));
+            proof.put("sid",session);
+            proof.put("purpose","b12."+task);
+            proof.put("command",command);
+            proof.put("jti",key);
+            proof.put("auth_time",seconds);
+            proof.put("exp",jwt.getExpiresAt().getEpochSecond());
+            if (Set.of("provider","closure").contains(jwt.getClaimAsString("hold")==null?"":jwt.getClaimAsString("hold")))
+                proof.put("hold",jwt.getClaimAsString("hold"));
+            return proof;
+        } catch (RuntimeException invalid) { throw new Denied(403); }
+    }
+
     String credential() {
         byte[] data=new byte[32];
         random.nextBytes(data);

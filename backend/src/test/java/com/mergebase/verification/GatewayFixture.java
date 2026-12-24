@@ -70,6 +70,21 @@ public final class GatewayFixture {
         return a;
     }
 
+    public static String decision(Account a,UUID person,UUID sid,String purpose,UUID key,String command,
+                                  int age,String hold) throws Exception {
+        Instant now=Instant.now();
+        var claims=new JWTClaimsSet.Builder().issuer(ISSUER).subject(a.subject).audience(ORIGIN)
+                .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(50)))
+                .claim("enrollment",a.enrollment.toString()).claim("purpose","b12."+purpose)
+                .claim("sid",sid.toString()).claim("person",person.toString()).claim("assurance","synthetic")
+                .claim("command",command).claim("acr","phishing-resistant-mfa")
+                .claim("auth_time",now.minusSeconds(age).getEpochSecond()).jwtID(key.toString());
+        if (hold!=null) claims.claim("hold",hold);
+        var jwt=new SignedJWT(new JWSHeader(JWSAlgorithm.RS256),claims.build());
+        jwt.sign(new RSASSASigner(KEYS.getPrivate()));
+        return jwt.serialize();
+    }
+
     static String signed(Account a,Challenge c,UUID binding,String mode) throws Exception {
         Instant now=Instant.now();
         var claims=new JWTClaimsSet.Builder().issuer(ISSUER).subject(a.subject)

@@ -52,7 +52,7 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,0 } else { 21,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,0 } else { 22,0 }
         $upgradeIndex = 0
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
@@ -63,7 +63,7 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 8) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11')[$upgradeIndex] }
+                if ($upgradeIndex -lt 9) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12')[$upgradeIndex] }
                 $upgradeIndex++
             }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')

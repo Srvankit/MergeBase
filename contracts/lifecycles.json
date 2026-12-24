@@ -236,6 +236,11 @@
     "transitions": [
       {
         "from": "waiting",
+        "to": "expired",
+        "actor": "expiry"
+      },
+      {
+        "from": "waiting",
         "to": "offered",
         "actor": "allocator"
       },
@@ -387,6 +392,11 @@
       {
         "from": "unknown",
         "to": "failed",
+        "actor": "reconciler"
+      },
+      {
+        "from": "failed",
+        "to": "completed",
         "actor": "reconciler"
       },
       {

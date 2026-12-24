@@ -98,11 +98,32 @@ final class OperatorController {
         return ResponseEntity.ok().header("Set-Cookie",cookie("")).eTag("\""+receipt.id()+"\"").body(receipt);
     }
 
+    @PostMapping({"/settlements/{id}/authorization","/disputes/{id}/acknowledgements"})
+    ResponseEntity<?> financial(HttpServletRequest req,@PathVariable String id) throws IOException {
+        var proofs=Collections.list(req.getHeaders("X-Decision-Proof"));
+        if (proofs.size()!=1) throw new Denied(403);
+        var tags=Collections.list(req.getHeaders("If-Match"));
+        if (tags.size()!=1 || !tags.getFirst().matches("\"[a-f0-9]{64}\"")) throw new Denied(400);
+        var n=body(req,2);
+        if (!n.path("reason").isString() || n.get("reason").asString().isBlank()
+                || n.get("reason").asString().length()>2000 || !n.path("confirmed").isBoolean()
+                || !n.get("confirmed").asBoolean()) throw new Denied(400);
+        String action=req.getRequestURI().endsWith("/authorization")?"reserve":"acknowledge";
+        var receipt=access.financial(token(req),action,uuid(id),n.get("reason").asString(),tags.getFirst(),
+                key(req),correlation(req),proofs.getFirst());
+        return ResponseEntity.ok().header("Cache-Control","no-store").eTag("\""+receipt.id()+"\"").body(receipt);
+    }
+
     @GetMapping("/reports/{area}")
     ResponseEntity<?> report(HttpServletRequest req,@PathVariable String area) {
-        // B03 authorizes the collection only. No domain rows, filters or cursors until B15.
-        if (req.getQueryString()!=null) throw new Denied(400);
-        var p=access.read(token(req),area,correlation(req));
-        return ResponseEntity.ok().eTag("\""+p.epoch()+"\"").body(Map.of("items",List.of()));
+        UUID target=null;
+        if (req.getQueryString()!=null) {
+            if (!req.getQueryString().matches("targetId=[a-fA-F0-9-]{36}")) throw new Denied(400);
+            target=uuid(req.getParameter("targetId"));
+        }
+        access.read(token(req),area,correlation(req));
+        var items=access.reports(token(req),area,target);
+        String revision=UUID.nameUUIDFromBytes((area+items).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        return ResponseEntity.ok().header("Cache-Control","no-store").eTag("\""+revision+"\"").body(Map.of("items",items));
     }
 }

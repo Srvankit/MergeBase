@@ -16,6 +16,8 @@ import tools.jackson.databind.*;
 
 @Service
 final class PostgresFinance implements Finance {
+    private final PayoutSimulation payouts;
+    private final com.mergebase.contributions.application.CandidateEvidence candidates;
     private final Identity identity;
     private final Commands commands;
     private final Governance governance;
@@ -26,7 +28,10 @@ final class PostgresFinance implements Finance {
     private final String proof;
 
     PostgresFinance(Identity identity,Commands commands,Governance governance,PaymentProvider provider,
-            JdbcTemplate sql,ObjectMapper mapper,PlatformTransactionManager manager,Environment env) {
+            JdbcTemplate sql,ObjectMapper mapper,PlatformTransactionManager manager,Environment env,
+            PayoutSimulation payouts,com.mergebase.contributions.application.CandidateEvidence candidates) {
+        this.payouts=payouts;
+        this.candidates=candidates;
         this.identity=identity;
         this.commands=commands;
         this.governance=governance;
@@ -86,7 +91,39 @@ final class PostgresFinance implements Finance {
         return tx.execute(t->sql.queryForObject("SELECT finance_step(?,?,?,?)",Long.class,proof,id,task,trace));
     }
 
+    // Internal dispatcher. The synthetic transport consumes the returned intent
+    // only after commit. A second request cannot mint another execution key.
+    JsonNode dispatch(UUID bid,String tag,UUID trace) {
+        payouts.enabled();
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Independent dispatch required");
+        var seen=candidates.verifyCandidates(bid,tag);
+        String intent=tx.execute(t->sql.queryForObject("SELECT resolution_dispatch(?,?,?,?,?)::text",String.class,
+                payouts.proof,bid,tag,java.sql.Timestamp.from(seen),trace));
+        if (intent==null) throw new Failure(409);
+        return mapper.readTree(intent);
+    }
+
+    boolean closeReconciled(UUID bid,UUID trace) {
+        payouts.enabled();
+        return Boolean.TRUE.equals(tx.execute(t->sql.queryForObject("SELECT resolution_close(?,?,?)",Boolean.class,
+                payouts.proof,bid,trace)));
+    }
+
+    View reconcile(UUID delivery,String signature,byte[] bytes,UUID trace) {
+        return receive(true,delivery,signature,bytes,trace);
+    }
+
+    private View receive(boolean independent,UUID delivery,String signature,byte[] bytes,UUID trace) {
+        var fact=payouts.authenticate(independent,delivery,signature,bytes);
+        var id=tx.execute(t->sql.queryForObject("SELECT resolution_receive(?,?,?,?,?::jsonb,?)",UUID.class,
+                payouts.proof,independent,delivery,fact.digest(),fact.json(),trace));
+        if (id==null) throw new Failure(409);
+        return view(Map.of("id",id,"version",1,"status","simulated-receipt"));
+    }
+
     public View delivery(UUID delivery,String signature,byte[] bytes,UUID trace) {
+        if (signature.startsWith("payout-v1=")) return receive(false,delivery,signature,bytes,trace);
         var e=provider.authenticate(delivery,signature,bytes);
         var receipt=tx.execute(t->sql.queryForObject("SELECT finance_delivery(?,?,?,?,?,?,?,?,?)",UUID.class,
                 proof,e.funding(),delivery,e.digest(),e.operation(),e.amount(),e.currency(),e.state(),trace));
@@ -104,7 +141,7 @@ final class PostgresFinance implements Finance {
         if (!limit.matches("[1-9][0-9]?|100") || !Set.of("oldest","newest").contains(sort)
                 || q.length()>120 || q.chars().anyMatch(Character::isISOControl)
                 || filter!=null && !filter.matches(kind.equals("projects")?"status=(submitted|approved|denied|blocked)"
-                    :"state=(failed|pending|unknown|confirmed)")) throw new Failure(400);
+                    :"state=(failed|pending|unknown|confirmed|completed)")) throw new Failure(400);
         int size=Integer.parseInt(limit);
         return tx.execute(t->{
             var actor=subject(token,!kind.equals("transactions"));

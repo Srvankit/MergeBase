@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.*;
 
 @Service
-final class PostgresContributions implements Contributions {
+final class PostgresContributions implements Contributions, CandidateEvidence {
+    private final String operatorProof;
     private final Identity identity;
     private final Commands commands;
     private final JdbcTemplate sql;
@@ -30,8 +31,36 @@ final class PostgresContributions implements Contributions {
         this.sql=sql;
         this.mapper=mapper;
         this.providers=providers;
+        operatorProof=env.getProperty("MB_OPERATOR_PROOF","");
         proof=env.getProperty("MB_IDENTITY_PROOF","");
     }
+    @Override public java.time.Instant verifyCandidates(UUID bounty,String tag) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+            throw new IllegalStateException("Provider verification requires an independent read");
+        String raw=sql.queryForObject("SELECT resolution_context(?,?)::text",String.class,operatorProof,bounty);
+        require(raw!=null,404);
+        String actual=sql.queryForObject("SELECT resolution_tag(?::jsonb)",String.class,raw);
+        require(tag.equals(actual),412);
+        var ctx=mapper.readTree(raw);
+        require(ctx.path("current").asBoolean() && !ctx.path("quarantine").asBoolean()
+                && !ctx.path("dispute").asBoolean(),410);
+        var provider=providers.getIfAvailable();
+        require(provider!=null,503);
+        java.time.Instant oldest=null;
+        for (var candidate:ctx.get("candidates")) {
+            if ("rejected".equals(candidate.path("decision").asString(""))) continue;
+            require(candidate.path("eligible").asBoolean(),409);
+            var ev=Verification.observe(provider,candidate,candidate.get("number").asLong(),true);
+            require(ev.mergedAt()!=null && ev.mergeSha().equals(candidate.get("mergeSha").asString())
+                    && ev.mergedAt().equals(java.time.Instant.parse(candidate.get("mergedAt").asString()))
+                    && ("open".equals(candidate.get("issueState").asString()) || ev.closedIssue())
+                    && "passed".equals(Verification.checks(provider.policy(ev.repository()),ev)),409);
+            if (oldest==null || oldest.isAfter(ev.observedAt())) oldest=ev.observedAt();
+        }
+        require(oldest!=null,409);
+        return oldest;
+    }
+
     private record User(UUID uid,UUID sid,String role) {}
     private static void require(boolean ok,int code) { if (!ok) throw new Failure(code); }
     private User user(String token) {

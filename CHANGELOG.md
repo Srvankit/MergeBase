@@ -1,5 +1,11 @@
 # Changelog
 
+## B12 winner resolution and financial integrity
+
+[Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.
+
+Added winner evidence, independent financial approval, simulated movement reconciliation and protected personal release in V0022. See [approved decisions and boundaries](docs/WINNER_RESOLUTION_ARCHITECTURE.md). See the [B12 implementation report](docs/B12_IMPLEMENTATION_REPORT.md) for evidence and limitations.
+
 ## B11 · Contribution verification and review · Unreleased
 
 - [Independent audit](docs/B11_FINAL_AUDIT.md) tightened provider closure checks, revision freshness and current authority checks. Added populated upgrade and delayed review coverage.
