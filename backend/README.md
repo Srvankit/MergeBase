@@ -1,5 +1,26 @@
 # MergeBase backend runbook
 
+## B13 reputation and publication
+
+[Independent audit](../docs/B13_FINAL_AUDIT.md) passed with documented limitations.
+Local regression passed 242 backend and 603 frontend tests. All 44 historical
+tables passed the populated upgrade comparison. Production qualification remains open.
+
+Apply V0023 through the existing migration launcher before serving traffic.
+For local asynchronous reconciliation enable mergebase.reputation.scheduled=true
+as a Spring property. The default is off. Each tick consumes at most 32
+review events with a 60-second delay between batches. Backfill runs during
+migration. Without a worker, later evidence may be missing until projection.
+Monitor unreceipted technical reviews and failed batches independently of
+audit delivery. No privileged HTTP trigger exists.
+
+GET /api/v1/me/profile returns owner preferences and an edit validator.
+POST to the same route with a complete v1 document, If-Match, Origin,
+CSRF and Idempotency-Key. Reload after a stale edit. The public routes are
+GET /api/v1/developers/{slug} and its /passport child. See the
+[privacy matrix](../docs/PROFILE_PRIVACY_AND_VISIBILITY.md) and
+[B13 verification record](../docs/B13_IMPLEMENTATION_REPORT.md).
+
 ## B12 winner resolution and financial integrity
 
 [Local audit](../docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.

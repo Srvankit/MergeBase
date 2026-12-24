@@ -1,5 +1,16 @@
 # MergeBase
 
+## B13 reputation and publication
+
+[Independent audit](docs/B13_FINAL_AUDIT.md) passed with documented limitations.
+Local regression passed 242 backend and 603 frontend tests. All 44 historical
+tables passed the populated upgrade comparison. Production qualification remains open.
+
+The B13 backend adds private profiles, opt-in public cards and dynamic
+Passports. The frontend still uses its simulated adapters. See the
+[implementation report](docs/B13_IMPLEMENTATION_REPORT.md) for test scope
+and outstanding production requirements.
+
 ## B12 winner resolution and financial integrity
 
 [Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.

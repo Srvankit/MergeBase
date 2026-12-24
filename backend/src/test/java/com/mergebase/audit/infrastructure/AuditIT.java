@@ -72,6 +72,19 @@ class AuditIT {
         }
     }
 
+    @Test @Order(0) void dispatchProvisionedProfiles() {
+        // Populated upgrades provision private profiles before the B01 empty-queue test.
+        var ids=sql.queryForList("SELECT id FROM outbox WHERE event_type='profile.changed.v1' "
+                +"AND aggregate_version=1 AND delivered_at IS NULL",UUID.class);
+        for (UUID id:ids) {
+            var job=dispatch.claim(id);
+            assertThat(job.event().type()).isEqualTo("profile.changed.v1");
+            assertThat(dispatch.consume(job,()->{})).isTrue();
+            assertThat(sql.queryForObject("SELECT count(*) FROM consumer_receipt "
+                    +"WHERE event_id=? AND consumer='audit.dispatch.v1'",Integer.class,id)).isOne();
+        }
+    }
+
     @Test @Order(1) void dispatchOutsideTransaction() {
         assertThat(sql.queryForObject("SELECT count(*) FROM test_effect",Integer.class)).isZero();
         assertThat(dispatch.backlog()).isEqualTo(new Backlog(0,0,0));

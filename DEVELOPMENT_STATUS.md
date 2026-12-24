@@ -1,5 +1,15 @@
 # Development status · 2026-12-24
 
+## B13 reputation and publication
+
+[Independent audit](docs/B13_FINAL_AUDIT.md) passed with documented limitations.
+Local regression passed 242 backend and 603 frontend tests. All 44 historical
+tables passed the populated upgrade comparison. Production qualification remains open.
+
+The 597-entry register includes the original 377 requirements, 120 audit
+items and 100 additional checks. F14 A–J and restart checks passed.
+No B14 work or frontend cutover. Financial workflows remain simulated.
+
 ## B12 winner resolution and financial integrity
 
 [Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.

@@ -57,6 +57,7 @@ final class Problems {
         int status = switch (failure) {
             case com.mergebase.repositories.application.Repositories.Failure error -> error.status;
             case com.mergebase.contributions.application.Contributions.Failure error -> error.status;
+            case com.mergebase.reputation.application.Profiles.Failure error -> error.status;
             case com.mergebase.competition.application.Competition.Failure error -> error.status;
             case com.mergebase.marketplace.application.Marketplace.Failure error -> error.status;
             case com.mergebase.finance.application.Finance.Failure error -> error.status;

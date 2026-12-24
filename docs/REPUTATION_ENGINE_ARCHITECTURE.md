@@ -1,5 +1,37 @@
 # Reputation evidence · F10
 
+## B13 backend authority
+
+The F10 simulation below remains separate. Under B13-evidence.1 a qualifying
+accepted B11 claim supplies one Contribution, one Quality and one positive
+Reliability observation. Experience counts distinct repository UUIDs among the
+applicable contributions, including independent non-winners. No payment,
+practice result, review volume or company role creates technical credit.
+Financial credibility and Community remain Unrated. Scores stay null.
+Quantity bands are Unrated at zero, Limited evidence at 1–4, Established
+evidence at 5–19 and Extended evidence at 20 or more. They convey neither
+skill nor calibrated confidence. No weights, penalties or aggregate apply.
+
+### Evidence projector
+
+V0023 backfills immutable accepted reviews. Each reputation.projector.v1
+batch locks up to 32 technical_review.changed.v1 events with SKIP LOCKED.
+Audit delivery and parking are independent. The same source function verifies
+the exact attempt, PR, head, person association through the claim, decision,
+specification, timing and B11 verification facts. Unique claim and PR indexes
+deduplicate inserts. A new record, system audit, outbox and consumer receipt
+share a transaction. No network calls occur there. Nonqualifying immutable
+reviews yield no credit. A rollback leaves work available. Projection lag can
+omit recent work. Current authorization is checked again on every read.
+
+D19 permits no discretionary correction. See [the decision record](ARCHITECTURE_DECISIONS.md).
+No reachable historical contradiction is approved today. A future source
+requires independent authority, structured proof, correlation, transactional
+audit and outbox, idempotent processing and review governance. Temporary
+uncertainty withholds disclosure. Terminal records retain proof and remain
+excluded, even on replay. Only new independent support restores derived
+experience. Synthetic invalidation is confined to the PostgreSQL test fixture.
+
 The profile adapter replays the F04–F09 workflow log and passes a read-only governance projection to pure functions in frontend/src/features/profile/engine.ts. The internal projection carries the immutable account association for owned seats. Guest and historical records have no inferred ownership. Display names, public handles, profile claims and admin grants cannot assign work.
 
 ## Evidence eligibility

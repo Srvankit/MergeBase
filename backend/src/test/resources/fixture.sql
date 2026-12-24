@@ -548,13 +548,13 @@ BEGIN
         ON o.event_type='marketplace.request.created.v1' AND o.aggregate_key=q.id::text WHERE q.issue_id=ticket);
 END $$;
 REVOKE ALL ON FUNCTION test_market_snapshot(),test_market(uuid,text) FROM PUBLIC;
--- Mirror claims the oldest ready delivery with SKIP LOCKED. Keep synthetic retries
+-- Mirror claims the oldest ready delivery with SKIP LOCKED. Keep earlier synthetic deliveries
 -- from other scenarios out of the two-delivery race without modifying their evidence.
 CREATE FUNCTION test_isolate_mirror_retries() RETURNS bigint LANGUAGE sql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT count(*) FILTER (WHERE next_run<=now()) FROM (
         SELECT next_run FROM webhook_receipt WHERE provider='github' AND status='ready'
-            AND attempts>0 FOR UPDATE) retries
+            FOR UPDATE) retries
 $$;
 REVOKE ALL ON FUNCTION test_isolate_mirror_retries() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_isolate_mirror_retries() TO mergebase_test_app;
@@ -751,6 +751,14 @@ BEGIN
     ELSIF task='deadline' THEN
         UPDATE bounty SET deadline=now()-interval '8 days' WHERE id=bid;
     ELSIF task='seat' THEN RETURN resolution_occupancy(bid,clock_timestamp())::text;
+    ELSIF task='reservation-proof' THEN
+        RETURN (SELECT concat_ws(':',s.state,count(p.id),sum(p.signed_minor),
+                (SELECT count(*) FROM outbox evt WHERE evt.aggregate_key=w.id::text
+                    AND evt.event_type='settlement.changed.v1' AND evt.aggregate_version=1))
+            FROM winner_decision w JOIN settlement s ON s.winner_id=w.id
+            JOIN journal j ON j.operation_key='reserve:'||w.funding_id
+            JOIN posting p ON p.journal_id=j.id
+            WHERE w.bounty_id=bid GROUP BY s.state,w.id);
     ELSIF task='evidence' THEN
         RETURN (SELECT concat_ws(':',count(w.id),count(s.id),count(po.id),
             (SELECT count(*) FROM journal WHERE operation_key IN ('reserve:'||b.funding_id,'payout:'||b.funding_id)),
@@ -771,3 +779,86 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION test_resolution_control(uuid,text,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_resolution_control(uuid,text,uuid) TO mergebase_test_app;
+
+-- D19 category B only. Synthetic siblings reuse the display joins of one
+-- accepted test review. They are not provider submissions or policy issuers.
+CREATE FUNCTION test_reputation(eid uuid,task text) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE e evidence; sibling uuid:=gen_random_uuid(); trace uuid:=gen_random_uuid();
+BEGIN
+    IF current_database()<>'mergebase_test' THEN RAISE EXCEPTION 'test only'; END IF;
+    SELECT * INTO STRICT e FROM evidence WHERE id=eid FOR UPDATE;
+    IF task='stale' THEN
+        UPDATE repository_grant SET checked_at=clock_timestamp()-interval '16 minutes'
+            WHERE repo_id=(e.proof->>'repository')::uuid AND revoked_at IS NULL;
+    ELSIF task='provision' THEN
+        PERFORM reputation_provision(e.user_id);
+    ELSIF task='terminal' THEN
+        IF e.version<>2 OR e.invalidated_at IS NULL OR e.correction->>'classification'<>'fixture-only'
+            THEN RAISE EXCEPTION 'Expected terminal evidence'; END IF;
+    ELSIF task LIKE 'support:%' THEN
+        -- Model one additional contribution for this test subject on a second verified repository.
+        INSERT INTO evidence(user_id,dimension,source_key,policy_version,proof)
+        SELECT e.user_id,e.dimension,'contribution:'||sibling,e.policy_version,
+            b.proof||jsonb_build_object('claim',sibling,'pr','synthetic:'||sibling)
+            FROM evidence b WHERE b.id=split_part(task,':',2)::uuid AND b.invalidated_at IS NULL
+            AND b.proof->>'repository'<>e.proof->>'repository' RETURNING id INTO STRICT sibling;
+        RETURN sibling;
+    ELSIF task='support' THEN
+        INSERT INTO evidence(user_id,dimension,source_key,policy_version,proof)
+        VALUES(e.user_id,e.dimension,'contribution:'||sibling,e.policy_version,
+            e.proof||jsonb_build_object('claim',sibling,'pr','synthetic:'||sibling)) RETURNING id INTO sibling;
+        RETURN sibling;
+    ELSIF task='replay' THEN
+        PERFORM reputation_record((e.proof->>'review')::uuid,trace);
+    ELSIF task IN ('invalidate','rollback') AND e.invalidated_at IS NULL THEN
+        UPDATE evidence SET invalidated_at=clock_timestamp(),version=2,
+            correction=jsonb_build_object('authority','reputation.projector.v1','classification','fixture-only',
+                'proof',jsonb_build_object('synthetic',true,'source',e.source_key),'correlation',trace)
+            WHERE id=eid;
+        PERFORM resolution_audit('reputation.invalidate','evidence:'||eid,trace);
+        PERFORM identity_event('evidence.changed.v1',eid,2,trace,5);
+        IF task='rollback' THEN RAISE EXCEPTION 'synthetic rollback'; END IF;
+    END IF;
+    RETURN eid;
+END $$;
+REVOKE ALL ON FUNCTION test_reputation(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_reputation(uuid,text) TO mergebase_test_app;
+
+CREATE FUNCTION test_reputation_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(coalesce((SELECT string_agg(d::text,',' ORDER BY id) FROM developer_profile d),'')
+        ||coalesce((SELECT string_agg(e::text,',' ORDER BY id) FROM evidence e),''))
+$$;
+REVOKE ALL ON FUNCTION test_reputation_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_reputation_snapshot() TO mergebase_test_app;
+
+CREATE FUNCTION test_reputation_plans() RETURNS SETOF text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE p developer_profile; sample evidence; plan text; statement text;
+BEGIN
+    SELECT * INTO STRICT sample FROM evidence WHERE invalidated_at IS NULL ORDER BY created_at LIMIT 1;
+    SELECT * INTO STRICT p FROM developer_profile WHERE user_id=sample.user_id;
+    RETURN NEXT format('B13 profiles %s evidence %s terminal %s',(SELECT count(*) FROM developer_profile),
+        (SELECT count(*) FROM evidence),(SELECT count(*) FROM evidence WHERE invalidated_at IS NOT NULL));
+    FOREACH statement IN ARRAY ARRAY[
+        'SELECT * FROM evidence WHERE user_id=$1 AND invalidated_at IS NULL',
+        'SELECT id FROM evidence WHERE source_key=$2 AND policy_version=''B13-evidence.1''',
+        'SELECT count(*),count(DISTINCT rid) FROM reputation_work($1)',
+        'SELECT * FROM developer_profile WHERE slug=$3',
+        'SELECT version FROM developer_profile WHERE user_id=$1 FOR UPDATE',
+        'SELECT reputation_card(d,true,false) FROM developer_profile d WHERE user_id=$1',
+        'SELECT reputation_card(d,false,false) FROM developer_profile d WHERE user_id=$1',
+        'SELECT reputation_card(d,false,true) FROM developer_profile d WHERE user_id=$1',
+        'SELECT * FROM reputation_source($4)',
+        'SELECT count(*) FROM claim WHERE hunter_id=$1 AND state IN (''active'',''submitted'')'
+    ] LOOP
+        RETURN NEXT 'B13 plan '||statement;
+        FOR plan IN EXECUTE 'EXPLAIN (ANALYZE,BUFFERS) '||statement
+            USING p.user_id,sample.source_key,p.slug,(sample.proof->>'review')::uuid LOOP
+            RETURN NEXT plan;
+        END LOOP;
+    END LOOP;
+END $$;
+REVOKE ALL ON FUNCTION test_reputation_plans() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_reputation_plans() TO mergebase_test_app;

@@ -15,8 +15,8 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
     static final String ROOT="/api/v1";
     static final String LEARNING=ROOT+"/me/learning", SEATS=ROOT+"/me/organizations", PROFILE=ROOT+"/organizations/*/profile";
     static final String DRAFTS=ROOT+"/me/drafts", PROPOSALS=ROOT+"/me/proposals", CONSENT=ROOT+"/proposals/*/consent";
-    static final String[] READ={ROOT+"/me/repositories",ROOT+"/claims/*/attempts",ROOT+"/me/claims",ROOT+"/bounties/*/eligibility",ROOT+"/bounties/*/queue",ROOT+"/me/library",ROOT+"/funding/*",ROOT+"/me/projects",ROOT+"/me/transactions",DRAFTS,PROPOSALS,CONSENT,ROOT+"/session",ROOT+"/me/settings",SEATS,LEARNING};
-    static final String[] WRITE={ROOT+"/claims/*/attempts",ROOT+"/attempts/*/reviews",ROOT+"/bounties/*/participations",ROOT+"/me/library",ROOT+"/issues/*/requests",ROOT+"/proposals/*/funding",DRAFTS,ROOT+"/me/drafts/*/discard",ROOT+"/proposals",CONSENT,
+    static final String[] READ={ROOT+"/me/profile",ROOT+"/me/repositories",ROOT+"/claims/*/attempts",ROOT+"/me/claims",ROOT+"/bounties/*/eligibility",ROOT+"/bounties/*/queue",ROOT+"/me/library",ROOT+"/funding/*",ROOT+"/me/projects",ROOT+"/me/transactions",DRAFTS,PROPOSALS,CONSENT,ROOT+"/session",ROOT+"/me/settings",SEATS,LEARNING};
+    static final String[] WRITE={ROOT+"/me/profile",ROOT+"/claims/*/attempts",ROOT+"/attempts/*/reviews",ROOT+"/bounties/*/participations",ROOT+"/me/library",ROOT+"/issues/*/requests",ROOT+"/proposals/*/funding",DRAFTS,ROOT+"/me/drafts/*/discard",ROOT+"/proposals",CONSENT,
             LEARNING,ROOT+"/me/assessments",ROOT+"/me/practice",ROOT+"/me/github",ROOT+"/me/github/unlink",ROOT+"/session/end",
             ROOT+"/me/onboarding",ROOT+"/me/completion",ROOT+"/session/role",ROOT+"/me/settings",ROOT+"/repositories/installations",PROFILE};
     static final String START=ROOT+"/oauth/start", CALLBACK=ROOT+"/oauth/callback";
@@ -63,7 +63,7 @@ final class ParticipantFilter extends OncePerRequestFilter implements CsrfTokenR
     @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)
             throws ServletException,IOException {
         String path=req.getRequestURI();
-        if (PATHS.contains(path) || path.matches("/api/v1/(claims/[^/]+/attempts|attempts/[^/]+/reviews|bounties/[^/]+/(eligibility|participations|queue)|issues/[^/]+/requests|opportunities/[^/]+|me/drafts/[^/]+/discard|proposals/[^/]+/(consent|funding)|funding/[^/]+)")
+        if (PATHS.contains(path) || path.matches("/api/v1/(developers/[^/]+(/passport)?|claims/[^/]+/attempts|attempts/[^/]+/reviews|bounties/[^/]+/(eligibility|participations|queue)|issues/[^/]+/requests|opportunities/[^/]+|me/drafts/[^/]+/discard|proposals/[^/]+/(consent|funding)|funding/[^/]+)")
                 || path.matches("/api/v1/organizations/[^/]+/profile")) {
             res.setHeader("Cache-Control","no-store");
             try { authenticate(req,res,path); }

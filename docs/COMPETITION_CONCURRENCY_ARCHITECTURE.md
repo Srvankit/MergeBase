@@ -1,5 +1,12 @@
 # Proposal, claim and competition rules
 
+## B13 entitlement boundary
+
+D6 leaves B10 serialization, FIFO, outstanding offers and B12 protected seats
+unchanged. Evidence writes never acquire commitments or increase the single
+paid commitment allowance. No promotion, demotion or recalculation job changes
+existing occupancy. Exceptional personal release carries no adverse inference.
+
 ## B11 submitted claims
 
 [Contribution verification](CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) implements the reserved Active → Submitted transition. V0021 reuses the participant and issue locks. The existing competition_busy and competition_seats predicates already count submitted work without expiry. Claim submission increments the same claim version, never creates a second claim and never frees capacity. The locked write revalidates the sponsor account and Funder role, original consent holder, Maintainer role, installation and current admin grant. Review and expiry remain independent. B12 must resolve extraordinary or terminal release policies separately.

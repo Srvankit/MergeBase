@@ -54,7 +54,7 @@ final class Participants implements Identity {
             var session=new Session(r.getObject("uid",UUID.class),r.getString("state"),
                     roles==null?List.of():List.of(roles.split(",")),r.getString("selected"),
                     r.getTimestamp("deadline").toInstant(),r.getLong("rev"));
-            return new Principal(r.getObject("sid",UUID.class),session,mapper.readTree(r.getString("preferences")));
+            return new Principal(r.getObject("sid",UUID.class),session,withoutPublication(mapper.readTree(r.getString("preferences"))));
         },config.proof,digest(credential),activity?config.idle:0).stream().findFirst();
     }
 
@@ -166,6 +166,11 @@ final class Participants implements Identity {
         return value;
     }
 
+    private static JsonNode withoutPublication(JsonNode input) {
+        if (input instanceof tools.jackson.databind.node.ObjectNode fields) fields.remove("publication");
+        return input;
+    }
+
     private Result execute(Request request,Authority authority,LocalWrite effect) {
         try { return commands.execute(request,authority,effect); }
         catch (Conflict mismatch) { throw new Failure(409); }
@@ -176,7 +181,7 @@ final class Participants implements Identity {
         var before=authorize(token,action,input);
         UUID uid=before.session().accountId();
         var target=action.equals("logout")?new Target("identity.logout","session",before.sessionId()):new Target("identity."+action,"account",uid);
-        String json=mapper.writeValueAsString(canonical(input));
+        String json=mapper.writeValueAsString(canonical(withoutPublication(input)));
         var req=new Request(target,key,correlation,Source.INTERNAL,
                 Fingerprint.of(target,expected,Map.of("payload",digest(json))));
         boolean rotate=Set.of("complete","role").contains(action);
