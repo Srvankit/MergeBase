@@ -1,5 +1,16 @@
 # Changelog
 
+## B13 reputation and publication
+
+[Independent audit](docs/B13_FINAL_AUDIT.md) passed with documented limitations.
+Local regression passed 242 backend and 603 frontend tests. All 44 historical
+tables passed the populated upgrade comparison. Production qualification remains open.
+
+Added V0023 profile and contribution evidence storage, a review projector,
+field-level publication, owner and public views, and Passport generation.
+D18 derives distinct repository experience. D19 preserves terminal evidence
+and excludes discretionary corrections. Scores and earnings remain unavailable.
+
 ## B12 winner resolution and financial integrity
 
 [Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.

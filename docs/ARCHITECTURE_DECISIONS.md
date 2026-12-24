@@ -151,3 +151,23 @@ Consolidate the two mb-rise keyframe definitions. Next can emit route CSS in dif
 D1–D17 govern adjudication, identity independence, contradictory reconciliation and protected seats. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).
 
 B12 audit clarification under D15 and D16 preserves original enrollment through revocation and serializes movement evidence across issues. See [the independent audit](B12_FINAL_AUDIT.md).
+
+## B13 reputation and publication — approved decisions
+
+Product owner approved Option 1 for D1–D18 with SG01–SG18. D1–D5 establish descriptive counts, verified professional work and separate factual role histories. Scores remain null. D6 keeps one commitment. D7 uses reputation.projector.v1 independently of audit delivery. D8 keeps terminal invalidation and a fixed B13-evidence.1 policy. D9–D12 establish sole profile consent, independent immutable public identity, field-level revocation and dynamic Passport generation. D13–D17 isolate simulated finance, education, restricted repository history and recruitment, with source-driven correction only.
+
+D18 supersedes D7's repository key proposal and clarifies SG03. Only contribution proof persists for experience. Count distinct stable repositories over currently eligible claims in the applicable authorized snapshot. Losing the last support removes the count. A different qualifying claim may re-establish it without undoing invalidations. No repository-level record, counter or lifecycle event.
+
+### B13 D19 · Authoritative evidence correction
+
+Approved option 1 narrows D17. The projector reconciles immutable B11 acceptance
+against its exact attempt, claim, author, specification, repository and review.
+No current authoritative transition proves a historical acceptance wrong.
+There is consequently no production invalidation predicate or issuer. Missing
+proof is temporarily unverifiable, restricted disclosure is reversible, and
+ambiguous or discretionary correction requests are unsupported. Eligible records
+count once. A demonstrably ineligible classification requires a separately
+approved contradiction source and policy. Prior terminal records never count
+or revive. Only isolated test fixtures model such contradictions. D18 experience
+can return through independent support. Neither administrator instructions nor
+database ownership constitute correction authority.

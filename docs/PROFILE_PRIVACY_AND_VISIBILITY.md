@@ -1,5 +1,26 @@
 # Profile privacy and visibility
 
+## B13 backend rules
+
+Only developer_profile controls consent. B02 onboarding and settings validate
+legacy publication input for compatibility, strip it before writing and filter
+it from reads. Historical JSON has no effect. B16 must use GET and POST
+/api/v1/me/profile, keep the latest owner ETag and send CSRF, If-Match
+and a distinct idempotency key per edit. Never infer recruitment consent.
+
+A random immutable dev- slug doubles as public name. The public subject is an
+independent profile UUID. Explicit publication authorizes that identity and
+the profile headline. Bio, current self-reported skills, interests and GitHub
+link status each require their own grant. History controls work and its three
+descriptive dimensions. Up to twelve ordered eligible references may be
+featured. The 240-work window includes featured work first for selection.
+Current repository permission filters the set before totals. Only the owner
+sees neutral outcomes, role facts and labelled simulation counts. No public
+financial amount or reliability indicator is available. Learning and milestones
+are independent. Badges require milestones. All grants default off.
+
+## F10 simulated interface
+
 Profile publication is opt-in. Existing F05 visible flags alone are insufficient. The optional publication v1 object extends validated F05 progress. Unknown fields and unsupported versions fail closed. The public slug is a fixed provider alias. Changing an editable handle never moves work. A published profile includes the immutable demo subject, display name, headline and public alias.
 
 Opt-ins cover biography, skills, interests, accepted history, achievement previews, passport, simulated connected GitHub indication and aggregate eligible settlement count. History gates featured work, achievements and the optional financial count. It includes future eligible activity. No public transaction amounts, payment IDs, verification payloads, account settings, email, reviewer notes, administrative history or dispute evidence are forwarded. Only use fictional free text. No sensitive-text classifier exists.

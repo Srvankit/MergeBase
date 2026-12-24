@@ -7755,6 +7755,15 @@
         "additionalProperties": false,
         "required": ["name", "count", "score"],
         "properties": {
+          "sufficiency": {
+            "type": "string",
+            "enum": [
+              "Unrated",
+              "Limited evidence",
+              "Established evidence",
+              "Extended evidence"
+            ]
+          },
           "name": {
             "type": "string",
             "maxLength": 2000
@@ -8038,6 +8047,36 @@
         "additionalProperties": false,
         "required": ["card", "preferences", "recruiters", "excluded"],
         "properties": {
+          "facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "withdrawals": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expirations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reviews": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reviewedRepositories": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "simulatedActivations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "simulatedCompletions": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
           "card": {
             "$ref": "#/components/schemas/Card"
           },
