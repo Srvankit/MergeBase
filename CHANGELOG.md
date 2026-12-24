@@ -1,5 +1,13 @@
 # Changelog
 
+## B11 · Contribution verification and review · Unreleased
+
+- [Independent audit](docs/B11_FINAL_AUDIT.md) tightened provider closure checks, revision freshness and current authority checks. Added populated upgrade and delayed review coverage.
+
+- Added V0021 submission identity, immutable attempt history and independent technical decisions.
+- Added private history, submission, review and maintainer governance using the four planned operations.
+- Preserved paid commitments across submission and review. Added controlled provider and transaction tests. No live configuration change.
+
 ## B10 · Competition and queues · Unreleased
 
 - Added guarded claim and queue persistence, global commitment coordination, FIFO offers, explicit acceptance and deadline processing.

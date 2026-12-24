@@ -7218,6 +7218,9 @@
         "additionalProperties": false,
         "required": ["id", "state", "version"],
         "properties": {
+          "findings": { "type": "string", "maxLength": 2000 },
+          "compliant": { "type": "boolean" },
+          "decidedAt": { "type": "string", "format": "date-time" },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7420,6 +7423,9 @@
           "verification"
         ],
         "properties": {
+          "submissionId": { "type": "string", "format": "uuid" },
+          "specificationId": { "type": "string", "format": "uuid" },
+          "specification": { "$ref": "#/components/schemas/Spec" },
           "id": {
             "type": "string",
             "format": "uuid"

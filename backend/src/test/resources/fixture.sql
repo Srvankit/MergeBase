@@ -563,7 +563,7 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
 DECLARE sample record;
 BEGIN
     IF EXISTS(SELECT hunter_id FROM (
-        SELECT c.hunter_id FROM claim c JOIN bounty b ON b.id=c.bounty_id WHERE c.state='active' AND b.deadline>now()
+        SELECT c.hunter_id FROM claim c JOIN bounty b ON b.id=c.bounty_id WHERE c.state='submitted' OR (c.state='active' AND b.deadline>now())
         UNION ALL SELECT hunter_id FROM queue_entry WHERE state='offered' AND expires_at>now()
     ) active GROUP BY hunter_id HAVING count(*)>1) THEN RAISE EXCEPTION 'Incompatible paid commitments'; END IF;
     IF EXISTS(SELECT FROM bounty b JOIN proposal p ON p.id=b.proposal_id
@@ -598,6 +598,59 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION test_competition_plans() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_competition_plans() TO mergebase_test_app;
+-- Observe elapsed server transaction time at the deferred audit trigger, just before commit.
+CREATE FUNCTION test_contribution_timing() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.action IN ('contribution.review','contribution.submit') AND NEW.outcome='SUCCESS' THEN
+        RAISE LOG 'B11 transaction % ms %', NEW.action,extract(epoch FROM clock_timestamp()-transaction_timestamp())*1000;
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER test_contribution_elapsed AFTER INSERT ON audit_event
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION test_contribution_timing();
+
+CREATE FUNCTION test_contribution_plans() RETURNS SETOF text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE s submission;
+BEGIN
+    SELECT * INTO STRICT s FROM submission ORDER BY version DESC LIMIT 1;
+    IF EXISTS(SELECT FROM submission x JOIN claim c ON x.claim_id=c.id WHERE c.state<>'submitted'
+        OR NOT competition_busy(c.hunter_id,now())
+        OR (SELECT count(*) FROM attempt WHERE submission_id=x.id)=0)
+        THEN RAISE EXCEPTION 'Unprotected submission'; END IF;
+    IF EXISTS(SELECT FROM (SELECT id,version FROM submission UNION ALL SELECT id,version FROM attempt
+        UNION ALL SELECT id,version FROM technical_review) x WHERE (SELECT count(*) FROM outbox o
+        WHERE o.aggregate_key=x.id::text AND o.event_type IN ('submission.changed.v1','attempt.created.v1',
+            'technical_review.changed.v1'))<>x.version) THEN RAISE EXCEPTION 'Missing contribution event'; END IF;
+    RETURN NEXT (SELECT format('B11 totals submissions=%s attempts=%s reviews=%s',(SELECT count(*) FROM submission),
+        (SELECT count(*) FROM attempt),(SELECT count(*) FROM technical_review)));
+    IF EXISTS(SELECT FROM attempt a JOIN submission x ON a.submission_id=x.id
+        JOIN claim c ON c.id=x.claim_id WHERE a.spec_id<>c.spec_id)
+        THEN RAISE EXCEPTION 'Attempt specification mismatch'; END IF;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT competition_busy(hunter_id,clock_timestamp()),
+        competition_seats(bounty_id,clock_timestamp()) FROM claim WHERE id=$1' USING s.claim_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT contribution_reviewer(t.reviewer_id,x.repo_id)
+        FROM technical_review t JOIN attempt a ON a.id=t.attempt_id JOIN submission x ON x.id=a.submission_id
+        WHERE x.id=$1' USING s.id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT * FROM submission WHERE pr_id=$1' USING s.pr_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT contribution_revision(a) FROM attempt a
+        WHERE submission_id=$1 ORDER BY revision DESC LIMIT 20' USING s.id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT a.id FROM submission x JOIN LATERAL
+        (SELECT id FROM attempt WHERE submission_id=x.id ORDER BY revision DESC LIMIT 1) a ON true
+        WHERE x.repo_id=$1 LIMIT 240' USING s.repo_id;
+END $$;
+REVOKE ALL ON FUNCTION test_contribution_plans() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_contribution_plans() TO mergebase_test_app;
+CREATE FUNCTION test_contribution_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
+        SELECT s::text v FROM submission s UNION ALL SELECT a::text FROM attempt a
+        UNION ALL SELECT r::text FROM technical_review r
+        UNION ALL SELECT o::text FROM outbox o WHERE event_type IN
+            ('submission.changed.v1','attempt.created.v1','technical_review.changed.v1')) evidence
+$$;
+REVOKE ALL ON FUNCTION test_contribution_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_contribution_snapshot() TO mergebase_test_app;
 CREATE FUNCTION test_competition_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
@@ -622,6 +675,9 @@ BEGIN
             WHERE b.id=bid AND q.state='offered' AND q.expires_at=b.deadline
             AND competition_busy(q.hunter_id,q.expires_at-interval '1 microsecond')
             AND NOT competition_busy(q.hunter_id,q.expires_at));
+    ELSIF mode='restrict-sponsor' THEN
+        UPDATE account SET status='restricted',version=version+1 WHERE id=(
+            SELECT p.sponsor_id FROM proposal p JOIN bounty b ON b.proposal_id=p.id WHERE b.id=bid);
     ELSIF mode='due' THEN UPDATE bounty SET deadline=clock_timestamp() WHERE id=bid;
     ELSIF mode='expire' THEN UPDATE queue_entry SET offered_at=clock_timestamp()-interval '24 hours',
         expires_at=clock_timestamp()-interval '1 second' WHERE bounty_id=bid AND state='offered';

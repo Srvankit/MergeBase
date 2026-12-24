@@ -94,10 +94,10 @@ final class GitHubApp {
         if (!f.isBoolean()) throw new Failure(502);
         return f.asBoolean();
     }
-    private record Page(JsonNode data,boolean more) {
+    record Page(JsonNode data,boolean more) {
         @Override public String toString() { return "GitHub page"; }
     }
-    private Page request(String path,String bearer,String body) {
+    Page request(String path,String bearer,String body) {
         for (int attempt=0;attempt<3;attempt++) {
             try {
                 if (deadline.get()!=null && System.nanoTime()-deadline.get()>=0) throw new Failure(503);
@@ -125,7 +125,7 @@ final class GitHubApp {
                 String type=headers.firstValue("Content-Type").orElse("").split(";",2)[0].strip();
                 if (!type.equalsIgnoreCase("application/json") && !type.equalsIgnoreCase("application/vnd.github+json"))
                     throw new Failure(502);
-                if (status!=(body==null?200:201) || response.bytes().length>2_097_152) throw new Failure(502);
+                if (status!=(body==null || path.equals("/graphql")?200:201) || response.bytes().length>2_097_152) throw new Failure(502);
                 boolean next=false;
                 for (String links:headers.allValues("Link")) for (String link:links.split(",")) {
                     if (!link.strip().startsWith("<https://api.github.com/")) throw new Failure(502);
@@ -200,7 +200,11 @@ final class GitHubApp {
             if (number(info.path("id"))!=installation || number(info.path("account").path("id"))!=owner
                     || !info.path("suspended_at").isNull() || !"selected".equals(field(info,"repository_selection"))
                     || number(info.path("app_id"))!=Long.parseLong(app)) throw new Failure(403);
-            permissions(info);
+            // Installation may include B11 reads. Mirror tokens still require exactly the original two.
+            var granted=info.path("permissions");
+            if (!Set.of("metadata","issues","pull_requests","checks","statuses").containsAll(granted.propertyNames())
+                    || !granted.has("metadata") || !granted.has("issues")
+                    || granted.propertyNames().stream().anyMatch(k->!"read".equals(field(granted,k)))) throw new Failure(403);
             var user=request("/user/"+subject,token(installation),null).data;
             String login=field(user,"login");
             if (!login.matches("[a-zA-Z0-9-]{1,39}") || number(user.path("id"))!=subject) throw new Failure(403);
