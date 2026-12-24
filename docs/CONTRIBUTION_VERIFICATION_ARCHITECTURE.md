@@ -25,3 +25,7 @@ Financial-only quarantine permits verified initial submissions and authorized re
 At or after cutoff a new changes request is forbidden. Pending timely work remains eligible for justified acceptance or explicit rejection under normal safeguards. Earlier changes requests become non-actionable history. No extension or automatic decision follows. Delayed review can leave a contributor unable to revise and indefinitely committed pending separate resolution.
 
 Closure observed by the provider requires merge proof even before local synchronization. A closed issue permits writes on existing eligible claims only when the exact timely merged PR is the provider-confirmed closer. A reference alone cannot waive closure. Preserve earlier history on uncertainty. This exception never permits a new paid claim.
+
+## B12 winner resolution and financial integrity
+
+Technical acceptance remains historical evidence. Selection requires a separate current eligibility check. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).

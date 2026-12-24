@@ -130,4 +130,25 @@ BEGIN
         OR EXISTS(SELECT FROM submission) OR EXISTS(SELECT FROM attempt) OR EXISTS(SELECT FROM technical_review)
         THEN RAISE EXCEPTION 'Contribution upgrade changed prior evidence'; END IF;
 END $$;
+CREATE TEMP TABLE before_resolution AS SELECT snapshot FROM legacy_competition;
+\ir ../../main/resources/db/migration/V0022__resolution.sql
+DO $$
+DECLARE got jsonb;
+BEGIN
+    SELECT jsonb_build_array(
+        jsonb_build_array(
+            (SELECT jsonb_agg(f ORDER BY id) FROM funding f),
+            (SELECT jsonb_agg(j ORDER BY id) FROM journal j),
+            (SELECT jsonb_agg(p ORDER BY id) FROM posting p),
+            (SELECT jsonb_agg(a ORDER BY id) FROM ledger_account a WHERE code<>'payable'),
+            (SELECT jsonb_agg(to_jsonb(w)-'disputed_issue'-'disputed_funding'-'payout_id'-'observation' ORDER BY id) FROM webhook_receipt w)),
+        (SELECT jsonb_agg(b ORDER BY id) FROM bounty b),
+        (SELECT jsonb_agg(to_jsonb(c)-'released_at'-'release_evidence' ORDER BY id) FROM claim c),
+        (SELECT jsonb_agg(q ORDER BY ticket) FROM queue_entry q),
+        (SELECT jsonb_agg(to_jsonb(w)-'payout_id'-'observation' ORDER BY id) FROM webhook_receipt w)) INTO got;
+    IF got IS DISTINCT FROM (SELECT snapshot FROM before_resolution)
+        OR EXISTS(SELECT FROM winner_decision) OR EXISTS(SELECT FROM settlement) OR EXISTS(SELECT FROM payout)
+        OR EXISTS(SELECT FROM refund) OR EXISTS(SELECT FROM dispute)
+        THEN RAISE EXCEPTION 'Resolution upgrade altered existing evidence'; END IF;
+END $$;
 ROLLBACK;

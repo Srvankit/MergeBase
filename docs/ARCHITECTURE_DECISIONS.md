@@ -145,3 +145,9 @@ The final audit retains rejected log positions to preserve stable references dur
 ## F15 final audit
 
 Consolidate the two mb-rise keyframe definitions. Next can emit route CSS in different orders, so a duplicate name could change dialog and workspace motion after navigation. Remove opacity interpolation from this shared entrance and leave timing with the consumer.
+
+## B12 winner resolution and financial integrity
+
+D1–D17 govern adjudication, identity independence, contradictory reconciliation and protected seats. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).
+
+B12 audit clarification under D15 and D16 preserves original enrollment through revocation and serializes movement evidence across issues. See [the independent audit](B12_FINAL_AUDIT.md).

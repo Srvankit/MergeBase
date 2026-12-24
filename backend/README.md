@@ -1,5 +1,11 @@
 # MergeBase backend runbook
 
+## B12 winner resolution and financial integrity
+
+[Local audit](../docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.
+
+Apply V0022 with Flyway. Independent local simulation keys and owner-managed person bindings are required for settlement. See [approved decisions and boundaries](../docs/WINNER_RESOLUTION_ARCHITECTURE.md). See the [B12 implementation report](../docs/B12_IMPLEMENTATION_REPORT.md) for evidence and limitations.
+
 ## B11 contribution verification
 
 The [B11 audit](../docs/B11_FINAL_AUDIT.md) covers the populated V20 rehearsal and local evidence checks. Package cleanly before native verification and keep backend inputs fixed during the run.

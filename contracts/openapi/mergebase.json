@@ -3987,6 +3987,7 @@
           }
         ],
         "parameters": [
+          { "$ref": "#/components/parameters/DecisionProof" },
           {
             "$ref": "#/components/parameters/id"
           },
@@ -4082,6 +4083,7 @@
           }
         ],
         "parameters": [
+          { "$ref": "#/components/parameters/DecisionProof" },
           {
             "$ref": "#/components/parameters/id"
           },
@@ -7321,6 +7323,14 @@
         "additionalProperties": false,
         "required": ["id", "bountyId", "state", "edition", "version"],
         "properties": {
+          "releasedAt": { "type": "string", "format": "date-time" },
+          "personalCommitment": { "type": "boolean" },
+          "reservedSeat": { "type": "boolean" },
+          "capacityExpired": { "type": "boolean" },
+          "technicalReview": { "type": "string", "enum": ["requires_revalidation", "inapplicable"] },
+          "winnerEligibility": { "type": "string", "enum": ["selected", "requires_revalidation", "inapplicable"] },
+          "winner": { "type": "boolean" },
+          "financialHold": { "type": "boolean" },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7531,6 +7541,8 @@
           "amount"
         ],
         "properties": {
+          "settlementState": { "type": "string", "enum": ["authorized", "processing", "held", "completed"] },
+          "bountyState": { "type": "string", "enum": ["active", "paused", "closed"] },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9666,6 +9678,12 @@
       }
     },
     "parameters": {
+      "DecisionProof": {
+        "name": "X-Decision-Proof",
+        "in": "header",
+        "required": true,
+        "schema": { "type": "string", "maxLength": 2000 }
+      },
       "IdempotencyKey": {
         "name": "Idempotency-Key",
         "in": "header",

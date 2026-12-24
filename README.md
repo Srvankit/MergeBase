@@ -1,5 +1,11 @@
 # MergeBase
 
+## B12 winner resolution and financial integrity
+
+[Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.
+
+Local simulation covers adjudication, independent authorization and payout reconciliation. Real money remains disabled. See [approved decisions and boundaries](docs/WINNER_RESOLUTION_ARCHITECTURE.md). See the [B12 implementation report](docs/B12_IMPLEMENTATION_REPORT.md) for evidence and limitations.
+
 ## B11 · Contribution verification and technical review
 
 [Submission and review architecture](docs/CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) and [implementation report](docs/B11_IMPLEMENTATION_REPORT.md). See the [B11 local audit](docs/B11_FINAL_AUDIT.md) for limitations. Local verification uses controlled GitHub evidence. The frontend remains simulated. Technical acceptance does not authorize payment.
