@@ -1,5 +1,11 @@
 # Development status · 2026-12-24
 
+## B12 winner resolution and financial integrity
+
+[Local audit](docs/B12_FINAL_AUDIT.md) passed with documented limitations. 234 backend and 603 frontend tests passed. Financial processing remains simulated.
+
+Verification covered 173 native PostgreSQL tests, F14 A–J, 16 historical comparisons, restart, architecture and OpenAPI. B13 remains outside scope. See [approved decisions and boundaries](docs/WINNER_RESOLUTION_ARCHITECTURE.md). See the [B12 implementation report](docs/B12_IMPLEMENTATION_REPORT.md) for evidence and limitations.
+
 ## B11 · Contribution verification and review · Local audit passed with documented limitations
 
 [Architecture](docs/CONTRIBUTION_VERIFICATION_ARCHITECTURE.md) and [implementation report](docs/B11_IMPLEMENTATION_REPORT.md). D1–D11 cover read-only evidence, protected submitted claims, technical decisions, cutoff and exact issue closure. V0021 brings canonical storage to 39/53 tables. Four existing operations bring coverage to 52/73 with 49 configured success paths. Event inventory stays at 30. Controlled fixtures only. No live GitHub changes, frontend cutover, financial authorization or B12 work. [Final audit](docs/B11_FINAL_AUDIT.md) passed 223/223 backend (46 unit/component, 13 architecture, 164 native) and 603/603 frontend including F14 A–J. Populated upgrade and restart passed. Hosted CI, live permissions and production qualification remain outstanding.

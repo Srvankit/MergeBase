@@ -51,3 +51,7 @@ Refund request, approval, dispatch and completion are independent states. Serial
 ## Launch restrictions
 
 Before any real funding, obtain qualified review of marketplace eligibility, provider terms, jurisdiction and cross-border routes, beneficiary onboarding, KYC/KYB, applicable sanctions screening, tax calculation and reporting, classification and safeguarding of funds, retention, refund terms, dispute deadlines, chargebacks and accounting treatment. Assess each provider for idempotency retention, signed callbacks, status retrieval, statements, reconciliation, regional payout coverage and independent account verification. Unsupported corridors remain disabled. See [decision gates](B00_READINESS_CHECKLIST.md).
+
+## B12 winner resolution and financial integrity
+
+Reserve moves obligation to payable. Confirmed simulated settlement clears payable once. See [approved decisions and boundaries](WINNER_RESOLUTION_ARCHITECTURE.md).

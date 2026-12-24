@@ -563,7 +563,7 @@ SET search_path=pg_catalog,mergebase,pg_temp AS $$
 DECLARE sample record;
 BEGIN
     IF EXISTS(SELECT hunter_id FROM (
-        SELECT c.hunter_id FROM claim c JOIN bounty b ON b.id=c.bounty_id WHERE c.state='submitted' OR (c.state='active' AND b.deadline>now())
+        SELECT c.hunter_id FROM claim c JOIN bounty b ON b.id=c.bounty_id WHERE (c.state='submitted' AND c.released_at IS NULL) OR (c.state='active' AND b.deadline>now())
         UNION ALL SELECT hunter_id FROM queue_entry WHERE state='offered' AND expires_at>now()
     ) active GROUP BY hunter_id HAVING count(*)>1) THEN RAISE EXCEPTION 'Incompatible paid commitments'; END IF;
     IF EXISTS(SELECT FROM bounty b JOIN proposal p ON p.id=b.proposal_id
@@ -615,13 +615,42 @@ DECLARE s submission;
 BEGIN
     SELECT * INTO STRICT s FROM submission ORDER BY version DESC LIMIT 1;
     IF EXISTS(SELECT FROM submission x JOIN claim c ON x.claim_id=c.id WHERE c.state<>'submitted'
-        OR NOT competition_busy(c.hunter_id,now())
+        OR (c.released_at IS NULL AND NOT competition_busy(c.hunter_id,now()))
         OR (SELECT count(*) FROM attempt WHERE submission_id=x.id)=0)
         THEN RAISE EXCEPTION 'Unprotected submission'; END IF;
     IF EXISTS(SELECT FROM (SELECT id,version FROM submission UNION ALL SELECT id,version FROM attempt
         UNION ALL SELECT id,version FROM technical_review) x WHERE (SELECT count(*) FROM outbox o
         WHERE o.aggregate_key=x.id::text AND o.event_type IN ('submission.changed.v1','attempt.created.v1',
             'technical_review.changed.v1'))<>x.version) THEN RAISE EXCEPTION 'Missing contribution event'; END IF;
+    IF EXISTS(SELECT FROM journal j LEFT JOIN posting p ON p.journal_id=j.id
+        GROUP BY j.id HAVING count(p.id)<>2 OR sum(p.signed_minor)<>0)
+        OR EXISTS(SELECT FROM settlement st JOIN winner_decision w ON w.id=st.id
+            JOIN funding f ON f.id=w.funding_id WHERE st.authorized_minor<>f.reward_minor
+            OR st.person_ref=w.person_ref)
+        OR EXISTS(SELECT FROM payout po WHERE po.state='completed' AND NOT EXISTS(
+            SELECT FROM webhook_receipt r WHERE r.payout_id=po.id AND r.observation->>'movement'=po.movement::text))
+        OR EXISTS(SELECT FROM (SELECT id,version,'payout.changed.v1' topic FROM payout
+            UNION ALL SELECT id,version,'settlement.changed.v1' FROM settlement
+            UNION ALL SELECT id,version,'winner_decision.changed.v1' FROM winner_decision) r
+            WHERE (SELECT count(*) FROM outbox o WHERE o.aggregate_key=r.id::text AND o.event_type=r.topic)<>r.version)
+        THEN RAISE EXCEPTION 'Financial conservation or event mismatch'; END IF;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT id FROM webhook_receipt WHERE payout_id=$1 AND conflict'
+        USING (SELECT id FROM payout LIMIT 1);
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT resolution_occupancy(bounty_id,now()),released_at
+        FROM claim WHERE id=$1' USING s.claim_id;
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT b.status,st.state,po.state FROM bounty b
+        JOIN winner_decision w ON w.bounty_id=b.id JOIN settlement st ON st.id=w.id JOIN payout po ON po.settlement_id=st.id
+        WHERE b.id=$1' USING (SELECT bounty_id FROM winner_decision JOIN settlement USING(id) LIMIT 1);
+    RETURN NEXT (SELECT format('B12 totals winners=%s settlements=%s payouts=%s journals=%s',
+        (SELECT count(*) FROM winner_decision),(SELECT count(*) FROM settlement),
+        (SELECT count(*) FROM payout),(SELECT count(*) FROM journal)));
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT resolution_candidates(bounty_id) FROM winner_decision';
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT s.state,p.state FROM settlement s JOIN payout p ON p.settlement_id=s.id WHERE s.id=$1'
+        USING (SELECT id FROM settlement LIMIT 1);
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT w.id,s.state,p.state FROM winner_decision w
+        JOIN settlement s ON s.id=w.id JOIN payout p ON p.settlement_id=s.id WHERE w.beneficiary=$1 ORDER BY w.created_at DESC LIMIT 20'
+        USING (SELECT beneficiary FROM winner_decision JOIN settlement USING(id) LIMIT 1);
+    RETURN QUERY EXECUTE 'EXPLAIN (ANALYZE,COSTS OFF) SELECT f.id FROM funding f JOIN journal j ON j.operation_key=''payout:''||f.id';
     RETURN NEXT (SELECT format('B11 totals submissions=%s attempts=%s reviews=%s',(SELECT count(*) FROM submission),
         (SELECT count(*) FROM attempt),(SELECT count(*) FROM technical_review)));
     IF EXISTS(SELECT FROM attempt a JOIN submission x ON a.submission_id=x.id
@@ -644,7 +673,9 @@ GRANT EXECUTE ON FUNCTION test_contribution_plans() TO mergebase_test_app;
 CREATE FUNCTION test_contribution_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
     SELECT md5(string_agg(v,',' ORDER BY v)) FROM (
-        SELECT s::text v FROM submission s UNION ALL SELECT a::text FROM attempt a
+        SELECT d::text v FROM dispute d UNION ALL SELECT w::text FROM winner_decision w UNION ALL SELECT st::text FROM settlement st
+          UNION ALL SELECT po::text FROM payout po UNION ALL SELECT wr::text FROM webhook_receipt wr WHERE payout_id IS NOT NULL
+          UNION ALL SELECT s::text FROM submission s UNION ALL SELECT a::text FROM attempt a
         UNION ALL SELECT r::text FROM technical_review r
         UNION ALL SELECT o::text FROM outbox o WHERE event_type IN
             ('submission.changed.v1','attempt.created.v1','technical_review.changed.v1')) evidence
@@ -688,3 +719,55 @@ REVOKE ALL ON FUNCTION test_competition_snapshot(),test_competition(uuid,text) F
 GRANT EXECUTE ON FUNCTION test_competition_snapshot(),test_competition(uuid,text) TO mergebase_test_app;
 GRANT EXECUTE ON FUNCTION test_market_snapshot(),test_market(uuid,text) TO mergebase_test_app;
 COMMIT;
+
+-- Synthetic gateway enrollment for native tests. Not installed in application profiles.
+CREATE FUNCTION test_resolution_staff(bid uuid,staff uuid,person uuid,task text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE a account;
+BEGIN
+    IF current_database()<>'mergebase_test' OR NOT EXISTS(SELECT FROM operator WHERE id=staff AND subject LIKE 'fixture.%')
+        THEN RAISE EXCEPTION 'Isolated fixture required'; END IF;
+    FOR a IN SELECT * FROM account WHERE id IN (SELECT uid FROM resolution_parties(bid)) AND person_ref IS NULL LOOP
+        PERFORM resolution_provision(false,a.id,gen_random_uuid(),false,false,a.version,gen_random_uuid());
+    END LOOP;
+    PERFORM resolution_provision(true,staff,person,task='resolve',task='release',
+        (SELECT version FROM operator WHERE id=staff),gen_random_uuid());
+END $$;
+REVOKE ALL ON FUNCTION test_resolution_staff(uuid,uuid,uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_resolution_staff(uuid,uuid,uuid,text) TO mergebase_test_app;
+
+CREATE FUNCTION test_resolution_control(bid uuid,task text,staff uuid) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE o operator; did uuid:=gen_random_uuid();
+BEGIN
+    IF current_database()<>'mergebase_test' THEN RAISE EXCEPTION 'Test only'; END IF;
+    IF task='open' THEN
+        INSERT INTO dispute(id,funding_id,opened_by,reason,state,evidence)
+            SELECT did,b.funding_id,p.sponsor_id,'Simulated inquiry','open','{}'
+            FROM bounty b JOIN proposal p ON p.id=b.proposal_id WHERE b.id=bid;
+        RETURN did::text;
+    ELSIF task='ack' THEN
+        RETURN (SELECT state||':'||version||':'||(acknowledgment IS NOT NULL)::text FROM dispute WHERE id=bid);
+    ELSIF task='deadline' THEN
+        UPDATE bounty SET deadline=now()-interval '8 days' WHERE id=bid;
+    ELSIF task='seat' THEN RETURN resolution_occupancy(bid,clock_timestamp())::text;
+    ELSIF task='evidence' THEN
+        RETURN (SELECT concat_ws(':',count(w.id),count(s.id),count(po.id),
+            (SELECT count(*) FROM journal WHERE operation_key IN ('reserve:'||b.funding_id,'payout:'||b.funding_id)),
+            (SELECT count(*) FROM webhook_receipt WHERE payout_id=po.id AND conflict),
+            (SELECT count(DISTINCT observation->>'movement') FROM webhook_receipt WHERE payout_id=po.id),
+            b.status)
+            FROM bounty b LEFT JOIN winner_decision w ON w.bounty_id=b.id LEFT JOIN settlement s ON s.id=w.id
+            LEFT JOIN payout po ON po.settlement_id=s.id WHERE b.id=bid GROUP BY b.id,po.id);
+    ELSE
+        SELECT * INTO STRICT o FROM operator WHERE id=staff AND subject LIKE 'fixture.%';
+        IF task='revoke' THEN
+            PERFORM resolution_provision(true,o.id,NULL,false,false,o.version,gen_random_uuid());
+        ELSIF task='replace' THEN
+            PERFORM resolution_provision(true,o.id,gen_random_uuid(),true,false,o.version,gen_random_uuid());
+        ELSE RAISE EXCEPTION 'Unknown fixture'; END IF;
+    END IF;
+    RETURN 'done';
+END $$;
+REVOKE ALL ON FUNCTION test_resolution_control(uuid,text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_resolution_control(uuid,text,uuid) TO mergebase_test_app;

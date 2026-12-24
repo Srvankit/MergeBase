@@ -16,6 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** Only installed inside the admin chain. No participant cookie lookup or fallback. */
 final class StaffFilter extends OncePerRequestFilter implements CsrfTokenRepository {
     static final String ROOT="/api/v1/admin", SESSION=ROOT+"/session", START=ROOT+"/challenges",
+            RESERVE=ROOT+"/settlements/*/authorization", ACK=ROOT+"/disputes/*/acknowledgements",
             END=ROOT+"/logout", REPORTS=ROOT+"/reports/*";
     private static final String CSRF="X-CSRF-Token";
     private final StaffAccess access;

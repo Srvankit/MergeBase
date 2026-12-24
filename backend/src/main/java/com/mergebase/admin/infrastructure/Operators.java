@@ -15,6 +15,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 final class Operators implements StaffAccess {
+    private final com.mergebase.contributions.application.CandidateEvidence candidates;
+    private final tools.jackson.databind.ObjectMapper mapper;
     private final StaffGateway gateway;
     private final JdbcTemplate sql;
     private final Commands commands;
@@ -23,7 +25,10 @@ final class Operators implements StaffAccess {
         Actor actor() { return new Actor(Kind.OPERATOR,id,null); }
     }
 
-    Operators(StaffGateway gateway,JdbcTemplate sql,Commands commands,PlatformTransactionManager manager) {
+    Operators(StaffGateway gateway,JdbcTemplate sql,Commands commands,PlatformTransactionManager manager,
+              com.mergebase.contributions.application.CandidateEvidence candidates,tools.jackson.databind.ObjectMapper mapper) {
+        this.candidates=candidates;
+        this.mapper=mapper;
         this.gateway=gateway;
         this.sql=sql;
         this.commands=commands;
@@ -165,6 +170,71 @@ final class Operators implements StaffAccess {
             throw new Denied(403);
         }
         return principal;
+    }
+
+    public Object reports(String token,String area,UUID target) {
+        var result=sql.queryForObject("SELECT resolution_report(?,?,?,?)::text",String.class,
+                gateway.proof,digest(token),area,target);
+        if (result==null) throw new Denied(403);
+        return mapper.readTree(result);
+    }
+
+    public Receipt financial(String token,String task,UUID target,String reason,String tag,UUID key,UUID trace,String assertion) {
+        if (!Set.of("acknowledge","reserve").contains(task)) throw new Denied(403);
+        return decide(token,task,target,Map.of("reason",reason),tag,key,trace,assertion);
+    }
+
+    static String bodyDigest(String data) {
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(data.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    // Owner-controlled internal caller only for resolve/release. No HTTP task selector.
+    Receipt decide(String token,String task,UUID target,Map<String,?> body,String tag,UUID key,UUID trace,String assertion) {
+        var principal=resolve(token);
+        var op=principal.operator().operatorId();
+        if (!Set.of("resolve","release","reserve","acknowledge").contains(task)) throw new Denied(403);
+        String resource=switch(task) {
+            case "resolve" -> "bounty";
+            case "release" -> "claim";
+            case "reserve" -> "settlement";
+            default -> "dispute";
+        };
+        var action=new Target("resolution."+task,resource,target);
+        String data=mapper.writeValueAsString(new TreeMap<>(body));
+        String hash=Fingerprint.of(action,principal.epoch(),Map.of("tag",tag,"body",bodyDigest(data)));
+        var att=mapper.writeValueAsString(gateway.decision(assertion,task,principal.sessionId(),hash,key));
+        var actor=new Actor(Kind.OPERATOR,op,null);
+        Authority guard=t->{
+            var locked=sql.queryForObject("SELECT resolution_authority(?,?,?,?::jsonb)",UUID.class,
+                    gateway.proof,digest(token),task,att);
+            if (!op.equals(locked)) throw new Denied(403);
+            return actor;
+        };
+        guard.lockAndAuthorize(action);
+        boolean replay=Boolean.TRUE.equals(sql.queryForObject(
+            "SELECT EXISTS(SELECT FROM command_receipt WHERE principal=? AND operation=? AND idem_key=?)",
+            Boolean.class,actor.principal(),action.operation(),key));
+        UUID bid=task.equals("reserve")?sql.queryForObject("SELECT resolution_bounty(?,?)",UUID.class,gateway.proof,target):target;
+        if (bid==null) throw new Denied(404);
+        Instant seen=!replay && (task.equals("reserve") || task.equals("resolve"))?
+                candidates.verifyCandidates(Objects.requireNonNull(bid),tag):null;
+        try {
+            var result=commands.execute(new Request(action,key,trace,Source.INTERNAL,hash),guard,ref->{
+                int status=sql.queryForObject("SELECT resolution_command(?,?,?,?,?::jsonb,?,?::jsonb,?,?,?)",
+                        Integer.class,gateway.proof,digest(token),task,target,att,tag,data,
+                        seen==null?null:Timestamp.from(seen),ref,trace);
+                if (status!=200) throw new Denied(status);
+            });
+            return new Receipt(result.reference(),1,switch(task) {
+                case "reserve" -> "authorized";
+                case "resolve" -> "resolved";
+                case "release" -> "released";
+                default -> "acknowledged";
+            });
+        } catch (Conflict duplicate) { throw new Denied(409); }
     }
 
     public void denied(UUID correlation) {
