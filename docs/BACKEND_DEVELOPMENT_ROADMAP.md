@@ -1,5 +1,17 @@
 # B-series delivery plan
 
+## B13 handoff
+
+B14 needs independent recruitment consent. Descriptive evidence cannot rank
+employment suitability. B15 oversight has no discretionary invalidation authority.
+B16 must replace legacy publication writes with conditional profile commands.
+B17 must qualify worker scheduling and lag, privileged access auditing, retention,
+deletion and anonymization, scale and incident response. Numerical formulas,
+aggregate scores, expanded commitment limits, adverse attribution, fraud and
+collusion adjudication, professional appeals and real financial credibility
+remain deferred. An approved correction source, independent review and reversal
+policy must precede consequential use.
+
 BP40. Final planning gates are split by independently testable authority and integration risks. Each row defines a bounded deliverable. Every implementation checkpoint includes the named domain packages, corresponding Flyway increments for the [owned tables](DOMAIN_OWNERSHIP_MATRIX.md), mapped [API operations](API_ENDPOINT_CATALOG.md), tests, error examples and an updated module runbook. Where ownership spans phases, only the named subset ships. B00, B01 and B17 introduce no product API. B16 requires no new domain schema. B17 verifies restores. No endpoint is enabled before its data and guard exist.
 
 | Gate | Requires | Objective and source scope | Security gate | Measurable exit test | Key risk |

@@ -1,5 +1,20 @@
 # Contribution Passport
 
+## B13 dynamic API
+
+GET /api/v1/developers/{slug}/passport requires an active subject, publication
+and Passport consent. The immutable profile UUID identifies the document.
+The response gives generation time, evidence policy and authorized card keys.
+Education additionally requires education and the corresponding learning or
+milestones permission. Work, features and descriptive counts share one
+authorized SQL statement snapshot. Hidden and absent profiles return 404.
+Responses use no-store and recheck authorization even with a prior validator.
+Revocation covers reads starting after commit. Already generated responses,
+prints and independent copies cannot be recalled. No persistent archive,
+certification or export service is provided. B16 owns adapter integration.
+
+## F10 simulated interface
+
 Use /workspace/hunter/passport for an owner preview. /developers/[slug]/passport displays the current published projection. /developers/[slug]/print creates a time-stamped export preview. Both public endpoints require profile and passport opt-in. The owner preview does not authorize export of private fields.
 
 The identifier binds to the immutable fictional account. The snapshot appends the generation instant in UTC. It includes policy F10-preview.1, selected field names, public identity, permitted evidence references and visible coverage. Workflow event times and generation time have different clocks. A refresh creates a new preview. No snapshot archive or revocation service exists. A previously saved copy can outlive a publication change.

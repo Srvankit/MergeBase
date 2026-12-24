@@ -23,7 +23,7 @@ class ArchitectureTest {
         for (var source : classes) {
             if (!Set.of(ROOT+"identity.api.IdentityController",ROOT+"admin.api.OperatorController",
                     ROOT+"repositories.api.RepositoryController",ROOT+"organizations.api.CompanyController",
-                    ROOT+"contributions.api.ContributionController",ROOT+"competition.api.CompetitionController",ROOT+"marketplace.api.MarketplaceController",ROOT+"finance.api.FinanceController",ROOT+"bounties.api.GovernanceController",ROOT+"learning.api.LearningController").contains(source.getName()))
+                    ROOT+"contributions.api.ContributionController",ROOT+"reputation.api.ProfileController",ROOT+"competition.api.CompetitionController",ROOT+"marketplace.api.MarketplaceController",ROOT+"finance.api.FinanceController",ROOT+"bounties.api.GovernanceController",ROOT+"learning.api.LearningController").contains(source.getName()))
                 assertThat(source.isMetaAnnotatedWith(org.springframework.stereotype.Controller.class)
                     || source.isAnnotatedWith(org.springframework.stereotype.Controller.class)).isFalse();
             if (source.getPackageName().equals(ROOT + "audit.application")) {
@@ -174,7 +174,7 @@ class ArchitectureTest {
                 if (target.startsWith(ROOT) && !target.startsWith(ROOT + owner + ".")) {
                     if (source.getName().equals(ROOT+"foundation.Problems")
                             && Set.of(ROOT+"learning.application.Learning$Failure",
-                                ROOT+"contributions.application.Contributions$Failure",ROOT+"competition.application.Competition$Failure",ROOT+"marketplace.application.Marketplace$Failure",ROOT+"finance.application.Finance$Failure",ROOT+"bounties.application.Governance$Failure").contains(target)) continue;
+                                ROOT+"contributions.application.Contributions$Failure",ROOT+"reputation.application.Profiles$Failure",ROOT+"competition.application.Competition$Failure",ROOT+"marketplace.application.Marketplace$Failure",ROOT+"finance.application.Finance$Failure",ROOT+"bounties.application.Governance$Failure").contains(target)) continue;
                     if (Set.of(ROOT+"contributions.infrastructure.PostgresContributions",
                             ROOT+"contributions.application.Verification").contains(source.getName())
                             && (target.startsWith(ROOT+"repositories.application.PullRequests")
@@ -183,7 +183,7 @@ class ArchitectureTest {
                             .contains(source.getName()) && target.equals(ROOT+"contributions.application.CandidateEvidence")) continue;
                     if (source.getName().equals(ROOT+"finance.infrastructure.PostgresFinance")
                             && target.startsWith(ROOT+"bounties.application.Governance")) continue;
-                    if (Set.of(ROOT+"contributions.infrastructure.PostgresContributions",ROOT+"competition.infrastructure.PostgresCompetition",ROOT+"marketplace.infrastructure.PostgresMarketplace",ROOT+"finance.infrastructure.PostgresFinance",ROOT+"learning.infrastructure.PostgresLearning",ROOT+"bounties.infrastructure.PostgresGovernance").contains(source.getName())
+                    if (Set.of(ROOT+"contributions.infrastructure.PostgresContributions",ROOT+"reputation.infrastructure.PostgresProfiles",ROOT+"competition.infrastructure.PostgresCompetition",ROOT+"marketplace.infrastructure.PostgresMarketplace",ROOT+"finance.infrastructure.PostgresFinance",ROOT+"learning.infrastructure.PostgresLearning",ROOT+"bounties.infrastructure.PostgresGovernance").contains(source.getName())
                             && (target.startsWith(ROOT+"identity.application.Identity")
                             || target.matches("com[.]mergebase[.]audit[.]application[.](Commands([$].*)?|Fingerprint)"))) continue;
                     if (source.getName().equals(ROOT+"repositories.infrastructure.Mirror")

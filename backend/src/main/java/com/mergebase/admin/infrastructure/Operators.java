@@ -214,15 +214,17 @@ final class Operators implements StaffAccess {
             return actor;
         };
         guard.lockAndAuthorize(action);
-        boolean replay=Boolean.TRUE.equals(sql.queryForObject(
+        java.util.function.BooleanSupplier recorded=()->Boolean.TRUE.equals(sql.queryForObject(
             "SELECT EXISTS(SELECT FROM command_receipt WHERE principal=? AND operation=? AND idem_key=?)",
             Boolean.class,actor.principal(),action.operation(),key));
         UUID bid=task.equals("reserve")?sql.queryForObject("SELECT resolution_bounty(?,?)",UUID.class,gateway.proof,target):target;
         if (bid==null) throw new Denied(404);
-        Instant seen=!replay && (task.equals("reserve") || task.equals("resolve"))?
-                candidates.verifyCandidates(Objects.requireNonNull(bid),tag):null;
+        boolean needsProof=task.equals("reserve") || task.equals("resolve");
+        Instant seen=needsProof?candidates.verifyUnlessRecorded(bid,tag,recorded):null;
         try {
             var result=commands.execute(new Request(action,key,trace,Source.INTERNAL,hash),guard,ref->{
+                // Only B01 can return a replay after authorization and digest checks.
+                if (needsProof && seen==null) throw new Denied(412);
                 int status=sql.queryForObject("SELECT resolution_command(?,?,?,?,?::jsonb,?,?::jsonb,?,?,?)",
                         Integer.class,gateway.proof,digest(token),task,target,att,tag,data,
                         seen==null?null:Timestamp.from(seen),ref,trace);

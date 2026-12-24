@@ -1794,6 +1794,8 @@ class IdentityIT {
                 }
                 pulls.mode="merged";
                 check(decide(j,id,"accept"),200);
+                projectReviews();
+                assertThat(ownerProfile(j.lin).at("/card/dimensions/0/count").asInt()).isOne();
                 String review=revisions(j).get(0).get("review").get("id").asString();
                 var body=Map.of("reason","One eligible submission","review",review,"tie",false,
                         "findings",Map.of(review,List.of("Verified required compilation")));
@@ -1850,6 +1852,264 @@ class IdentityIT {
         private JsonNode revisions(Journey j) throws Exception {
             return check(send(j.path,j.lin.cookie,null),200).get("items");
         }
+        private static final String PROFILE_PATH="/me/profile";
+        private JsonNode ownerProfile(Browser user) throws Exception {
+            return check(send(PROFILE_PATH,user.cookie,null),200);
+        }
+        private UUID synthetic(UUID id,String task) {
+            return sql.queryForObject("SELECT test_reputation(?,?)",UUID.class,id,task);
+        }
+        private UUID acceptedEvidence(Journey j) throws Exception {
+            var id=submitAttempt(j);
+            pulls.mode="merged";
+            check(decide(j,id,"accept"),200);
+            var projector=context.getBean(com.mergebase.reputation.application.Profiles.class);
+            UUID review=UUID.fromString(revisions(j).get(0).get("review").get("id").asString());
+            UUID event=sql.queryForObject("SELECT id FROM outbox WHERE aggregate_key=? AND event_type='technical_review.changed.v1'",
+                    UUID.class,review.toString());
+            var dispatch=context.getBean(com.mergebase.audit.application.Dispatch.class);
+            assertThat(dispatch.consume(dispatch.claim(event),()->{})).isTrue();
+            sql.update("INSERT INTO test_fault VALUES ('evidence.changed.v1')");
+            try { assertThatThrownBy(projector::project).isInstanceOf(org.springframework.dao.DataAccessException.class); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            assertThat(sql.queryForList("SELECT consumer FROM consumer_receipt WHERE event_id=?",String.class,event))
+                    .containsExactly("audit.dispatch.v1");
+            assertThat(ownerProfile(j.lin).at("/card/work").size()).isZero();
+            try (var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var first=pool.submit(()->projector.project());
+                var second=pool.submit(()->projector.project());
+                assertThat(first.get()+second.get()).isPositive();
+            }
+            assertThat(projector.project()).isZero();
+            assertThat(sql.queryForList("SELECT consumer FROM consumer_receipt WHERE event_id=?",String.class,event))
+                    .containsExactlyInAnyOrder("audit.dispatch.v1","reputation.projector.v1");
+            var card=ownerProfile(j.lin).get("card");
+            assertThat(card.get("work").size()).isEqualTo(1);
+            assertThat(card.get("dimensions").get(0).get("score").isNull()).isTrue();
+            return UUID.fromString(card.get("work").get(0).get("id").asString());
+        }
+        private void projectReviews() {
+            var projector=context.getBean(com.mergebase.reputation.application.Profiles.class);
+            for (int batch=0;batch<50;batch++) if (projector.project()==0) return;
+            throw new AssertionError("Projector did not drain");
+        }
+
+        private void supportCounts(Browser owner,String path,int total,int experience,int shown,int publicRepos)
+                throws Exception {
+            var card=ownerProfile(owner).get("card");
+            assertThat(card.at("/dimensions/0/count").asInt()).isEqualTo(total);
+            assertThat(card.at("/dimensions/2/count").asInt()).isEqualTo(experience);
+            for (var visible:List.of(check(send(path,null,null),200),check(send(path+"/passport",null,null),200).get("card"))) {
+                assertThat(visible.get("work").size()).isEqualTo(shown);
+                assertThat(visible.at("/dimensions/0/count").asInt()).isEqualTo(shown);
+                assertThat(visible.at("/dimensions/2/count").asInt()).isEqualTo(publicRepos);
+                assertThat(visible.toString()).doesNotContain("synthetic","correction","fixture-only","reviewer");
+            }
+        }
+
+        @Test void reputationTwoRepositoryLifecycle() throws Exception {
+            var a=journey(7383);
+            UUID first=acceptedEvidence(a);
+            var original=ownerProfile(a.lin);
+            var initial=original.get("card");
+            var path="/developers/"+initial.get("slug").asString();
+            var finances=finance(a.fid,"balances");
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var one=pool.submit(()->synthetic(first,"provision"));
+                var two=pool.submit(()->synthetic(first,"provision"));
+                assertThat(one.get()).isEqualTo(two.get());
+            }
+            assertThat(ownerProfile(a.lin).get("card")).isEqualTo(initial);
+            var b=journey(7384);
+            var secondRepo=acceptedEvidence(b);
+            UUID second=synthetic(first,"support");
+            synthetic(first,"support:"+secondRepo);
+            var prefs=(tools.jackson.databind.node.ObjectNode)original.get("preferences");
+            prefs.put("visible",true);
+            var flags=(tools.jackson.databind.node.ObjectNode)prefs.get("publication");
+            flags.put("history",true).put("passport",true);
+            check(post(tagged(a.lin,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            supportCounts(a.lin,path,3,2,3,2);
+            try (var pool=Executors.newFixedThreadPool(2)) {
+                var replay=pool.submit(()->synthetic(first,"replay"));
+                synthetic(first,"invalidate");
+                assertThat(replay.get()).isEqualTo(first);
+            }
+            supportCounts(a.lin,path,2,2,2,2);
+            synthetic(second,"invalidate");
+            supportCounts(a.lin,path,1,1,1,1);
+            synthetic(first,"support");
+            supportCounts(a.lin,path,2,2,2,2);
+            assertThat(synthetic(first,"terminal")).isEqualTo(first);
+            assertThat(synthetic(second,"terminal")).isEqualTo(second);
+            synthetic(first,"stale");
+            supportCounts(a.lin,path,2,2,1,1);
+            // The second journey selected B in the single-installation provider fixture.
+            github.installation=a.project.install;
+            github.subject=a.project.install-1000;
+            withEarlierDeliveriesLocked(()->refresh(a.project,"ok"));
+            supportCounts(a.lin,path,2,2,2,2);
+            assertThat(finance(a.fid,"balances")).isEqualTo(finances);
+            for (int n=3;n<=20;n++) {
+                synthetic(first,"support");
+                if (Set.of(4,5,19,20).contains(n)) {
+                    var dim=check(send(path,null,null),200).at("/dimensions/0");
+                    assertThat(dim.get("count").asInt()).isEqualTo(n);
+                    assertThat(dim.get("score").isNull()).isTrue();
+                    assertThat(dim.get("sufficiency").asString()).isEqualTo(n<5?"Limited evidence":
+                            n<20?"Established evidence":"Extended evidence");
+                }
+            }
+        }
+
+        @Test void reputationPrivacyMatrix() throws Exception {
+            var user=hunter(7585);
+            var original=ownerProfile(user);
+            var path="/developers/"+original.at("/card/slug").asString();
+            var prefs=(tools.jackson.databind.node.ObjectNode)original.get("preferences");
+            var flags=(tools.jackson.databind.node.ObjectNode)prefs.get("publication");
+            prefs.put("visible",true);
+            flags.put("learning",true).put("milestones",true).put("passport",true);
+            var legacy=(tools.jackson.databind.node.ObjectNode)check(send("/me/settings",user.cookie,null),200);
+            legacy.set("publication",flags);
+            String update=legacy.toString();
+            check(post(tagged(user,"/me/settings"),"/me/settings",update),200);
+            assertThat(check(send("/me/settings",user.cookie,null),200).has("publication")).isFalse();
+            check(send(path,null,null),404);
+            var writer=tagged(user,PROFILE_PATH);
+            var key=UUID.randomUUID();
+            check(post(writer,PROFILE_PATH,prefs.toString(),key),200);
+            var response=send(path,null,null);
+            assertThat(header(response,"Cache-Control")).contains("no-store");
+            var card=check(response,200);
+            assertThat(card.has("learning") && card.has("milestones")).isTrue();
+            assertThat(card.has("dimensions") || card.has("work")).isFalse();
+            assertThat(card.toString()).doesNotContain(id(user).toString());
+            var travel=path+"/passport";
+            var hidden=check(send(travel,null,null),200);
+            assertThat(hidden.toString()).doesNotContain("learning","milestones");
+            flags.put("education",true).put("learning",false);
+            check(post(writer,PROFILE_PATH,prefs.toString(),key),409);
+            check(post(tagged(user,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            var filtered=check(send(travel,null,null),200).get("card");
+            assertThat(filtered.has("learning")).isFalse();
+            assertThat(filtered.has("milestones")).isTrue();
+            var stale=tagged(user,PROFILE_PATH);
+            String publish=prefs.toString();
+            prefs.put("visible",false);
+            var pair=race(()->post(stale,PROFILE_PATH,publish),()->post(stale,PROFILE_PATH,prefs.toString()));
+            assertThat(pair.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            if (ownerProfile(user).at("/preferences/visible").asBoolean())
+                check(post(tagged(user,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            check(post(stale,PROFILE_PATH,publish),412);
+            check(post(tagged(user,"/me/settings"),"/me/settings",update),200);
+            check(send(path,null,null,"If-None-Match",header(response,"ETag")),404);
+            check(send(travel,null,null),404);
+            check(post(tagged(user,PROFILE_PATH),PROFILE_PATH,publish),200);
+            control(id(user),"restrict");
+            check(send(path,null,null),404);
+            check(send(travel,null,null),404);
+        }
+
+        @Test void reputationPublication() throws Exception {
+            var j=journey(7380);
+            var eid=acceptedEvidence(j);
+            var initial=ownerProfile(j.lin);
+            var route="/developers/"+initial.get("card").get("slug").asString();
+            check(send(route,null,null),404);
+            check(send(route+"/passport",null,null),404);
+            var prefs=(tools.jackson.databind.node.ObjectNode)initial.get("preferences");
+            prefs.put("visible",true).put("bio","owner only");
+            var flags=(tools.jackson.databind.node.ObjectNode)prefs.get("publication");
+            flags.put("history",true).put("passport",true).put("learning",true);
+            flags.putArray("featured").add(eid.toString());
+            var writer=tagged(j.lin,PROFILE_PATH);
+            long began=System.nanoTime();
+            var key=UUID.randomUUID();
+            var published=check(post(writer,PROFILE_PATH,prefs.toString(),key),200);
+            System.out.println("B13 publication HTTP us "+(System.nanoTime()-began)/1000);
+            check(post(writer,PROFILE_PATH,prefs.toString(),key),200);
+            check(post(writer,PROFILE_PATH,prefs.toString()),412);
+            var card=check(send(route,null,null),200);
+            assertThat(card).isEqualTo(published.get("preview"));
+            assertThat(card.get("featured").size()).isEqualTo(1);
+            assertThat(card.toString()).doesNotContain("owner only","Reliability","facts","financialCount");
+            var passport=check(send(route+"/passport",null,null),200);
+            assertThat(passport.get("id")).isEqualTo(card.get("subject"));
+            assertThat(passport.get("card").has("learning")).isFalse();
+            var current=tagged(j.lin,PROFILE_PATH);
+            var updates=race(()->post(current,PROFILE_PATH,prefs.toString()),()->post(current,PROFILE_PATH,prefs.toString()));
+            assertThat(updates.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            inspect(j.project,"hide");
+            for (var hidden:List.of(check(send(route,null,null),200),check(send(route+"/passport",null,null),200).get("card"))) {
+                assertThat(hidden.get("work").size()).isZero();
+                assertThat(hidden.get("featured").size()).isZero();
+                assertThat(hidden.at("/dimensions/0/count").asInt()).isZero();
+            }
+            assertThat(ownerProfile(j.lin).at("/card/dimensions/0/count").asInt()).isOne();
+            prefs.put("visible",false);
+            check(post(tagged(j.lin,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            check(send(route,null,null),404);
+            check(send(route+"/passport",null,null),404);
+        }
+
+        @Test void reputationConsentValidation() throws Exception {
+            var user=hunter(7582);
+            var prefs=(tools.jackson.databind.node.ObjectNode)ownerProfile(user).get("preferences");
+            var route="/developers/"+ownerProfile(user).at("/card/slug").asString();
+            var writer=tagged(user,PROFILE_PATH);
+            prefs.put("visible",true);
+            var flags=(tools.jackson.databind.node.ObjectNode)prefs.get("publication");
+            flags.put("version",2);
+            check(post(writer,PROFILE_PATH,prefs.toString()),400);
+            flags.put("version",1).put("extra",true);
+            check(post(writer,PROFILE_PATH,prefs.toString()),400);
+            flags.remove("extra");
+            flags.put("history",true);
+            flags.putArray("featured").add(UUID.randomUUID().toString());
+            check(post(writer,PROFILE_PATH,prefs.toString()),400);
+            flags.putArray("featured");
+            sql.update("INSERT INTO test_fault VALUES ('profile.changed.v1')");
+            try { assertThat(post(writer,PROFILE_PATH,prefs.toString()).statusCode()).isGreaterThanOrEqualTo(500); }
+            finally { sql.update("DELETE FROM test_fault"); }
+            check(send(route,null,null),404);
+            check(post(writer,PROFILE_PATH,prefs.toString()),200);
+            check(send(route,null,null),200);
+            check(send(route+"/passport",null,null),404);
+        }
+
+        @Test void reputationSyntheticSupport() throws Exception {
+            var j=journey(7381);
+            var first=acceptedEvidence(j);
+            var initial=ownerProfile(j.lin);
+            var route="/developers/"+initial.at("/card/slug").asString()+"/passport";
+            var prefs=(tools.jackson.databind.node.ObjectNode)initial.get("preferences");
+            prefs.put("visible",true);
+            var flags=(tools.jackson.databind.node.ObjectNode)prefs.get("publication");
+            flags.put("history",true).put("passport",true);
+            flags.putArray("featured").add(first.toString());
+            check(post(tagged(j.lin,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            UUID other=synthetic(first,"support");
+            org.assertj.core.api.Assertions.assertThatThrownBy(()->synthetic(first,"rollback"))
+                    .isInstanceOf(org.springframework.dao.DataAccessException.class);
+            assertThat(ownerProfile(j.lin).get("card").get("work").size()).isEqualTo(2);
+            synthetic(first,"invalidate");
+            synthetic(first,"invalidate");
+            synthetic(first,"replay");
+            assertThat(ownerProfile(j.lin).at("/card/dimensions/2/count").asInt()).isEqualTo(1);
+            synthetic(other,"invalidate");
+            assertThat(ownerProfile(j.lin).at("/card/dimensions/2/count").asInt()).isZero();
+            var empty=check(send(route,null,null),200).get("card");
+            assertThat(empty.get("work").size()).isZero();
+            assertThat(empty.get("featured").size()).isZero();
+            assertThat(empty.at("/dimensions/2/sufficiency").asString()).isEqualTo("Unrated");
+            synthetic(other,"support");
+            assertThat(check(send(route,null,null),200).at("/card/dimensions/2/count").asInt()).isOne();
+            assertThat(ownerProfile(j.lin).at("/card/dimensions/2/count").asInt()).isEqualTo(1);
+            assertThat(sql.queryForObject("SELECT count(*) FROM outbox WHERE event_type='evidence.changed.v1' "
+                    +"AND aggregate_key=? AND aggregate_version=2",Integer.class,first.toString())).isOne();
+        }
+
         private String resolutionTag(UUID bid) {
             return sql.queryForObject("SELECT resolution_tag(resolution_context(?,?))",String.class,
                     System.getenv("MB_OPERATOR_PROOF"),bid);
@@ -1899,6 +2159,8 @@ class IdentityIT {
                 }));
                 assertThat(tasks.get(0).get()+tasks.get(1).get()).isOne();
             }
+            projectReviews();
+            assertThat(ownerProfile(other.lin).at("/card/dimensions/0/count").asInt()).isOne();
             assertThat(revisions(other).get(0).get("id").asString()).isEqualTo(next);
             assertThat(finance(j.fid,"balances")).contains("obligation=-2505,payable=0");
         }
@@ -2016,6 +2278,13 @@ class IdentityIT {
             }
             assertThat(resolutionFixture(bid,"evidence",null)).isEqualTo("1:1:0:1:0:0:active");
             assertThat(financeOp.reserve(result.id(),tag,reserveKey,0)).isEqualTo(200);
+            assertThat(financeOp.reserve(result.id(),tag,reserveKey,310)).isEqualTo(403);
+            assertThatThrownBy(()->financeOp.internal("reserve",result.id(),tag,Map.of("reason","Different reason"),reserveKey))
+                    .isInstanceOf(com.mergebase.admin.application.StaffAccess.Denied.class);
+            assertThat(resolutionFixture(bid,"reservation-proof",null)).isEqualTo("authorized:2:0:1");
+            assertThat(sql.queryForObject("SELECT count(*) FROM command_receipt c JOIN audit_event a ON a.id=c.id "
+                    +"WHERE c.idem_key=? AND a.action='resolution.reserve' AND a.outcome='SUCCESS'",
+                    Integer.class,reserveKey)).isOne();
             System.out.println("B12 reserve with replay us "+(System.nanoTime()-startReserve)/1000);
             assertThat(finance(j.fid,"balances")).contains("obligation=0,payable=-"+reward);
             sql.update("INSERT INTO test_fault VALUES ('payout.changed.v1')");
@@ -2065,11 +2334,19 @@ class IdentityIT {
             long closing=System.nanoTime();
             assertThat(provider.close(bid)).isEqualTo(!contradiction);
             System.out.println("B12 closure us "+(System.nanoTime()-closing)/1000);
+            var projector=context.getBean(com.mergebase.reputation.application.Profiles.class);
+            while (projector.project()>0) { /* drain bounded batches */ }
+            var historical=ownerProfile(j.lin);
+            assertThat(historical.at("/card/dimensions/0/count").asInt()).isOne();
+            assertThat(historical.at("/facts/simulatedCompletions").asInt()).isEqualTo(contradiction?0:1);
             provider.send("failed",null,false,false);
             assertThat(finance(j.fid,"balances")).contains("clearing="+fee);
             provider.send("completed",UUID.randomUUID(),true,false);
             var finalState=resolutionFixture(bid,"evidence",null);
             assertThat(finalState).startsWith("1:1:1:2:").endsWith(contradiction?":2:active":":2:closed");
+            var quarantined=ownerProfile(j.lin);
+            assertThat(quarantined.at("/facts/simulatedCompletions").asInt()).isZero();
+            assertThat(quarantined.at("/card/dimensions/0/count").asInt()).isOne();
             var fields=financeOp.report("reconciliation",result.id()).get("fields");
             for(String field:List.of("multipleMovements","posted","quarantine","contradiction"))
                 assertThat(fields.get(field).asString()).isEqualTo("true");
@@ -3808,14 +4085,21 @@ class IdentityIT {
         }
 
         @Test void staleSynchronizationCannotReviveGrant() throws Exception {
-            // Model another worker holding earlier retries. No receipt data is changed.
+            withEarlierDeliveriesLocked(this::checkStaleSynchronization);
+        }
+
+        @FunctionalInterface
+        private interface MirrorScenario { void run() throws Exception; }
+
+        private void withEarlierDeliveriesLocked(MirrorScenario scenario) throws Exception {
+            // Model a worker holding earlier deliveries. Never change their receipts.
             try (var conn=sql.getDataSource().getConnection()) {
                 conn.setAutoCommit(false);
                 try (var stmt=conn.createStatement();
                      var retries=stmt.executeQuery("SELECT test_isolate_mirror_retries()")) {
                     assertThat(retries.next()).isTrue();
-                    System.out.println("Earlier due synthetic GitHub retries: "+retries.getLong(1));
-                    checkStaleSynchronization();
+                    System.out.println("Earlier due synthetic GitHub deliveries: "+retries.getLong(1));
+                    scenario.run();
                 } finally { conn.rollback(); }
             }
         }

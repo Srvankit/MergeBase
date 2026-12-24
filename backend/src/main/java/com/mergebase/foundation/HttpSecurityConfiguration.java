@@ -92,6 +92,7 @@ class HttpSecurityConfiguration {
                     .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness",
                             "/actuator/health/readiness").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK,"/api/v1/companies/*","/api/v1/repositories",
+                            "/api/v1/developers/*","/api/v1/developers/*/passport",
                             "/api/v1/opportunities","/api/v1/opportunities/*").permitAll()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.START,"/api/v1/hooks/github","/api/v1/hooks/payments").permitAll()
                     .requestMatchers(HttpMethod.GET,"/api/v1/learning").permitAll()
