@@ -1,5 +1,11 @@
 # Changelog
 
+## B14 recruitment
+
+[Independent audit](docs/B14_FINAL_AUDIT.md) passed with documented limitations. The final runs passed 254 backend and 603 frontend tests including all ten F14 groups. All 46 historical snapshots matched. Production qualification remains open.
+
+The [B14 implementation report](docs/B14_IMPLEMENTATION_REPORT.md) tracks 442 requirements. Recruitment now uses independent consent, current B13 disclosure, organization-wide lists and lifetime introduction uniqueness. Withdrawing consent makes earlier introductions unavailable even after a new grant. The finalized frontend still uses its simulation.
+
 ## B13 reputation and publication
 
 [Independent audit](docs/B13_FINAL_AUDIT.md) passed with documented limitations.

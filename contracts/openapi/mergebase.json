@@ -8093,6 +8093,13 @@
           },
           "preview": {
             "$ref": "#/components/schemas/Card"
+          },
+          "consentVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recruitmentGranted": {
+            "type": "boolean"
           }
         }
       },
@@ -8353,6 +8360,10 @@
           "kind": {
             "type": "string",
             "enum": ["saved", "comparison", "custom"]
+          },
+          "validator": {
+            "type": "string",
+            "maxLength": 128
           }
         }
       },
@@ -9192,6 +9203,10 @@
           "nextCursor": {
             "type": "string",
             "maxLength": 2000
+          },
+          "createValidator": {
+            "type": "string",
+            "maxLength": 128
           }
         }
       },
@@ -9278,6 +9293,10 @@
           "candidate": {
             "type": "string",
             "maxLength": 2000
+          },
+          "validator": {
+            "type": "string",
+            "maxLength": 128
           }
         }
       },
@@ -9420,6 +9439,14 @@
               },
               "required": ["repository", "title", "skills", "context", "at"]
             }
+          },
+          "repositoryExperience": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "validator": {
+            "type": "string",
+            "maxLength": 128
           }
         },
         "required": ["slug", "name", "headline", "passport"]

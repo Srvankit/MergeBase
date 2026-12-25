@@ -7,3 +7,11 @@ A Windows Node 24.22.1 exercise used 10,000 generated records with test-only res
 Cards and the horizontally scrollable comparison use the same source labels. Two to four is a provisional comparison limit. Missing information has no weight. No ranking, sensitive filters, inferred traits, scoring, AI or suitability advice. The organization shortlist and named collections store public aliases as immutable references. Names and descriptions can be edited. Confirmed archive removes a collection from active views while retaining history. Adding a reference never sends interest.
 
 The demo recomputes the small visible set and replays bounded logs synchronously. Production requires server-side tenant isolation, paged queries with privacy-aware indexes and invalidation, retention limits and performance testing under realistic volumes.
+
+### B14 directory and B16 adapter
+
+Use the organization talent operation with limit 1–100 (20 by default), q up to 120 characters, sort newest or oldest and a filter up to 512 characters. Use semicolon-separated key=value fields with comma alternatives. Intersect fields and require every whitespace-separated literal search term. Supported keys are slug, skill, repository and Boolean work, selfReported, learning, assessment, practice and passport. Use slug for exact inspection. Availability, analytics, rankings and activity feeds remain unsupported. Unrated candidates remain eligible. Treat missing counts as undisclosed and numerical scores as null.
+
+Five-minute signed cursors bind actor, tenant, operation, normalized query, page size, order, offset and initial creation cutoff. Authorization is refreshed per database statement. The cutoff excludes later creations, subject to clock precision. Visibility changes can shift offsets. Deduplicate and refresh after writes. No persistent snapshot is held.
+
+Read authority is evaluated at the current statement snapshot. A cursor carries a creation cutoff and offset, not a frozen copy of the result set. Refresh after eligibility changes. See [local query observations](B14_FINAL_AUDIT.md).

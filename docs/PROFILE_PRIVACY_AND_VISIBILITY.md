@@ -46,3 +46,9 @@ Saving the independent recruiter preference confirms discoverability only for el
 ## F13 · Notifications and settings
 
 The shared privacy form reads and saves the existing ProfileService preferences after confirmation. Publication, discovery, Passport and education remain independent. Revoked visibility is reapplied before surfacing recruitment updates.
+
+### B14 recruitment independence
+
+The authorized owner representation joins B14 consent with B13 publication in one statement. Profile edits and legacy account settings cannot change consentVersion. Unpublishing suspends current disclosure. Republishing can restore a still-current relationship. Withdrawing recruitment consent permanently obsoletes earlier bindings. A subsequent grant never restores those introductions.
+
+After account restriction, require a fresh authenticated session. Restoration of account or Hunter eligibility never replaces the original consent-version check.
