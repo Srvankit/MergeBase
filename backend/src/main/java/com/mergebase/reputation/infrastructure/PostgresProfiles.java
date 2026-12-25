@@ -46,7 +46,7 @@ final class PostgresProfiles implements Profiles {
     public View owner(String token) {
         var p=member(token);
         UUID uid=p.session().accountId();
-        String raw=sql.queryForObject("SELECT reputation_snapshot(?,?,?,NULL,false)::text",
+        String raw=sql.queryForObject("SELECT recruitment_owner(?,?,?)::text",
                 String.class,proof,uid,p.sessionId());
         if (raw==null) throw new Failure(403);
         var snapshot=mapper.readTree(raw);

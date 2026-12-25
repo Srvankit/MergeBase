@@ -171,3 +171,17 @@ approved contradiction source and policy. Prior terminal records never count
 or revive. Only isolated test fixtures model such contradictions. D18 experience
 can return through independent support. Neither administrator instructions nor
 database ownership constitute correction authority.
+
+### B14 recruitment decisions D1–D22
+
+- D1–D3. The participant owns one global, independently versioned consent. No row means private. Publication, legacy preferences and organization membership cannot opt anyone in. Discovery needs an active account, live Hunter grant, published B13 profile and current consent. No minimum evidence, selected workspace or Passport prerequisite applies to candidates.
+- D4–D6. Use the public B13 evidence policy, a maximum of 100 eligible works, literal all-term search, disclosed filters and chronological ordering by first consent creation and immutable ID. No numerical ranking, inferred availability or fabricated technical claims.
+- D7–D8. Active Company sessions need current verified tenant authority and an owner or recruiter seat. Lists belong to the organization. Archived custom collections cannot reopen. Preserve hidden references and apply D21 to comparison replacements.
+- D9–D11. One introduction per organization and recipient for life. Only sent can become accepted, declined or withdrawn. Accepted opens the internal stage, Closed ends it. No exchange of contact records or automatic expiration. Production outreach remains gated on approved abuse protections.
+- D12–D14. Withdrawal suspends disclosure. Publication remains independent. Recompute work from current repository access and independent evidence eligibility. Historical professional records remain under B13 authority.
+- D15–D19. Reuse B01 audit, transaction and consumer boundaries. Only consent and interest changes use recruitment domain events. No discretionary administration. Reauthorize every operation including protected replay. Preserve nine operations and additive owner, evidence and validator metadata.
+- D20. Capture the authoritative consent version at creation under the recipient lock. Its immutable value governs both sides. Actual withdrawal permanently invalidates the binding without changing the stored status, stage, attribution, timestamps or lifetime uniqueness. Re-consent permits new discovery. Existing obsolete relationships have no reauthorization workflow.
+- D21. Retain at most four compared rows per tenant. Under organization serialization replace the oldest inaccessible relationship by creation time then ID. Never displace an eligible member. Record displacement in atomic audit only. Preserve all other references. A displaced person requires explicit reselection.
+- D22. The inbox discloses only current relationships, including authorized terminal records. Reapply account, role, publication, consent version and organization checks before pagination. Temporary restriction removal can restore a current binding. No historical flag, response override or new operation exists.
+
+The [B14 independent audit](B14_FINAL_AUDIT.md) retains D1 through D22 without extending relationship authorization, the historical inbox, comparison persistence or public operations.
