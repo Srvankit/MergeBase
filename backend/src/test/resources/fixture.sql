@@ -862,3 +862,84 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION test_reputation_plans() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION test_reputation_plans() TO mergebase_test_app;
+
+CREATE FUNCTION test_recruitment_snapshot() RETURNS text LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT md5(jsonb_build_array(
+        (SELECT jsonb_agg(c ORDER BY id) FROM recruitment_consent c),
+        (SELECT jsonb_agg(c ORDER BY id) FROM candidate c),
+        (SELECT jsonb_agg(c ORDER BY id) FROM collection c),
+        (SELECT jsonb_agg(m ORDER BY id) FROM collection_member m),
+        (SELECT jsonb_agg(i ORDER BY id) FROM interest i))::text)
+$$;
+REVOKE ALL ON FUNCTION test_recruitment_snapshot() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_recruitment_snapshot() TO mergebase_test_app;
+
+CREATE FUNCTION test_recruitment_plans() RETURNS SETOF text LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE sample interest; statement text; plan text;
+BEGIN
+    SELECT i.* INTO STRICT sample FROM interest i WHERE EXISTS(SELECT FROM candidate c WHERE c.org_id=i.org_id AND c.compared) ORDER BY i.created_at LIMIT 1;
+    RETURN NEXT format('B14 consents %s relationships %s interests %s collections %s',
+        (SELECT count(*) FROM recruitment_consent),(SELECT count(*) FROM candidate),
+        (SELECT count(*) FROM interest),(SELECT count(*) FROM collection));
+    FOREACH statement IN ARRAY ARRAY[
+        'SELECT * FROM recruitment_visible ORDER BY created_at DESC,id LIMIT 20',
+        'SELECT * FROM recruitment_visible v JOIN developer_profile p USING(user_id)
+            WHERE recruitment_matches(recruitment_card(p),ARRAY[''git''],''{}'')',
+        'SELECT * FROM recruitment_visible v JOIN developer_profile p USING(user_id)
+            WHERE recruitment_matches(recruitment_card(p),ARRAY[]::text[],''{"repository":["org/repo"]}'')',
+        'SELECT * FROM recruitment_visible v JOIN developer_profile p USING(user_id)
+            WHERE recruitment_matches(recruitment_card(p),ARRAY[]::text[],''{"skill":["git"]}'')',
+        'SELECT c.id FROM candidate c WHERE c.org_id=$1 AND c.compared
+            AND NOT EXISTS(SELECT FROM recruitment_visible v WHERE v.user_id=c.user_id)
+            ORDER BY c.created_at,c.id LIMIT 1',
+        'SELECT count(DISTINCT rid) FROM reputation_work($2) WHERE visible',
+        'SELECT * FROM recruitment_lists($1,$3)',
+        'SELECT * FROM candidate WHERE org_id=$1 AND compared ORDER BY created_at,id',
+        'SELECT * FROM candidate WHERE org_id=$1 AND user_id=$2',
+        'SELECT * FROM recruitment_current WHERE recipient_id=$2',
+        'SELECT * FROM interest WHERE org_id=$1 AND recipient_id=$2',
+        'SELECT version FROM recruitment_consent WHERE user_id=$2 FOR UPDATE'
+    ] LOOP
+        RETURN NEXT 'B14 plan '||statement;
+        FOR plan IN EXECUTE 'EXPLAIN (ANALYZE,BUFFERS) '||statement
+            USING sample.org_id,sample.recipient_id,sample.sender_id LOOP
+            RETURN NEXT plan;
+        END LOOP;
+    END LOOP;
+END $$;
+REVOKE ALL ON FUNCTION test_recruitment_plans() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_recruitment_plans() TO mergebase_test_app;
+
+-- Test-owner observations only. Never return identity or introduction text.
+CREATE FUNCTION test_recruitment_state(tenant uuid,alias_name text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+    SELECT jsonb_build_object('consent',r.version,'binding',i.consent_version,'status',i.status,'stage',i.stage,
+        'history',md5(i::text),'relationship',c.id,'saved',c.saved,'compared',c.compared,
+        'memberships',(SELECT count(*) FROM collection_member WHERE org_id=tenant AND user_id=p.user_id),
+        'retained',(SELECT count(*) FROM candidate WHERE org_id=tenant AND compared),
+        'displacements',(SELECT count(*) FROM audit_event WHERE org_id=tenant AND action='recruitment.displace'
+            AND resource_key='candidate:'||c.id),
+        'events',(SELECT count(*) FROM outbox WHERE event_type='recruitment_consent.changed.v1'
+            AND aggregate_key=r.id::text),
+        'audits',(SELECT count(*) FROM audit_event WHERE action='recruitment.discoverability' AND user_id=p.user_id))
+    FROM developer_profile p LEFT JOIN recruitment_consent r USING(user_id)
+    LEFT JOIN candidate c ON c.user_id=p.user_id AND c.org_id=tenant
+    LEFT JOIN interest i ON i.recipient_id=p.user_id AND i.org_id=tenant WHERE p.slug=alias_name
+$$;
+
+CREATE FUNCTION test_recruitment_eligibility(alias_name text,mode text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,mergebase,pg_temp AS $$
+DECLARE uid uuid;
+BEGIN
+    SELECT user_id INTO STRICT uid FROM developer_profile WHERE slug=alias_name;
+    IF mode IN ('active','restricted') THEN
+        UPDATE account SET status=mode,version=version+1 WHERE id=uid;
+    ELSIF mode IN ('revoke','restore') THEN
+        UPDATE user_role SET revoked_at=CASE WHEN mode='revoke' THEN now() END,version=version+1
+            WHERE user_id=uid AND role_name='Hunter';
+    ELSE RAISE EXCEPTION 'Unknown test fixture'; END IF;
+END $$;
+REVOKE ALL ON FUNCTION test_recruitment_state(uuid,text),test_recruitment_eligibility(text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION test_recruitment_state(uuid,text),test_recruitment_eligibility(text,text) TO mergebase_test_app;

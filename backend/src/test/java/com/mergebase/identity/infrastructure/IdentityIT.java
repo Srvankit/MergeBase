@@ -75,9 +75,14 @@ class IdentityIT {
     }
     // Each batch gets an independent application budget. Keep real per-source limits intact.
     private int cases;
-    @BeforeEach void isolateBudgets() {
-        // Multi-actor marketplace scenarios issue many requests from the same loopback source.
-        if (++cases%3==0) { context.close(); start(); }
+    @BeforeEach void isolateBudgets(org.junit.jupiter.api.TestInfo test) {
+        // Multi-actor recruitment journeys can exhaust the shared loopback budget
+        // when grouped with other scenarios. Keep real limits within each journey.
+        String method=test.getTestMethod().orElseThrow().getName();
+        boolean recruitment=method.startsWith("recruitment") || java.util.Set.of(
+            "retainedCapacityAndDisplacement","consentBindingAndCurrentInbox",
+            "tenantListsCursorsAndRevocation","introductionOrderingAndReplay").contains(method);
+        if (++cases%3==0 || recruitment) { context.close(); start(); }
     }
 
     @AfterAll void close() { http.close(); if(context!=null) context.close(); }
@@ -989,6 +994,434 @@ class IdentityIT {
     }
 
     @Nested class CompanyTenancy {
+        private Browser recruitmentTag(Browser b,String tag) { return new Browser(b.cookie,b.csrf,tag); }
+        private Browser publishedHunter(String subject) throws Exception {
+            var b=active(subject,"hunter-"+subject);
+            publish(b,true);
+            consent(b,0,true);
+            return b;
+        }
+        private void publish(Browser b,boolean visible) throws Exception {
+            var r=send("/me/profile",b.cookie,null);
+            var prefs=(tools.jackson.databind.node.ObjectNode)check(r,200).get("preferences");
+            prefs.put("visible",visible);
+            check(post(recruitmentTag(b,header(r,"ETag")),"/me/profile",prefs.toString()),200);
+        }
+        private void consent(Browser b,int version,boolean on) throws Exception {
+            check(post(recruitmentTag(b,"\""+version+"\""),"/me/recruitment",
+                "{\"granted\":"+on+",\"confirmed\":true}"),200);
+        }
+        private JsonNode page(Browser b,String path) throws Exception {
+            var response=send(path,b.cookie,null);
+            assertThat(header(response,"Cache-Control")).contains("no-store");
+            return check(response,200).get("items");
+        }
+        private String alias(Browser b) throws Exception {
+            return check(send("/me/profile",b.cookie,null),200).at("/card/slug").asString();
+        }
+
+
+
+        private JsonNode recruitmentState(UUID org,String slug) {
+            return mapper.readTree(sql.queryForObject("SELECT test_recruitment_state(?,?)::text",String.class,org,slug));
+        }
+
+        private String introduction(String slug) {
+            return """
+                {"slug":"%s","title":"Developer role","message":"Private introduction for the audit fixture","confirmed":true}
+                """.formatted(slug);
+        }
+
+        @Test void recruitmentHistoricalMatrix() throws Exception {
+            var owner=company("8610");
+            var org=create(owner.sid,"matrix-team",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var b=owner.browser;
+            var root="/organizations/"+org;
+            var path=root+"/interests";
+            int n=8611;
+            for(String status:List.of("sent","declined","withdrawn","accepted","Closed")) {
+                var subject=Integer.toString(n++);
+                var h=publishedHunter(subject);
+                var slug=alias(h);
+                var talent=root+"/talent?filter=slug="+slug;
+                var actor=recruitmentTag(b,page(b,talent).get(0).get("validator").asString());
+                var key=UUID.randomUUID();
+                var offer=check(post(actor,path,introduction(slug),key),200);
+                var id=offer.get("id").asString();
+                String response="/me/interests/"+id+"/responses";
+                String decision=status.equals("declined")?"declined":"accepted";
+                String body="{\"decision\":\""+decision+"\",\"confirmed\":true}";
+                String withdraw="{\"action\":\"withdraw\",\"confirmed\":true}";
+                var recipient=recruitmentTag(h,"\"1\"");
+                if(status.equals("withdrawn")) {
+                    check(post(recruitmentTag(b,page(b,path).get(0).get("validator").asString()),path+"/"+id,withdraw),200);
+                } else if(!status.equals("sent")) {
+                    check(post(recipient,response,body),200);
+                }
+                String move="{\"action\":\"move\",\"stage\":\"Discussion\"}";
+                if(status.equals("Closed")) {
+                    check(post(recruitmentTag(b,page(b,path).get(0).get("validator").asString()),path+"/"+id,
+                        "{\"action\":\"move\",\"stage\":\"Closed\"}"),200);
+                }
+                var staff=recruitmentTag(b,page(b,path).get(0).get("validator").asString());
+                var item=page(h,"/me/interests").get(0);
+                assertThat(item.get("status").asString()).isEqualTo(status.equals("Closed")?"accepted":status);
+                assertThat(item.toString()).doesNotContain("stage","canRespond","historical","consentVersion","recipientId");
+                if(!status.equals("sent")) check(post(recruitmentTag(h,"\""+item.get("version").asLong()+"\""),response,body),409);
+                if(status.equals("Closed")) check(post(staff,path+"/"+id,move),409);
+                if(status.equals("sent")) {
+                    manage("verification",org,null,"restricted",2);
+                    assertThat(page(h,"/me/interests").size()).isZero();
+                    manage("verification",org,null,"pending",3);
+                    manage("verification",org,null,"verified",4);
+                    assertThat(page(h,"/me/interests").size()).isOne();
+                    sql.queryForObject("SELECT test_recruitment_eligibility(?,'revoke')",Object.class,slug);
+                    assertThat(page(b,path).size()).isZero();
+                    assertThat(send("/me/interests",h.cookie,null).statusCode()).isIn(401,403);
+                    sql.queryForObject("SELECT test_recruitment_eligibility(?,'restore')",Object.class,slug);
+                    sql.queryForObject("SELECT test_recruitment_eligibility(?,'restricted')",Object.class,slug);
+                    assertThat(page(b,path).size()).isZero();
+                    check(send("/me/interests",h.cookie,null),401);
+                    sql.queryForObject("SELECT test_recruitment_eligibility(?,'active')",Object.class,slug);
+                    h=login(subject);
+                    assertThat(page(h,"/me/interests").size()).isOne();
+                }
+                var previous=recruitmentState(org,slug);
+                assertThat(previous.get("binding").asInt()).isOne();
+                consent(h,1,false);
+                consent(h,2,false);
+                assertThat(recruitmentState(org,slug).get("consent").asInt()).isEqualTo(2);
+                assertThat(page(h,"/me/interests").size()).isZero();
+                assertThat(page(b,path).size()).isZero();
+                check(post(recruitmentTag(h,"\"1\""),response,body),403);
+                check(post(staff,path+"/"+id,withdraw),403);
+                check(post(staff,path+"/"+id,move),403);
+                check(post(actor,path,introduction(slug),key),403);
+                consent(h,2,true);
+                assertThat(page(h,"/me/interests").size()).isZero();
+                assertThat(page(b,path).size()).isZero();
+                check(post(recruitmentTag(b,page(b,talent).get(0).get("validator").asString()),path,introduction(slug)),409);
+                var after=recruitmentState(org,slug);
+                assertThat(after.get("history")).isEqualTo(previous.get("history"));
+                assertThat(after.get("binding").asInt()).isOne();
+                assertThat(after.get("events").asInt()).isEqualTo(3);
+                assertThat(after.get("audits").asInt()).isGreaterThanOrEqualTo(3);
+            }
+        }
+
+
+
+        @Test void recruitmentTenantBoundaries() throws Exception {
+            var first=company("8630");
+            var second=company("8631");
+            var a=create(first.sid,"matrix-alpha",UUID.randomUUID());
+            var b=create(second.sid,"matrix-beta",UUID.randomUUID());
+            var actor=first.browser;
+            String left="/organizations/"+a,right="/organizations/"+b;
+            manage("verification",a,null,"verified",1);
+            manage("verification",b,null,"verified",1);
+            var seat=manage("enroll",b,first.uid,"recruiter",0);
+            var h=publishedHunter("8632");
+            var slug=alias(h);
+            publishedHunter("8633");
+            var cursor=check(send(left+"/talent?limit=1",actor.cookie,null),200).get("nextCursor").asString();
+            check(send(right+"/talent?limit=1&cursor="+cursor,actor.cookie,null),400);
+            String talent="/talent?filter=slug="+slug;
+            var sender=recruitmentTag(actor,page(actor,left+talent).get(0).get("validator").asString());
+            check(post(sender,right+"/interests",introduction(slug)),412);
+            var key=UUID.randomUUID();
+            var intro=check(post(sender,left+"/interests",introduction(slug),key),200);
+            check(post(sender,right+"/interests/"+intro.get("id").asString(),
+                "{\"action\":\"withdraw\",\"confirmed\":true}"),403);
+            var list=page(actor,left+"/collections?filter=kind=saved").get(0);
+            var writer=recruitmentTag(actor,list.get("validator").asString());
+            var save="{\"action\":\"save\",\"slug\":\""+slug+"\"}";
+            check(post(writer,right+"/collections",save),412);
+            var results=race(()->post(writer,left+"/collections",save),()->post(writer,left+"/collections",save));
+            assertThat(results.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,412);
+            assertThat(page(actor,right+"/collections").toString()).doesNotContain(slug);
+            var rightSender=recruitmentTag(actor,page(actor,right+talent).get(0).get("validator").asString());
+            check(post(rightSender,right+"/interests",introduction(slug),key),200);
+            manage("remove",b,seat,null,1);
+            check(post(rightSender,right+"/interests",introduction(slug),key),403);
+            assertThat(page(h,"/me/interests").size()).isOne();
+            assertThat(page(actor,left+"/interests").size()).isOne();
+            var failed=company("8634");
+            var denied=create(failed.sid,"matrix-failed",UUID.randomUUID());
+            manage("verification",denied,null,"failed",1);
+            check(send("/organizations/"+denied+"/talent",failed.browser.cookie,null),403);
+        }
+        @Test void recruitmentDisplacementHistory() throws Exception {
+            var owner=company("8620");
+            var org=create(owner.sid,"displacement-team",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var b=owner.browser;
+            var root="/organizations/"+org;
+            String lists=root+"/collections",compare=lists+"?filter=kind=comparison";
+            var people=new java.util.ArrayList<Browser>();
+            for(int i=1;i<=5;i++) {
+                var h=publishedHunter("862"+i);
+                people.add(h);
+                if(i<5) selectCandidate(b,lists,"compare",alias(h));
+            }
+            var d=people.get(3);
+            var slug=alias(d);
+            selectCandidate(b,lists,"save",slug);
+            var tag=check(send(lists,b.cookie,null),200).get("createValidator").asString();
+            check(post(recruitmentTag(b,tag),lists,"{\"action\":\"create\",\"title\":\"Team\",\"description\":\"Group\"}"),200);
+            var group=page(b,lists+"?filter=kind=custom").get(0);
+            check(post(recruitmentTag(b,group.get("validator").asString()),lists,
+                "{\"action\":\"addMember\",\"collectionId\":\""+group.get("id").asString()+"\",\"slug\":\""+slug+"\"}"),200);
+            var person=page(b,root+"/talent?filter=slug="+slug).get(0);
+            check(post(recruitmentTag(b,person.get("validator").asString()),root+"/interests",introduction(slug)),200);
+            var before=recruitmentState(org,slug);
+            assertThat(before.get("retained").asInt()).isEqualTo(4);
+            assertThat(before.get("memberships").asInt()).isOne();
+            assertThat(before.get("saved").asBoolean()).isTrue();
+            consent(d,1,false);
+            assertThat(recruitmentState(org,slug).get("retained").asInt()).isEqualTo(4);
+            assertThat(page(b,compare).get(0).get("candidates").size()).isEqualTo(3);
+            selectCandidate(b,lists,"compare",alias(people.getLast()));
+            var after=recruitmentState(org,slug);
+            for(String field:List.of("retained","saved","memberships","relationship","history","binding"))
+                assertThat(after.get(field)).isEqualTo(before.get(field));
+            assertThat(after.get("compared").asBoolean()).isFalse();
+            assertThat(after.get("displacements").asInt()).isOne();
+            consent(d,2,true);
+            assertThat(page(b,compare).toString()).doesNotContain(slug);
+            consent(people.get(0),1,false);
+            consent(people.get(1),1,false);
+            selectCandidate(b,lists,"compare",slug);
+            assertThat(recruitmentState(org,alias(people.get(0))).get("compared").asBoolean()).isFalse();
+            consent(people.get(1),2,true);
+            assertThat(page(b,compare).get(0).get("candidates").size()).isEqualTo(4);
+        }
+
+        private void selectCandidate(Browser b,String path,String action,String slug) throws Exception {
+            var list=page(b,path+"?filter=kind="+(action.equals("compare")?"comparison":"saved")).get(0);
+            check(post(recruitmentTag(b,list.get("validator").asString()),path,
+                "{\"action\":\""+action+"\",\"slug\":\""+slug+"\"}"),200);
+        }
+        @Test void recruitmentReadAndRestorationRaces() throws Exception {
+            var owner=company("8410");
+            var org=create(owner.sid,"recruit-six",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var b=owner.browser;
+            var root="/organizations/"+org;
+            var path=root+"/collections";
+            var people=new java.util.ArrayList<Browser>();
+            for(int i=1;i<=5;i++) {
+                var h=publishedHunter("841"+i);
+                people.add(h);
+                if(i<5) {
+                    var list=page(b,path+"?filter=kind=comparison").get(0);
+                    check(post(recruitmentTag(b,list.get("validator").asString()),path,
+                        "{\"action\":\"compare\",\"slug\":\""+alias(h)+"\"}"),200);
+                }
+            }
+            var recipient=people.getFirst();
+            var slug=alias(recipient);
+            var candidate=page(b,root+"/talent?filter=slug="+slug).get(0);
+            var offer=check(post(recruitmentTag(b,candidate.get("validator").asString()),root+"/interests","""
+                {"slug":"%s","title":"Developer role","message":"Please consider this opportunity","confirmed":true}
+                """.formatted(slug)),200);
+            var event=sql.queryForObject("SELECT id FROM outbox WHERE aggregate_key=? AND event_type='interest.changed.v1'",
+                UUID.class,offer.get("id").asString());
+            var dispatch=context.getBean(com.mergebase.audit.application.Dispatch.class);
+            var job=dispatch.claim(event);
+            var effects=new java.util.concurrent.atomic.AtomicInteger();
+            assertThat(dispatch.consume(job,effects::incrementAndGet)).isTrue();
+            assertThat(dispatch.consume(job,effects::incrementAndGet)).isFalse();
+            assertThat(effects.get()).isOne();
+
+            var reads=race(()->send("/me/interests",recipient.cookie,null),
+                ()->post(recruitmentTag(recipient,"\"1\""),"/me/recruitment","{\"granted\":false,\"confirmed\":true}"));
+            var items=check(reads.get(0),200).get("items");
+            assertThat(items.size()).isIn(0,1);
+            if(items.size()==1) assertThat(items.get(0).get("id")).isEqualTo(offer.get("id"));
+            check(reads.get(1),200);
+            assertThat(page(recipient,"/me/interests").size()).isZero();
+            var reduced=page(b,path+"?filter=kind=comparison").get(0);
+            assertThat(reduced.get("candidates").size()).isEqualTo(3);
+            var replacement=alias(people.getLast());
+            var writes=race(()->post(recruitmentTag(recipient,"\"2\""),"/me/recruitment",
+                    "{\"granted\":true,\"confirmed\":true}"),
+                ()->post(recruitmentTag(b,reduced.get("validator").asString()),path,
+                    "{\"action\":\"compare\",\"slug\":\""+replacement+"\"}"));
+            check(writes.get(0),200);
+            assertThat(writes.get(1).statusCode()).isIn(200,409);
+            boolean displaced=writes.get(1).statusCode()==200;
+            var members=page(b,path+"?filter=kind=comparison").get(0).get("candidates");
+            assertThat(members.size()).isEqualTo(4);
+            assertThat(members.toString()).contains(displaced?replacement:slug).doesNotContain(displaced?slug:replacement);
+            assertThat(page(recipient,"/me/interests").size()).isZero();
+        }
+        @Test void introductionOrderingAndReplay() throws Exception {
+            var owner=company("8281");
+            var org=create(owner.sid,"recruit-four",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var base="/organizations/"+org;
+            var b=owner.browser;
+            var path=base+"/interests";
+            for (int i=0;i<4;i++) {
+                var h=publishedHunter("828"+(i+2));
+                var slug=alias(h);
+                var item=page(b,base+"/talent?filter=slug="+slug).get(0);
+                assertThat(item.has("_binding")).isFalse();
+                var sender=recruitmentTag(b,item.get("validator").asString());
+                var body="""
+                    {"slug":"%s","title":"Developer role","message":"Please consider this opportunity","confirmed":true}
+                    """.formatted(slug);
+                var recipient=recruitmentTag(h,"\"1\"");
+                String withdraw="{\"granted\":false,\"confirmed\":true}";
+                if (i==0) {
+                    var results=race(()->post(sender,path,body),()->post(recipient,"/me/recruitment",withdraw));
+                    assertThat(results.get(0).statusCode()).isIn(200,403);
+                    check(results.get(1),200);
+                    assertThat(page(h,"/me/interests").size()).isZero();
+                    continue;
+                }
+                var sends=race(()->post(sender,path,body),()->post(sender,path,body));
+                assertThat(sends.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,409);
+                var intro=page(h,"/me/interests").get(0);
+                var id=intro.get("id").asString();
+                var response="/me/interests/"+id+"/responses";
+                var accept="{\"decision\":\"accepted\",\"confirmed\":true}";
+                var decline="{\"decision\":\"declined\",\"confirmed\":true}";
+                if (i==1) {
+                    var replies=race(()->post(recipient,response,accept),()->post(recipient,response,decline));
+                    assertThat(replies.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,412);
+                } else if (i==2) {
+                    var replies=race(()->post(recipient,response,accept),()->post(recipient,"/me/recruitment",withdraw));
+                    assertThat(replies.get(0).statusCode()).isIn(200,403);
+                    check(replies.get(1),200);
+                    consent(h,2,true);
+                    assertThat(page(h,"/me/interests").size()).isZero();
+                    check(post(recipient,response,decline),403);
+                } else {
+                    var current=page(b,path+"?filter=status=sent").get(0);
+                    var actor=recruitmentTag(b,current.get("validator").asString());
+                    var replies=race(()->post(recipient,response,accept),
+                        ()->post(actor,path+"/"+id,"{\"action\":\"withdraw\",\"confirmed\":true}"));
+                    assertThat(replies.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,412);
+                    assertThat(page(h,"/me/interests").get(0).get("status").asString()).isIn("accepted","withdrawn");
+                }
+            }
+        }
+
+        @Test void tenantListsCursorsAndRevocation() throws Exception {
+            var owner=company("8300");
+            var other=company("8301");
+            var org=create(owner.sid,"recruit-five",UUID.randomUUID());
+            var base="/organizations/"+org;
+            var b=owner.browser;
+            var lists=base+"/collections";
+            var talent=base+"/talent";
+            check(send(talent,b.cookie,null),403);
+            manage("verification",org,null,"verified",1);
+            var seat=manage("enroll",org,other.uid,"viewer",0);
+            check(send(lists,other.browser.cookie,null),403);
+            var h=publishedHunter("8302");
+            var slug=alias(h);
+            var second=publishedHunter("8303");
+            var firstPage=check(send(talent+"?limit=1",b.cookie,null),200);
+            var cursor=firstPage.get("nextCursor").asString();
+            check(send(talent+"?limit=1&cursor="+cursor+"&sort=oldest",b.cookie,null),400);
+            check(send(talent+"?limit=1&cursor="+cursor+"a",b.cookie,null),400);
+            var next=page(b,talent+"?limit=1&cursor="+cursor);
+            assertThat(next.get(0).get("slug")).isNotEqualTo(firstPage.at("/items/0/slug"));
+            check(send(talent+"?filter=availability=true",b.cookie,null),400);
+            var command="{\"action\":\"create\",\"title\":\"Team\",\"description\":\"People\"}";
+            var creation=check(send(lists,b.cookie,null),200).get("createValidator").asString();
+            var writer=recruitmentTag(b,creation);
+            var results=race(()->post(writer,lists,command),()->post(writer,lists,command));
+            assertThat(results.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,412);
+            var list=page(b,lists+"?filter=kind=custom").get(0);
+            var id=list.get("id").asString();
+            var tag=list.get("validator").asString();
+            String archive="{\"action\":\"archive\",\"confirmed\":true,\"collectionId\":\""+id+"\"}";
+            check(post(recruitmentTag(b,tag),lists,archive),200);
+            var archived=page(b,lists+"?filter=kind=custom").get(0);
+            check(post(recruitmentTag(b,archived.get("validator").asString()),lists,archive),409);
+            var before=page(b,talent+"?filter=slug="+slug).get(0);
+            consent(h,1,false);
+            consent(h,2,true);
+            var after=page(b,talent+"?filter=slug="+slug).get(0);
+            assertThat(after.get("validator")).isNotEqualTo(before.get("validator"));
+            manage("remove",org,seat,null,1);
+            manage("verification",org,null,"restricted",2);
+            check(send(talent+"?limit=1&cursor="+cursor,b.cookie,null),403);
+        }
+        @Test void consentBindingAndCurrentInbox() throws Exception {
+            var owner=company("8101");
+            var org=create(owner.sid,"recruit-one",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var b=publishedHunter("8102");
+            var base="/organizations/"+org;
+            var slug=alias(b);
+            var candidate=page(owner.browser,base+"/talent?filter=slug="+slug).get(0);
+            var sender=recruitmentTag(owner.browser,candidate.get("validator").asString());
+            var key=UUID.randomUUID();
+            var body="""
+                {"slug":"%s","title":"Java developer","message":"Please consider this opportunity","confirmed":true}
+                """.formatted(slug);
+            var offer=check(post(sender,base+"/interests",body,key),200);
+            String path="/me/interests/"+offer.get("id").asString()+"/responses";
+            var accept="{\"decision\":\"accepted\",\"confirmed\":true}";
+            consent(b,1,true);
+            assertThat(page(b,"/me/interests").size()).isOne();
+            publish(b,false);
+            assertThat(page(b,"/me/interests").size()).isZero();
+            publish(b,true);
+            assertThat(page(b,"/me/interests").size()).isOne();
+            var reply=UUID.randomUUID();
+            check(post(recruitmentTag(b,"\"1\""),path,accept,reply),200);
+            assertThat(page(b,"/me/interests").get(0).has("stage")).isFalse();
+            consent(b,1,false);
+            assertThat(page(b,"/me/interests").size()).isZero();
+            consent(b,2,true);
+            assertThat(page(b,"/me/interests").size()).isZero();
+            assertThat(page(owner.browser,base+"/interests").size()).isZero();
+            assertThat(page(owner.browser,base+"/talent?filter=slug="+slug).size()).isOne();
+            check(post(recruitmentTag(b,"\"1\""),path,accept,reply),403);
+            check(post(sender,base+"/interests",body,key),409);
+            check(post(sender,base+"/interests",body),409);
+        }
+
+        @Test void retainedCapacityAndDisplacement() throws Exception {
+            var owner=company("8110");
+            var org=create(owner.sid,"recruit-two",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var path="/organizations/"+org+"/collections";
+            var b=owner.browser;
+            var people=new java.util.ArrayList<Browser>();
+            for (int i=1;i<=5;i++) {
+                var hunter=publishedHunter("811"+i);
+                people.add(hunter);
+                var list=page(b,path+"?filter=kind=comparison").get(0);
+                var command="{\"action\":\"compare\",\"slug\":\""+alias(hunter)+"\"}";
+                check(post(recruitmentTag(b,list.get("validator").asString()),path,command),i==5?409:200);
+                if (i==5) {
+                    consent(people.getFirst(),1,false);
+                    var reduced=page(b,path+"?filter=kind=comparison").get(0);
+                    assertThat(reduced.get("candidates").size()).isEqualTo(3);
+                    var replacement=recruitmentTag(b,reduced.get("validator").asString());
+                    var before=sql.queryForObject("SELECT test_recruitment_snapshot()",String.class);
+                    sql.update("INSERT INTO test_fault VALUES ('recruitment.displace')");
+                    try { check(post(replacement,path,command),503); }
+                    finally { sql.update("DELETE FROM test_fault WHERE action='recruitment.displace'"); }
+                    assertThat(sql.queryForObject("SELECT test_recruitment_snapshot()",String.class)).isEqualTo(before);
+                    var attempts=race(()->post(replacement,path,command),()->post(replacement,path,command));
+                    assertThat(attempts.stream().map(HttpResponse::statusCode).sorted().toList()).containsExactly(200,412);
+                    consent(people.getFirst(),2,true);
+                    var restored=page(b,path+"?filter=kind=comparison").get(0);
+                    assertThat(restored.get("candidates").size()).isEqualTo(4);
+                    assertThat(restored.toString()).doesNotContain(alias(people.getFirst()));
+                }
+            }
+        }
+
         private static final String SEATS="/me/organizations";
         private static final String BODY="""
             {"name":"Studio Labs","industry":"Software","size":"Small","region":"North",
@@ -2011,6 +2444,67 @@ class IdentityIT {
             check(send(travel,null,null),404);
         }
 
+
+        @Test void recruitmentProfessionalJourney() throws Exception {
+            var j=journey(8150);
+            acceptedEvidence(j);
+            var owner=company("8191");
+            var recruiter=company("8192");
+            var org=create(owner.sid,"recruit-three",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var seat=manage("enroll",org,recruiter.uid,"recruiter",0);
+            var root="/organizations/"+org;
+            var b=recruiter.browser;
+            var slug=alias(j.lin);
+            var talent=root+"/talent?filter=slug="+slug;
+            var interests=root+"/interests";
+            var lists=root+"/collections";
+            var prefs=(tools.jackson.databind.node.ObjectNode)ownerProfile(j.lin).get("preferences");
+            prefs.put("visible",true);
+            ((tools.jackson.databind.node.ObjectNode)prefs.get("publication")).put("history",true);
+            check(post(tagged(j.lin,PROFILE_PATH),PROFILE_PATH,prefs.toString()),200);
+            assertThat(page(b,talent).size()).isZero();
+            consent(j.lin,0,true);
+            var person=page(b,talent).get(0);
+            assertThat(person.get("work").size()).isOne();
+            assertThat(person.toString()).doesNotContain("Reliability","proof","financial","email","subject");
+            for (String kind:List.of("saved","comparison")) {
+                var source=page(b,lists+"?filter=kind="+kind).get(0);
+                String action=kind.equals("saved")?"save":"compare";
+                check(post(recruitmentTag(b,source.get("validator").asString()),lists,
+                    "{\"action\":\""+action+"\",\"slug\":\""+slug+"\"}"),200);
+            }
+            var creation=check(send(lists,b.cookie,null),200).get("createValidator").asString();
+            check(post(recruitmentTag(b,creation),lists,
+                "{\"action\":\"create\",\"title\":\"Studio\",\"description\":\"Project\"}"),200);
+            var custom=page(b,lists+"?filter=kind=custom").get(0);
+            check(post(recruitmentTag(b,custom.get("validator").asString()),lists,
+                "{\"action\":\"addMember\",\"collectionId\":\""+custom.get("id").asString()+"\",\"slug\":\""+slug+"\"}"),200);
+            var body="""
+                {"slug":"%s","title":"Developer role","message":"Please consider this opportunity","confirmed":true}
+                """.formatted(slug);
+            var sender=recruitmentTag(b,person.get("validator").asString());
+            check(post(sender,interests,body),200);
+            var id=page(j.lin,"/me/interests").get(0).get("id").asString();
+            check(post(recruitmentTag(j.lin,"\"1\""),"/me/interests/"+id+"/responses",
+                "{\"decision\":\"accepted\",\"confirmed\":true}"),200);
+            var accepted=page(b,interests).get(0);
+            check(post(recruitmentTag(b,accepted.get("validator").asString()),interests+"/"+id,
+                "{\"action\":\"move\",\"stage\":\"Discussion\"}"),200);
+            inspect(j.project,"hide");
+            assertThat(page(b,talent).get(0).get("work").size()).isZero();
+            assertThat(page(b,talent).get(0).get("repositoryExperience").asInt()).isZero();
+            consent(j.lin,1,false);
+            assertThat(page(b,lists).toString()).doesNotContain(slug);
+            assertThat(page(b,interests).size()).isZero();
+            consent(j.lin,2,true);
+            assertThat(page(b,lists+"?filter=kind=custom").toString()).contains(slug);
+            check(post(sender,interests,body),409);
+            publish(j.lin,false);
+            assertThat(ownerProfile(j.lin).get("consentVersion").asInt()).isEqualTo(3);
+            manage("remove",org,seat,null,1);
+            check(send(lists,b.cookie,null),403);
+        }
         @Test void reputationPublication() throws Exception {
             var j=journey(7380);
             var eid=acceptedEvidence(j);

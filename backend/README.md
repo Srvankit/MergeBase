@@ -1,5 +1,11 @@
 # MergeBase backend runbook
 
+## B14 recruitment
+
+[Independent audit](../docs/B14_FINAL_AUDIT.md) passed with documented limitations. The final runs passed 254 backend and 603 frontend tests including all ten F14 groups. All 46 historical snapshots matched. Production qualification remains open.
+
+V0024 adds five recruitment tables. The nine operations require participant sessions and writes require CSRF, If-Match and Idempotency-Key. Use the owner profile for raw consent, version and effective eligibility. The inbox excludes obsolete consent bindings. The native verification script includes recruitment digests and plans. See [qualification and handoff](../docs/B14_IMPLEMENTATION_REPORT.md).
+
 ## B13 reputation and publication
 
 [Independent audit](../docs/B13_FINAL_AUDIT.md) passed with documented limitations.

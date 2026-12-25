@@ -11,3 +11,11 @@ Backend work includes atomic uniqueness and transitions, abuse reporting, revoca
 ## F13 · Notifications and settings
 
 The active Hunter sees received and withdrawn interests. Authorized Company context sees developer responses. Both use the current F12 eligibility projection. No private message, candidate name or permanent relationship is added to the notification store.
+
+### B14 authoritative workflow
+
+The simulation above describes historical frontend behavior. D20 and D22 govern the backend. A confirmed introduction records the original sender, seat, tenant, recipient and consent version. Current authorization governs both outreach and inbox. The recipient sees the organization label and sender role without internal stages. A sent introduction permits one confirmed accept or decline by its recipient or confirmed withdrawal by authorized staff. Accepted, Discussion and Evaluation preview allow movement between distinct open stages. Closed is terminal. Acceptance grants no contact information.
+
+Withdrawal makes older introductions unavailable to both parties indefinitely, even after re-consent. Historical rows remain internal. The lifetime uniqueness constraint still blocks a second introduction. Temporary unpublication or restriction can lift only with the original binding and all current authorizations. B16 must explain this before withdrawal. No historical inbox, repeat send, reauthorization, message delivery or private contact exchange is available.
+
+The independent matrix checks sent, accepted, declined, withdrawn and Closed introductions. While consent is withdrawn, current authorization fails before the duplicate check. After a new grant the lifetime conflict still prevents another introduction. Titles and messages use Unicode code-point lengths. Line and paragraph separators and control characters are rejected.

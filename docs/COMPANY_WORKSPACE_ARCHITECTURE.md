@@ -20,3 +20,11 @@ CompanyService joins F05 identity to provider seats, F10 public projections and 
 Counts are current absolute totals. Discoverable counts unique eligible other accounts, shortlist counts visible references, collections counts active lists including empty ones. Each visible introduction contributes once to its current status. Meter scale is the largest displayed category across the underlying metric set or one when empty. No conversion rate or time series is inferred. Activity uses actual event IDs, roles and UTC, with candidate-linked rows filtered again after consent changes. The overview shows the latest four.
 
 See [access](ORGANIZATION_IDENTITY_AND_ACCESS.md), [discovery](TALENT_MARKETPLACE_ARCHITECTURE.md), [privacy](CANDIDATE_DISCOVERY_AND_PRIVACY.md), [interests](RECRUITMENT_INTEREST_WORKFLOW.md) and [sponsorship](COMPANY_SPONSORSHIP_AND_PAID_TRIALS.md).
+
+### B14 organization workspace
+
+Saved and comparison lists are stable virtual aggregates, including when empty. Merge visible chunks of up to 240 aliases by collection ID and version. Use createValidator for creation, validator for list mutation, candidate validator for sending and outreach validator for advancing. Supply the quoted consent or inbox item version for the respective personal commands. Refresh after changes or stale validators. Never compare fewer than two visible candidates.
+
+Up to four retained selections include temporarily unavailable references. A replacement may retire an unavailable selection without naming it. Otherwise a live reference may return when eligibility returns. Exclusion clears comparison only, removal clears saved only, and removing a custom membership deletes only its join row. Audit history remains. Archive is permanent.
+
+The displacement audit compares persisted membership counts, saved and compared flags, relationship identity, audit attribution and the interest digest before and after replacement. A valid list validator from one organization cannot authorize a change in a different organization.

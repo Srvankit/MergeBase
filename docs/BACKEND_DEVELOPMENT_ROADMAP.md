@@ -42,3 +42,9 @@ B03–06 can proceed in parallel once identity contracts stabilize. B09 and B10 
 ## Incremental integration gate
 
 At every checkpoint test the newly introduced boundary against its immediate upstream dependencies, including denial, recovery and duplicate delivery where applicable. B00 requires disposable PostgreSQL, B01 crash replay, B02–07 account and resource isolation, B08–12 paired transaction races and balanced postings, B13–15 cross-role visibility and revocation. B16 repeats the cumulative adapter matrix. B17 requires separately authorized infrastructure, provider sandbox credentials and independent legal, security and compliance review before any promotion. No milestone starts automatically.
+
+### B14 recruitment handoff
+
+See [B14 implementation and qualification](B14_IMPLEMENTATION_REPORT.md). B15 delivery, B16 frontend adaptation and B17 production controls remain separate milestones.
+
+The [independent B14 audit](B14_FINAL_AUDIT.md) records current backend evidence and separate production release gates. B15 delivery has not started.
