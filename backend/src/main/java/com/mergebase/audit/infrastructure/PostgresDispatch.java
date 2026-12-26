@@ -37,10 +37,10 @@ final class PostgresDispatch implements Dispatch {
     public Claim claim(UUID eventId) {
         Claim claim = tx.run(() -> tx.sql.query("""
                 SELECT id,event_type,aggregate_key,aggregate_version,envelope->>'correlationId',
-                       created_at,lease_token,attempts,max_attempts FROM claim_event(?,?)
+                       created_at,lease_token,attempts,max_attempts,envelope->>'aggregateScope' FROM claim_event(?,?)
                 """, rs -> rs.next() ? new Claim(new Event(rs.getObject(1,UUID.class),rs.getString(2),
                         UUID.fromString(rs.getString(3)),rs.getLong(4),UUID.fromString(rs.getString(5)),
-                        rs.getTimestamp(6).toInstant()),rs.getObject(7,UUID.class),rs.getInt(8),rs.getInt(9)) : null,
+                        rs.getTimestamp(6).toInstant(),rs.getString(10)),rs.getObject(7,UUID.class),rs.getInt(8),rs.getInt(9)) : null,
                 eventId,lease));
         if (claim != null) count(claim.attempt()==1 ? "claimed" : "reclaimed");
         return claim;

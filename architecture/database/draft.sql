@@ -586,6 +586,7 @@ CREATE TABLE notification_preference (
   created_at timestamptz NOT NULL DEFAULT now(),
   version bigint NOT NULL DEFAULT 1 CHECK(version>0),
   user_id uuid NOT NULL REFERENCES account(id) unique,
+  inbox_revision bigint NOT NULL DEFAULT 0 CHECK(inbox_revision>=0),
   channels jsonb NOT NULL
 );
 

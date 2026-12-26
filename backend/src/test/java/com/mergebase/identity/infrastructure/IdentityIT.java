@@ -52,6 +52,15 @@ class IdentityIT {
     private ObjectMapper mapper;
     private JdbcTemplate sql;
 
+    private void projectNotices() {
+        var worker=context.getBean(com.mergebase.notifications.application.Notifications.class);
+        // Traverse to exhaustion and wrap once to include earlier timestamps from concurrent commits.
+        for (int pass=0;pass<2;pass++) {
+            int limit=sql.queryForObject("SELECT count(*)/16+2 FROM outbox",Integer.class);
+            while (worker.project()==16) assertThat(--limit).isPositive();
+        }
+    }
+
     private final String paymentKey=Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32));
     @BeforeAll void start() {
         var app=new SpringApplication(MergeBaseApplication.class);
@@ -974,6 +983,106 @@ class IdentityIT {
             }
             var pair=race(()->post(current,PROGRESS,body),()->post(current,PROGRESS,body));
             assertThat(pair.stream().map(HttpResponse::statusCode)).containsExactlyInAnyOrder(200,412);
+        }
+
+        @Test void notificationBulkReplayAndPrivacy() throws Exception {
+            var b=learner("9652");
+            String path="/me/notifications";
+            var empty=send(path,b.cookie,null);
+            assertThat(check(empty,200).get("unread").asInt()).isZero();
+            var item=catalogue().get("challenge-1");
+            study(b,PROGRESS,command(item,"start"));
+            check(post(revision(b),PRACTICE,practice(item,"a")),200);
+            projectNotices();
+            var r=send(path,b.cookie,null);
+            var inbox=check(r,200);
+            assertThat(inbox.get("unread").asInt()).isEqualTo(1);
+            var id=inbox.get("items").get(0).get("id").asString();
+            String destination=path+"/"+id+"/destination";
+            assertThat(check(send(destination,b.cookie,null),200).get("path").asString()).isEqualTo("/workspace/learner");
+            check(send(destination,learner("9653").cookie,null),404);
+            String bulk="{\"action\":\"readAll\",\"confirmed\":true}";
+            check(post(new Browser(b.cookie,b.csrf,header(empty,"ETag")),path,bulk),412);
+            var snapshot=new Browser(b.cookie,b.csrf,header(r,"ETag"));
+            check(post(snapshot,path,bulk.replace("true","false")),400);
+            UUID key=UUID.randomUUID();
+            var pair=race(()->post(snapshot,path,bulk,key),()->post(snapshot,path,bulk,key));
+            assertThat(check(pair.getFirst(),200)).isEqualTo(check(pair.getLast(),200));
+            assertThat(check(send(path,b.cookie,null),200).get("unread").asInt()).isZero();
+            assertThat(sql.queryForObject("SELECT count(*) FROM command_receipt c JOIN audit_event a ON a.id=c.id "
+                +"WHERE c.idem_key=? AND a.action='notification.readall' AND a.outcome='SUCCESS'",
+                Integer.class,key)).isOne();
+            var individual=send(path+"?filter=id="+id,b.cookie,null);
+            check(individual,200);
+            var itemEditor=new Browser(b.cookie,b.csrf,header(individual,"ETag"));
+            String unread="{\"action\":\"unread\",\"id\":\""+id+"\"}";
+            var itemKey=UUID.randomUUID();
+            check(post(learner("9655"),path,unread),404);
+            check(post(itemEditor,path,unread,itemKey),200);
+            var current=send(path,b.cookie,null);
+            var currentSnapshot=new Browser(b.cookie,b.csrf,header(current,"ETag"));
+            var competing=race(()->post(currentSnapshot,path,bulk),()->post(currentSnapshot,path,bulk));
+            assertThat(competing.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            var prefs=send(path+"?filter=preferences",b.cookie,null);
+            var channels=(tools.jackson.databind.node.ObjectNode)check(prefs,200).get("preferences");
+            var editor=new Browser(b.cookie,b.csrf,header(prefs,"ETag"));
+            channels.putArray("muted").add("Funding");
+            check(post(editor,path+"/preferences",channels.toString()),400);
+            channels.putArray("muted").add("Practice").add("Practice");
+            check(post(editor,path+"/preferences",channels.toString()),400);
+            channels.putArray("muted").add("Practice");
+            channels.put("zone","Unknown");
+            check(post(editor,path+"/preferences",channels.toString()),400);
+            channels.put("zone","UTC");
+            check(post(new Browser(b.cookie,b.csrf,header(prefs,"ETag")),path+"/preferences",channels.toString()),200);
+            check(send(destination,b.cookie,null),404);
+            check(post(itemEditor,path,unread,itemKey),404);
+            var again=send(path+"?filter=preferences",b.cookie,null);
+            channels.putArray("muted");
+            check(post(editor,path+"/preferences",channels.toString()),412);
+            check(post(new Browser(b.cookie,b.csrf,header(again,"ETag")),path+"/preferences",channels.toString()),200);
+            check(send(destination,b.cookie,null),200);
+            assertThat(check(send(path,b.cookie,null),200).get("items").size()).isOne();
+        }
+
+        @Test void individualAndBulkShareSnapshotBoundary() throws Exception {
+            var b=learner("9656");
+            var item=catalogue().get("challenge-1");
+            study(b,PROGRESS,command(item,"start"));
+            check(post(revision(b),PRACTICE,practice(item,"a")),200);
+            projectNotices();
+            String path="/me/notifications";
+            var all=send(path,b.cookie,null);
+            var id=check(all,200).get("items").get(0).get("id").asString();
+            var one=send(path+"?filter=id="+id,b.cookie,null);
+            var bulk=new Browser(b.cookie,b.csrf,header(all,"ETag"));
+            var single=new Browser(b.cookie,b.csrf,header(one,"ETag"));
+            var results=race(()->post(bulk,path,"{\"action\":\"readAll\",\"confirmed\":true}"),
+                ()->post(single,path,"{\"action\":\"archive\",\"id\":\""+id+"\"}"));
+            assertThat(results.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,412);
+            var after=check(send(path+"?filter=id="+id,b.cookie,null),200).get("items").get(0);
+            assertThat(after.get("archived").asBoolean()).isNotEqualTo(after.get("read").asBoolean());
+        }
+
+        @Test void concurrentInboxAndPreferenceInitialization() throws Exception {
+            var b=learner("9654");
+            var item=catalogue().get("challenge-1");
+            study(b,PROGRESS,command(item,"start"));
+            check(post(revision(b),PRACTICE,practice(item,"a")),200);
+            projectNotices();
+            String path="/me/notifications";
+            var r=send(path,b.cookie,null);
+            assertThat(check(r,200).get("unread").asInt()).isOne();
+            var p=send(path+"?filter=preferences",b.cookie,null);
+            var channels=(tools.jackson.databind.node.ObjectNode)check(p,200).get("preferences");
+            channels.put("reduce",true);
+            var pair=race(()->post(new Browser(b.cookie,b.csrf,header(r,"ETag")),path,
+                "{\"action\":\"readAll\",\"confirmed\":true}"),
+                ()->post(new Browser(b.cookie,b.csrf,header(p,"ETag")),path+"/preferences",channels.toString()));
+            for (var response:pair) check(response,200);
+            var after=check(send(path,b.cookie,null),200);
+            assertThat(after.get("unread").asInt()).isZero();
+            assertThat(after.get("preferences").get("reduce").asBoolean()).isTrue();
         }
 
         @Test void concurrentPractice() throws Exception {
@@ -2445,6 +2554,100 @@ class IdentityIT {
         }
 
 
+
+
+        @Test void noticeIntroductionConsentBinding() throws Exception {
+            var owner=company("8720");
+            var org=create(owner.sid,"notice-recruit",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var h=publishedHunter("8721");
+            String slug=alias(h),root="/organizations/"+org;
+            var person=page(owner.browser,root+"/talent?filter=slug="+slug).get(0);
+            var sender=recruitmentTag(owner.browser,person.get("validator").asString());
+            var interest=check(post(sender,root+"/interests",introduction(slug)),200);
+            projectNotices();
+            String path="/me/notifications?filter=Recruitment";
+            assertThat(page(h,path).size()).isOne();
+            var notice=page(h,path).get(0);
+            manage("verification",org,null,"restricted",2);
+            assertThat(page(h,path).size()).isZero();
+            manage("verification",org,null,"pending",3);
+            manage("verification",org,null,"verified",4);
+            assertThat(page(h,path).size()).isOne();
+            publish(h,false);
+            assertThat(page(h,path).size()).isZero();
+            publish(h,true);
+            assertThat(page(h,path).size()).isOne();
+            var seatHolder=company("8722");
+            var seat=manage("enroll",org,seatHolder.uid,"recruiter",0);
+            projectNotices();
+            String memberships="/me/notifications?filter=Organization";
+            assertThat(page(seatHolder.browser,memberships).size()).isOne();
+            manage("remove",org,seat,null,1);
+            assertThat(page(seatHolder.browser,memberships).size()).isZero();
+            assertThat(notice.get("title").asString()).isEqualTo("Introduction received");
+            check(post(recruitmentTag(h,"\"1\""),"/me/interests/"+interest.get("id").asString()+"/responses",
+                "{\"decision\":\"accepted\",\"confirmed\":true}"),200);
+            projectNotices();
+            assertThat(page(owner.browser,path).size()).isOne();
+            consent(h,1,false);
+            assertThat(page(owner.browser,path).size()).isZero();
+            consent(h,2,true);
+            assertThat(page(owner.browser,path).size()).isZero();
+            check(post(sender,root+"/interests",introduction(slug)),409);
+        }
+
+        @Test void governanceNoticeDoesNotInitiateFunding() throws Exception {
+            var p=project(8840);
+            var sponsor=funder(8940);
+            var reviewer=role(p.owner.browser,"Maintainer");
+            var path=PROPOSE+"/"+check(post(sponsor,PROPOSE,proposal(p.issue)),200).get("id").asString();
+            check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Granted")),200);
+            projectNotices();
+            assertThat(page(sponsor,"/me/notifications?filter=Governance").toString()).contains("Maintainer decision updated");
+            var fid=initiate(sponsor,path);
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            projectNotices();
+            assertThat(page(sponsor,"/me/notifications?filter=Marketplace").toString()).contains("Bounty status updated");
+            var spec="/bounties/"+arenaId(fid,"read")+"/specification";
+            check(send(spec,null,null),200);
+            refresh(p,"transfer");
+            check(send(spec,null,null),404);
+            assertThat(page(sponsor,"/me/notifications?filter=Marketplace").size()).isZero();
+            assertThat(page(sponsor,"/me/notifications?filter=Governance").size()).isZero();
+        }
+
+        @Test void queueNotificationDoesNotAcceptOffer() throws Exception {
+            var fid=arena(8820,1);
+            String bid=arenaId(fid,"read");
+            var holder=hunter(9031);
+            var waiting=hunter(9032);
+            move(holder,bid,"claim",200);
+            move(waiting,bid,"join",200);
+            move(holder,bid,"withdraw",200);
+            sweep();
+            projectNotices();
+            assertThat(page(waiting,"/me/notifications?filter=Claims").toString()).contains("Queue offer available");
+            assertThat(eligibility(waiting,bid)).isEqualTo("offer");
+        }
+
+        @Test void publicSpecificationAndReviewNotice() throws Exception {
+            var j=journey(8770);
+            String path="/bounties/"+arenaId(j.fid,"read")+"/specification";
+            var spec=check(send(path,null,null),200);
+            assertThat(spec.has("title") && spec.has("problem")).isTrue();
+            var attempt=submitAttempt(j);
+            projectNotices();
+            assertThat(page(j.ada,"/me/notifications?filter=Reviews").toString()).contains("Contribution awaiting review");
+            pulls.mode="merged";
+            check(decide(j,attempt,"accept"),200);
+            projectNotices();
+            assertThat(page(j.lin,"/me/notifications?filter=Reviews").toString()).contains("Contribution accepted");
+            inspect(j.project,"hide");
+            check(send(path,null,null),404);
+            assertThat(page(j.lin,"/me/notifications?filter=Reviews").size()).isZero();
+        }
+
         @Test void recruitmentProfessionalJourney() throws Exception {
             var j=journey(8150);
             acceptedEvidence(j);
@@ -2779,6 +2982,11 @@ class IdentityIT {
             assertThat(sql.queryForObject("SELECT count(*) FROM command_receipt c JOIN audit_event a ON a.id=c.id "
                     +"WHERE c.idem_key=? AND a.action='resolution.reserve' AND a.outcome='SUCCESS'",
                     Integer.class,reserveKey)).isOne();
+            if (n==7319) {
+                projectNotices();
+                var notices=page(j.lin,"/me/notifications?filter=Funding");
+                assertThat(notices.toString()).contains("Simulated settlement updated");
+            }
             System.out.println("B12 reserve with replay us "+(System.nanoTime()-startReserve)/1000);
             assertThat(finance(j.fid,"balances")).contains("obligation=0,payable=-"+reward);
             sql.update("INSERT INTO test_fault VALUES ('payout.changed.v1')");

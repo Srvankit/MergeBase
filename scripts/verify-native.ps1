@@ -1,5 +1,5 @@
 # Run in a fresh PowerShell process. Only the cluster created here is managed.
-param([string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
+param([switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
 $ErrorActionPreference = 'Stop'
 function New-RandomPassword {
     $bytes = New-Object byte[] 32
@@ -47,12 +47,29 @@ try {
     $env:PGPASSWORD = $env:MB_DEV_APP = $env:MB_DEV_OWNER = $env:MB_TEST_OWNER = $env:MB_TEST_APP = $null
     $env:MB_DB_PORT = "$port"
     $env:MB_DB_PASSWORD = $null
+    function Get-HistoricalDigest([switch]$QueryOnly) {
+        $env:PGPASSWORD=$testOwner
+        try {
+            $tables = Select-String -Path '..\architecture\database\draft.sql' -Pattern '^CREATE TABLE ([a-z_]+) ' |
+                ForEach-Object { $_.Matches[0].Groups[1].Value } | Where-Object {$_ -notin 'notification','notification_preference'}
+            if ($tables.Count -ne 51) { throw 'Historical inventory mismatch' }
+            $query = ($tables | ForEach-Object {
+                $where = if ($_ -eq 'consumer_receipt') { "WHERE consumer<>'notifications.projector.v1'" } else { '' }
+                "SELECT '$_',count(*),md5(coalesce(string_agg(md5(to_jsonb(t)::text),'' ORDER BY t.id),'')) FROM mergebase.$_ t $where"
+            }) -join ' UNION ALL '
+            if ($QueryOnly) { return $query }
+            $rows=Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
+                '-d','mergebase_test','-At','-c',$query)
+            if ($rows.Count -ne 51) { throw 'Incomplete historical snapshot' }
+            return (($rows | Sort-Object) -join [Environment]::NewLine)
+        } finally { $env:PGPASSWORD=$null }
+    }
     foreach ($profileName in 'local','test') {
         $env:MB_OPERATOR_PROOF = New-RandomPassword
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 24,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 25,0 }
         $upgradeIndex = 0
         $baseline = $profileName -eq 'test'
         foreach ($expected in $counts) {
@@ -63,11 +80,74 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 11) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14')[$upgradeIndex] }
+                if ($upgradeIndex -lt 12) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14','b15')[$upgradeIndex] }
                 $upgradeIndex++
+            }
+            $b15 = $expected -eq 1 -and $upgradeIndex -eq 13
+            if ($b15) {
+                if ($Historical) {
+                    # Run the original B14 code against V0024 before the upgrade.
+                    $base='ce8f911c953a0096ae7446018cac181639e60bc7'
+                    Push-Location ..
+                    try {
+                        Invoke-Checked git @('archive','--format=tar',"-o","$dir\baseline.tar",$base,'backend','contracts')
+                        Invoke-Checked tar @('-xf',"$dir\baseline.tar",'-C',$dir)
+                    } finally { Pop-Location }
+                    $env:PGPASSWORD=$testOwner
+                    Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
+                        '-d','mergebase_test','-f',"$dir\backend\src\test\resources\fixture.sql")
+                    $env:PGPASSWORD=$env:MB_MIGRATION_PASSWORD=$null
+                    $env:MB_DB_PASSWORD=$testApp
+                    $env:MB_CHECK_WINDOWS='true'
+                    Push-Location "$dir\backend"
+                    try {
+                        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
+                            '-Dit.test=IdentityIT*#concurrentPractice+consentBindingAndCurrentInbox+reputationPublication+exceptionalReleaseRetainsSeat+independentSettlementAndClosure+contradictoryMovementUnderQuarantine',
+                            'test-compile','failsafe:integration-test','failsafe:verify')
+                    } finally { Pop-Location }
+                    $env:MB_DB_PASSWORD=$null
+                    $env:MB_MIGRATION_PASSWORD=$testOwner
+                }
+                [IO.File]::WriteAllText("$dir\digest.sql",(Get-HistoricalDigest -QueryOnly)+';', [Text.Encoding]::ASCII)
+                $start = New-Object System.Diagnostics.ProcessStartInfo
+                $start.FileName="$Bin\psql.exe"
+                $start.Arguments="-X -qAtw -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U mergebase_test_owner -d mergebase_test -v `"digest=$($dir.Replace('\','/'))/digest.sql`" -f src/test/resources/notification-activation.sql"
+                $start.WorkingDirectory=(Get-Location).Path
+                $start.UseShellExecute=$false
+                $start.CreateNoWindow=$true
+                $start.RedirectStandardOutput=$true
+                $start.EnvironmentVariables['PGPASSWORD']=$testOwner
+                $lateStart=$start.Arguments.Replace('notification-activation.sql','notification-late.sql')
+                $publisher=[Diagnostics.Process]::Start($start)
+                $rows=@()
+                do {
+                    $line=$publisher.StandardOutput.ReadLine()
+                    if ($line -match '^[a-z_]+\|[0-9]+\|[a-f0-9]{32}$') { $rows+=$line }
+                } until ($null -eq $line -or $line -eq 'locked')
+                if (!$line) { throw 'Publisher failed' }
+                if ($rows.Count -ne 51) { throw 'Incomplete publisher snapshot' }
+                $history=($rows | Sort-Object) -join [Environment]::NewLine
+                $start.Arguments=$lateStart
+                $late=[Diagnostics.Process]::Start($start)
+                if ($late.StandardOutput.ReadLine() -ne 'started') { throw 'Late writer failed' }
             }
             $result = Invoke-Checked java @('-Xmx256m','-XX:ActiveProcessorCount=2','-jar','target/mergebase.jar','migrate')
             $env:MB_VERIFY_BASELINE = $null
+            if ($b15) {
+                $publisher.WaitForExit()
+                $late.WaitForExit()
+                if ($late.ExitCode) { throw 'Late writer failed' }
+                if ($publisher.ExitCode) { throw 'Activation contention failed' }
+                Write-Output 'B15 publisher contention verified'
+                $after=Get-HistoricalDigest
+                if ($history -cne $after) {
+                    $different = Compare-Object ($history -split '\r?\n') ($after -split '\r?\n') |
+                        ForEach-Object { ($_.InputObject -split '\|')[0] } | Sort-Object -Unique
+                    throw "Historical data mismatch in $different"
+                }
+                $populated=($after -split '\r?\n' | Where-Object { $_ -match '\|[1-9][0-9]*\|' }).Count
+                Write-Output "B15 historical comparison matched 51 tables ($populated populated)"
+            }
             $b07 = $expected -eq 1 -and $upgradeIndex -eq 3
             $b08 = $expected -eq 1 -and $upgradeIndex -eq 5
             if ($baseline -or $b02 -or $b03 -or $b07 -or $b08) {
@@ -94,10 +174,13 @@ try {
             if ($result -notcontains "Migration validated. Applied $expected") { throw 'Migration count mismatch' }
             Write-Output "$profileName validated, applied $expected"
         }
+        if ($Historical -and $profileName -eq 'test') { return }
         if ($profileName -eq 'test') {
             $env:PGPASSWORD = $testOwner
             Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
                 '-d','mergebase_test','-f','src/test/resources/fixture.sql')
+            Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
+                '-d','mergebase_test','-f','src/test/resources/notifications.sql')
         }
         $env:PGPASSWORD = if ($profileName -eq 'test') { $testApp } else { $devApp }
         $database = if ($profileName -eq 'test') { 'mergebase_test' } else { 'mergebase_dev' }
@@ -108,7 +191,14 @@ try {
     }
     $env:MB_MIGRATION_PASSWORD = $null
     $env:MB_DB_PASSWORD = $testApp
+    if ($MigrationOnly) { return }
     $env:MB_CHECK_WINDOWS = 'true'
+    if ($Focused) {
+        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
+            '-Dit.test=IdentityIT*#notificationBulkReplayAndPrivacy+individualAndBulkShareSnapshotBoundary+concurrentInboxAndPreferenceInitialization+noticeIntroductionConsentBinding+publicSpecificationAndReviewNotice+queueNotificationDoesNotAcceptOffer+governanceNoticeDoesNotInitiateFunding+independentSettlementAndClosure,OperatorIT#inspectionIsScopedAndNonMutating',
+            'failsafe:integration-test','failsafe:verify')
+        return
+    }
     Invoke-Checked '.\mvnw.cmd' @('-B','-ntp','-Pnative-it','verify')
 
     # Compare durable state across an orderly restart of only this invocation's cluster.
@@ -144,10 +234,20 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
         Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_app',
             '-d','mergebase_test','-At','-c','SELECT * FROM test_competition_plans(); SELECT * FROM test_contribution_plans(); SELECT * FROM test_reputation_plans(); SELECT * FROM test_recruitment_plans()')
     } finally { $env:PGPASSWORD = $null }
+    function Get-NotificationState {
+        $env:PGPASSWORD=$testOwner
+        try {
+            $query="SELECT md5(jsonb_build_array((SELECT jsonb_agg(n ORDER BY id) FROM notification n),(SELECT jsonb_agg(p ORDER BY id) FROM notification_preference p),(SELECT jsonb_agg(c ORDER BY id) FROM consumer_receipt c WHERE consumer='notifications.projector.v1'))::text)"
+            Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner',
+                '-d','mergebase_test','-At','-c',$query)
+        } finally { $env:PGPASSWORD=$null }
+    }
+    $noticeBefore = Get-NotificationState
     $before = Get-DurableState
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-l', "$dir\server.log", '-w', '-o',
         "-p $port -h 127.0.0.1 -c shared_buffers=32MB -c max_connections=20", 'start')
+    if (!$noticeBefore -or $noticeBefore -cne (Get-NotificationState)) { throw "Notification restart mismatch" }
     if (!$before -or $before -cne (Get-DurableState)) { throw 'Restart snapshot mismatch' }
     Write-Output 'PostgreSQL restart snapshot matched'
 } finally {
