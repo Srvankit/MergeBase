@@ -375,3 +375,22 @@ scripts/verify-native.ps1
 ## Z. Local disposition
 
 The reviewed inventory is authorized for a single local commit above the approved checkpoint. Its hash and post-commit Git checks are reported separately to avoid a self-reference. No push, merge, branch switch or later milestone work.
+
+## Post-audit CI correction
+
+Both Backend verification / verify runs (push and pull_request) for 5293a20afe5e10264b68a1e87d610765b04de83e stopped at architecture/check-drafts.mjs line 26 on hosted Node 24.24.0. Compilation, packaging and PostgreSQL checks did not run. The original independent results above are local.
+
+The strict assertion expected { p: 53, f: 81, u: 61, c: 79, n: 371 } and observed { p: 53, f: 81, u: 61, c: 80, n: 372 }. The only draft change since the parent was D18 notification_preference.inbox_revision. Adding that column alone to the parent draft in PGlite reproduced exactly NOT NULL and CHECK (inbox_revision >= 0). V0025 agrees with the draft.
+
+Changed only architecture/check-drafts.mjs (fixed expected counts), .github/workflows/backend.yml (fresh migration expectation 24 to 25, retaining the zero-change rerun) and this record. No schema, dependency or runtime change.
+
+Local Node 24.14.1 reproduced exit 1 before correction. The workflow commands passed after correction using Windows equivalents for executable shims and NODE_PATH.
+
+```sh
+npm install --prefix coverage/tools --no-save --ignore-scripts typescript@5.9.3 @redocly/cli@2.97.0 mermaid@13.0.0 @electric-sql/pglite@0.6.3
+NODE_PATH="$PWD/coverage/tools/node_modules" node architecture/verify.mjs
+node architecture/check-drafts.mjs coverage/tools
+coverage/tools/node_modules/.bin/redocly lint --extends minimal contracts/openapi/mergebase.json backend/openapi/operations.json
+```
+
+All four exited 0. Verified 53 tables, 73 operations, 30 events, 32 policies, four partial unique indexes, 11 rejected writes, 24 diagrams and both API documents. The 866-test regression was not repeated for this assertion-only correction. Both hosted triggers still need fresh green runs through architecture, compilation, packaging and PostgreSQL 17 migration and runtime verification.

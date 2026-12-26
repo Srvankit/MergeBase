@@ -23,7 +23,7 @@ try {
   const counts = Object.fromEntries(
     rows.map(({ contype, count }) => [contype, Number(count)]),
   );
-  assert.deepEqual(counts, { p: 53, f: 81, u: 61, c: 79, n: 371 });
+  assert.deepEqual(counts, { p: 53, f: 81, u: 61, c: 80, n: 372 });
   const indexes = await db.query(
     "select indexname from pg_indexes where schemaname='public' and indexdef like 'CREATE UNIQUE INDEX% WHERE %'",
   );
