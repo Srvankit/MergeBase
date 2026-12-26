@@ -41,6 +41,7 @@
         "audit.recorded.v1"
       ]
     },
+    "aggregateScope": { "enum": ["notification", "recipientInbox"] },
     "aggregateId": {
       "type": "string",
       "format": "uuid"
@@ -58,6 +59,9 @@
       "format": "date-time"
     }
   },
+  "if": { "properties": { "type": { "const": "notification.changed.v1" } } },
+  "then": { "required": ["aggregateScope"] },
+  "else": { "not": { "required": ["aggregateScope"] } },
   "required": [
     "id",
     "type",

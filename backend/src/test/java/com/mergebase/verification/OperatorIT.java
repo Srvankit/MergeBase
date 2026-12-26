@@ -299,6 +299,43 @@ class OperatorIT {
         assertThat(count("operator.challenge",a.id())).isOne();
     }
 
+    @Test void unsupportedReportIsNotAnEmptyAuthorizedResult() throws Exception {
+        String path="/admin/reports/";
+        var restricted=fixture.login(fixture.active("Restricted Superadmin"));
+        for (String area:List.of("ledger","disputes","verification","users","permissions"))
+            status(fixture.send(path+area,restricted.cookies(),null),403);
+        status(fixture.send(path+"notifications",restricted.cookies(),null),200);
+        var verification=fixture.login(fixture.active("Verification administrator"));
+        status(fixture.send(path+"verification",verification.cookies(),null),200);
+        status(fixture.send(path+"ledger",verification.cookies(),null),403);
+        var moderator=fixture.login(fixture.active(MOD));
+        status(fixture.send(path+"winners",moderator.cookies(),null),403);
+    }
+
+    @Test void inspectionIsScopedAndNonMutating() throws Exception {
+        var moderator=fixture.active(MOD);
+        var browser=fixture.login(moderator);
+        UUID target=sql.queryForObject("SELECT id FROM test_parents ORDER BY id LIMIT 1",UUID.class);
+        String path="/admin/reports/users?targetId="+target;
+        var report=fixture.send(path,browser.cookies(),null);
+        status(report,200);
+        var body="{\"targetId\":\""+target+"\",\"area\":\"users\",\"reason\":\"Review eligibility\",\"confirmed\":true}";
+        for (String invalid:List.of(body.replace("true","false"),body.replace("Review eligibility"," "))) {
+            status(fixture.send("/admin/reviews",browser.cookies(),invalid,"Origin",ORIGIN,"X-CSRF-Token",
+                browser.csrf(),"Idempotency-Key",UUID.randomUUID().toString(),"If-Match",header(report,"ETag")),400);
+        }
+        UUID key=UUID.randomUUID();
+        for (int n=0;n<2;n++) {
+            status(fixture.send("/admin/reviews",browser.cookies(),body,"Origin",ORIGIN,"X-CSRF-Token",
+                browser.csrf(),"Idempotency-Key",key.toString(),"If-Match",header(report,"ETag")),200);
+        }
+        assertThat(count("operator.inspect",moderator.id())).isOne();
+        assertThat(fixture.send(path,browser.cookies(),null).body()).isEqualTo(report.body());
+        var health=fixture.send("/admin/reports/notifications",browser.cookies(),null);
+        status(health,200);
+        assertThat(health.body()).contains("unprocessed").doesNotContain(target.toString(),"recipient_id","summary");
+    }
+
     @Test void permissionScopingAndRace() throws Exception {
         var a=fixture.active(MOD);
         var b=fixture.login(a);

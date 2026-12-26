@@ -114,6 +114,22 @@ final class OperatorController {
         return ResponseEntity.ok().header("Cache-Control","no-store").eTag("\""+receipt.id()+"\"").body(receipt);
     }
 
+    @PostMapping("/reviews")
+    ResponseEntity<?> inspect(HttpServletRequest req) throws IOException {
+        var tags=Collections.list(req.getHeaders("If-Match"));
+        if (tags.size()!=1) throw new Denied(403);
+        var input=body(req,4);
+        String area=input.path("area").asString("");
+        String reason=input.path("reason").asString("");
+        if (!Set.of("users","repositories","bounties","verification").contains(area)
+                || !input.path("reason").isString() || reason.isBlank() || reason.length()>2000
+                || !input.path("confirmed").isBoolean() || !input.get("confirmed").asBoolean()
+                || !input.path("targetId").isString()) throw new Denied(400);
+        var receipt=access.inspect(token(req),area,uuid(input.get("targetId").asString()),reason,tags.getFirst(),
+                key(req),correlation(req));
+        return ResponseEntity.ok().header("Cache-Control","no-store").eTag(receipt.id().toString()).body(receipt);
+    }
+
     @GetMapping("/reports/{area}")
     ResponseEntity<?> report(HttpServletRequest req,@PathVariable String area) {
         UUID target=null;

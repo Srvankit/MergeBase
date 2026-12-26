@@ -30,6 +30,7 @@ public interface StaffAccess {
     Receipt logout(String token,UUID key,UUID correlation);
     Principal read(String token,String area,UUID correlation);
     Receipt financial(String token,String task,UUID target,String reason,String tag,UUID key,UUID trace,String assertion);
+    Receipt inspect(String token,String area,UUID target,String reason,String tag,UUID key,UUID trace);
     Object reports(String token,String area,UUID target);
     void denied(UUID correlation);
 }

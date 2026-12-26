@@ -40,7 +40,7 @@ class HttpSecurityConfiguration {
         headers.add("X-Decision-Proof");
         browser.setAllowedHeaders(headers);
         browser.setExposedHeaders(List.of(CorrelationFilter.HEADER,"ETag","X-CSRF-Token","X-Staff-CSRF-Token"));
-        for (String path:List.of(StaffFilter.SESSION,StaffFilter.START,StaffFilter.END,StaffFilter.RESERVE,StaffFilter.ACK,StaffFilter.REPORTS))
+        for (String path:List.of(StaffFilter.SESSION,StaffFilter.START,StaffFilter.END,StaffFilter.RESERVE,StaffFilter.ACK,StaffFilter.ROOT+"/reviews",StaffFilter.REPORTS))
             source.registerCorsConfiguration(path,browser);
         return http.securityMatcher(StaffFilter.ROOT+"/**")
                 .cors(c -> c.configurationSource(source))
@@ -57,7 +57,7 @@ class HttpSecurityConfiguration {
                         .access((authentication,context) -> new org.springframework.security.authorization.AuthorizationDecision(
                                 context.getRequest().getAttribute("staffCookie")!=null))
                     .requestMatchers(HttpMethod.GET,StaffFilter.SESSION,StaffFilter.REPORTS).authenticated()
-                    .requestMatchers(HttpMethod.POST,StaffFilter.END,StaffFilter.RESERVE,StaffFilter.ACK).authenticated()
+                    .requestMatchers(HttpMethod.POST,StaffFilter.END,StaffFilter.RESERVE,StaffFilter.ACK,StaffFilter.ROOT+"/reviews").authenticated()
                     .anyRequest().denyAll())
                 .exceptionHandling(e -> e
                     .authenticationEntryPoint((req,res,cause) -> problems.reject(req,res,401))
@@ -93,7 +93,7 @@ class HttpSecurityConfiguration {
                             "/actuator/health/readiness").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.CALLBACK,"/api/v1/companies/*","/api/v1/repositories",
                             "/api/v1/developers/*","/api/v1/developers/*/passport",
-                            "/api/v1/opportunities","/api/v1/opportunities/*").permitAll()
+                            "/api/v1/bounties/*/specification","/api/v1/opportunities","/api/v1/opportunities/*").permitAll()
                     .requestMatchers(HttpMethod.POST, ParticipantFilter.START,"/api/v1/hooks/github","/api/v1/hooks/payments").permitAll()
                     .requestMatchers(HttpMethod.GET,"/api/v1/learning").permitAll()
                     .requestMatchers(HttpMethod.GET, ParticipantFilter.READ).authenticated()

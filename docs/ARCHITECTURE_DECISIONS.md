@@ -1,5 +1,9 @@
 # Frontend architecture decisions
 
+## B15 notifications and oversight
+
+[Approved D1 through D18](B15_NOTIFICATION_ARCHITECTURE.md) govern independent projection, current disclosure, administrative inspection and recipient-scoped bulk synchronization. See the [implementation report](B15_IMPLEMENTATION_REPORT.md) for qualification limits.
+
 ## B11 backend decisions
 
 The [independent audit](B11_FINAL_AUDIT.md) records the D3 observation floor, B10 authority revalidation and D11 closure safeguards.
