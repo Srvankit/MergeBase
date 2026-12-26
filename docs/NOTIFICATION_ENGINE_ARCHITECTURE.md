@@ -1,5 +1,7 @@
 # Notification engine · F13
 
+The [B15 backend architecture](B15_NOTIFICATION_ARCHITECTURE.md) defines persistent delivery and current authorization. The following describes the F13 simulation.
+
 The application shell, recent activity popover and /workspace/notifications consume one account-bound NotificationService through the shared workspace provider. The public shell, design-system preview and independent operator console have no access through this provider. The existing Notification entity supplies the branded ID, recipient, timestamp, message and read timestamp. Notice adds role, category, title, approved target and archive state.
 
 The local provider derives records at read time. A stable ID combines immutable recipient, category and source-specific reference. Review attempts and decisions have separate references. Duplicates collapse before newest-first UTC sorting with a numeric ID tie-break. UTC date headings refer to the simulated event clock. Relative time is computed when rendered. No timers or delivery workers run.

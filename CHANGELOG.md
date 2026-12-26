@@ -1,5 +1,11 @@
 # Changelog
 
+## B15 notifications and oversight
+
+[Independent audit](docs/B15_FINAL_AUDIT.md) passed locally with documented limitations. All 263 backend tests and 603 frontend tests passed, along with ten production browser suites and 51 historical table comparisons. The audit strengthened activation, deferred projection, review quarantine and report permissions. Development browser and production qualification remain outstanding.
+
+[Implementation report](docs/B15_IMPLEMENTATION_REPORT.md) and [architecture](docs/B15_NOTIFICATION_ARCHITECTURE.md). V0025 adds recipient inboxes and independent preferences. The six outstanding routes cover inbox operations, restricted staff inspection and immutable public specifications. The implementation checkpoint passed 261 backend and 603 frontend tests, including the ten F14 groups. All 51 historical comparisons matched, including 41 populated tables. Both targeted production browser suites passed. Frontend cutover remains pending.
+
 ## B14 recruitment
 
 [Independent audit](docs/B14_FINAL_AUDIT.md) passed with documented limitations. The final runs passed 254 backend and 603 frontend tests including all ten F14 groups. All 46 historical snapshots matched. Production qualification remains open.

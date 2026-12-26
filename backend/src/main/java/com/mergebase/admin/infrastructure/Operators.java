@@ -173,10 +173,33 @@ final class Operators implements StaffAccess {
     }
 
     public Object reports(String token,String area,UUID target) {
-        var result=sql.queryForObject("SELECT resolution_report(?,?,?,?)::text",String.class,
+        var result=sql.queryForObject("SELECT notice_report(?,?,?,?,false)::text",String.class,
                 gateway.proof,digest(token),area,target);
         if (result==null) throw new Denied(403);
         return mapper.readTree(result);
+    }
+
+    public Receipt inspect(String token,String area,UUID target,String reason,String tag,UUID key,UUID trace) {
+        var p=resolve(token);
+        var action=new Target("operator.inspect",area,target);
+        String hash=Fingerprint.of(action,p.epoch(),Map.of("reason",bodyDigest(reason),"validator",tag));
+        var snapshot=new java.util.concurrent.atomic.AtomicReference<String>();
+        try {
+            var receipt=commands.execute(new Request(action,key,trace,Source.INTERNAL,hash),ignored->{
+                var current=resolve(token);
+                if (!p.sessionId().equals(current.sessionId()) || !current.operator().capabilities().contains(area))
+                    throw new Denied(403);
+                String raw=sql.queryForObject("SELECT notice_report(?,?,?,?,true)::text",String.class,
+                        gateway.proof,digest(token),area,target);
+                if (raw==null || mapper.readTree(raw).isEmpty()) throw new Denied(403);
+                snapshot.set(UUID.nameUUIDFromBytes((area+mapper.readTree(raw)).getBytes(
+                        java.nio.charset.StandardCharsets.UTF_8)).toString());
+                return new Actor(Kind.OPERATOR,p.operator().operatorId(),null);
+            },ignored->{
+                if (!tag.equals("\""+snapshot.get()+"\"")) throw new Denied(412);
+            });
+            return new Receipt(receipt.reference(),1,"inspected");
+        } catch (Conflict duplicate) { throw new Denied(409); }
     }
 
     public Receipt financial(String token,String task,UUID target,String reason,String tag,UUID key,UUID trace,String assertion) {
