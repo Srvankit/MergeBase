@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AccountMenu } from "@/features/identity/account";
+
 import { ArrowUpRight, Menu } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ThemePicker } from "./theme";
@@ -66,7 +66,11 @@ export function Shell({
   section?: Section;
   auth?: React.ReactNode;
 }) {
-  const account = auth ?? <AccountMenu />;
+  const account = auth ?? (
+    <Link className="action" data-look="outline" href="/workspace">
+      Workspace
+    </Link>
+  );
   return (
     <div className="public">
       <a href="#main" className="sr-only focus:not-sr-only">

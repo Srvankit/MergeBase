@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-F15 and F16 are finalized. [F17](F17_BACKEND_PREPARATION_REPORT.md) closes the frontend roadmap. The [B-series plan](BACKEND_DEVELOPMENT_ROADMAP.md) awaits separate implementation authorization. Earlier plans below are historical.
+[F17](F17_BACKEND_PREPARATION_REPORT.md) closed the frontend roadmap. The [B-series plan](BACKEND_DEVELOPMENT_ROADMAP.md) has progressed through B16. CP1–CP9 are complete and accepted with [documented limitations](B16_FINAL_AUDIT.md). Hosted CI, Git integration and production qualification remain pending. B17 has not started. Earlier plans below are historical.
 
 ## F15 review and proposed F16 audit order
 

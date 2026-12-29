@@ -1,14 +1,9 @@
-import { Shell } from "@/components/layout/shell";
-import { PublicOrg } from "@/features/company/organization";
+import { Organization } from "@/features/company/tenant";
 export default async function Page({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; path?: string[] }>;
 }) {
-  const { slug } = await params;
-  return (
-    <Shell>
-      <PublicOrg key={slug} id={slug} />
-    </Shell>
-  );
+  const { slug, path } = await params;
+  return <Organization key={slug + path} id={slug} />;
 }

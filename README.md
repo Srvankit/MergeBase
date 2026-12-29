@@ -1,5 +1,11 @@
 # MergeBase
 
+## B16 frontend API cutover
+
+The application now uses authoritative backend APIs. If the backend is unavailable, the interface reports that state without substituting historical fixtures. Financial processing remains simulated.
+
+The product owner accepted CP1–CP9 after the [independent local audit](docs/B16_FINAL_AUDIT.md) passed with documented limitations. Hosted CI, Git integration and production qualification remain pending. B17 has not started. Earlier milestone entries describe their respective checkpoints.
+
 ## B14 recruitment
 
 [Independent audit](docs/B14_FINAL_AUDIT.md) passed with documented limitations. The final runs passed 254 backend and 603 frontend tests including all ten F14 groups. All 46 historical snapshots matched. Production qualification remains open.

@@ -1,4 +1,4 @@
-import { RequestForm } from "@/features/workflows/studio";
+import { redirect } from "next/navigation";
 export default function Page() {
-  return <RequestForm />;
+  redirect("/marketplace?category=discover");
 }

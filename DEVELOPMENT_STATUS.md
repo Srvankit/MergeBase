@@ -1,4 +1,10 @@
-# Development status · 2026-12-26
+# Development status · 2026-12-29
+
+## B16 frontend API cutover
+
+Implementation complete. The product owner accepted CP1–CP9. The [independent engineering audit](docs/B16_FINAL_AUDIT.md) passed locally with documented limitations. All 120/120 requirements, 15/15 authoritative journeys and 899/899 unique automated tests passed. Both P2 findings were resolved. No mandatory findings remain open.
+
+Hosted CI, Git integration and production release qualification remain pending. B17 has not started. Its handoff retains all ten limitations in the audit, including simulated finances and external provider and gateway provisioning.
 
 ## B15 notifications and oversight
 

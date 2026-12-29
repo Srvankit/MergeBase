@@ -17,7 +17,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/requests/create">Request funding</Link>
             <Link href="/bounties/drafts">Drafts</Link>
           </nav>
-          <span className="meta">◇ SANDBOX · Fictional data only</span>
+          <span className="meta">Simulated funding</span>
         </div>
         {children}
       </div>

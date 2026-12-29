@@ -1,8 +1,8 @@
 "use client";
 import {
-  Application,
+  WorkspaceShell as Application,
   type NavigationByRole,
-} from "@/components/layout/application";
+} from "@/components/layout/workspace-shell";
 import {
   PageHeader,
   MetricCard,

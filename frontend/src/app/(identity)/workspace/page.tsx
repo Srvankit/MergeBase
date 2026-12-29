@@ -1,1 +1,1 @@
-export { Workspace as default } from "@/features/identity/workspace";
+export { ParticipantEntry as default } from "@/features/identity/participant-controls";
