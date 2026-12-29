@@ -96,28 +96,28 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | --- | --- |
 | app/(identity)/auth/connect-github/page.tsx | Page |
 | app/(identity)/auth/recovery/page.tsx | Page |
-| app/(identity)/auth/sign-in/page.tsx | Page |
-| app/(identity)/auth/sign-up/page.tsx | Page |
-| app/(identity)/auth/verify/page.tsx | Page |
+| app/(identity)/auth/sign-in/page.tsx | default or support |
+| app/(identity)/auth/sign-up/page.tsx | default or support |
+| app/(identity)/auth/verify/page.tsx | default or support |
 | app/(identity)/error.tsx | Fallback |
 | app/(identity)/layout.tsx | metadata, Layout |
-| app/(identity)/onboarding/complete/page.tsx | Page |
-| app/(identity)/onboarding/page.tsx | Page |
+| app/(identity)/onboarding/complete/page.tsx | default or support |
+| app/(identity)/onboarding/page.tsx | default or support |
 | app/(identity)/workspace/company/[[...path]]/loading.tsx | Loading |
-| app/(identity)/workspace/company/[[...path]]/page.tsx | Page |
-| app/(identity)/workspace/funder/[[...path]]/page.tsx | metadata, Page |
+| app/(identity)/workspace/company/[[...path]]/page.tsx | default or support |
+| app/(identity)/workspace/funder/[[...path]]/page.tsx | default or support |
 | app/(identity)/workspace/funder/loading.tsx | Loading |
-| app/(identity)/workspace/hunter/[[...path]]/page.tsx | metadata, Page |
+| app/(identity)/workspace/hunter/[[...path]]/page.tsx | default or support |
 | app/(identity)/workspace/hunter/loading.tsx | Loading |
 | app/(identity)/workspace/learner/[[...path]]/loading.tsx | Loading |
-| app/(identity)/workspace/learner/[[...path]]/page.tsx | metadata, Page |
-| app/(identity)/workspace/maintainer/[[...path]]/page.tsx | metadata, Page |
+| app/(identity)/workspace/learner/[[...path]]/page.tsx | default or support |
+| app/(identity)/workspace/maintainer/[[...path]]/page.tsx | default or support |
 | app/(identity)/workspace/maintainer/loading.tsx | Loading |
 | app/(identity)/workspace/notifications/loading.tsx | Loading |
-| app/(identity)/workspace/notifications/page.tsx | Page |
+| app/(identity)/workspace/notifications/page.tsx | default or support |
 | app/(identity)/workspace/page.tsx | default or support |
 | app/(identity)/workspace/settings/[[...path]]/loading.tsx | Loading |
-| app/(identity)/workspace/settings/[[...path]]/page.tsx | Page |
+| app/(identity)/workspace/settings/[[...path]]/page.tsx | default or support |
 | app/(workflows)/bounties/[id]/page.tsx | Page |
 | app/(workflows)/bounties/create/page.tsx | Page |
 | app/(workflows)/bounties/drafts/page.tsx | Page |
@@ -129,7 +129,7 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | app/(workflows)/requests/[id]/page.tsx | Page |
 | app/(workflows)/requests/create/page.tsx | Page |
 | app/admin/[[...path]]/loading.tsx | Loading |
-| app/admin/[[...path]]/page.tsx | Page |
+| app/admin/[[...path]]/page.tsx | default or support |
 | app/business/page.tsx | Page |
 | app/companies/[slug]/page.tsx | Page |
 | app/design-system/application/page.tsx | Page |
@@ -139,15 +139,16 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | app/developers/[slug]/[[...path]]/page.tsx | Page |
 | app/layout.tsx | metadata, Layout |
 | app/learn/[[...path]]/loading.tsx | Loading |
-| app/learn/[[...path]]/page.tsx | metadata, Page |
+| app/learn/[[...path]]/page.tsx | default or support |
 | app/mark.svg/route.ts | dynamic, GET |
 | app/marketplace/page.tsx | metadata, Page |
 | app/page.tsx | metadata, Home |
-| app/practice/page.tsx | metadata, Page |
+| app/practice/page.tsx | default or support |
 | app/talent/page.tsx | Page |
-| components/layout/application.tsx | NavigationItem, NavigationByRole, Props, Application |
+| components/layout/application.tsx | Application |
 | components/layout/shell.tsx | destination, Section, Nav, Start, Shell |
 | components/layout/theme.tsx | Themes, ThemePicker |
+| components/layout/workspace-shell.tsx | NavigationItem, NavigationByRole, ShellProps, WorkspaceShell |
 | components/shared/dashboard.tsx | Header, PageHeader, SectionHeader, MetricCard, FilterToolbar, SearchFilters, DataTable |
 | components/shared/domain.tsx | Currency, Reward, Status, TransactionStatus, FundingStatus, Sandbox, PaymentStatus, ModeBadge, DifficultyBadge, ClaimAvailability, Deadline, Tags, TrustBadge, RepositoryIdentity, Activity, RepositoryMetadata, IssueReference, ReputationBadge, VerifiedContribution, Achievement, DeveloperIdentity, Props, BountyCard |
 | components/shared/logo.tsx | Logo |
@@ -162,12 +163,16 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/admin/console.tsx | Mark, Gate, View, Console, Overview, Queue, Detail |
 | features/admin/controls.ts | key, version, authority, eligible, journal, EventRow, reasons, deny, allocationTime, history, evidence |
 | features/admin/finance.ts | Tables, stamp, usd, row, inspectProjects, archiveSummary, finance |
+| features/admin/staff.tsx | Reports, Console, Expiry, Staff |
 | features/company/discovery.tsx | evidence, rows, Comparison, Card, Directory, Editor, Collections |
 | features/company/engine.ts | denied, canRecruit, safe, organization, empty, replay, comparisonLimit, comparison, directoryPage, filters, discover |
 | features/company/interests.tsx | History, Inbox, Compose, Threads |
 | features/company/introduction.tsx | Introduction |
+| features/company/introductions-api.tsx | Interests |
 | features/company/organization.tsx | Profile, Published, PublicOrg, Setup, Preview |
-| features/company/shared.tsx | root, CompanyContext, useBoard, Jump, useLocal, Failure, Weave |
+| features/company/shared.tsx | root, CompanyContext, useBoard, Jump, useLocal, Failure |
+| features/company/tenant.tsx | Organization, Directory, Tenant, Company, Installation |
+| features/company/weave.tsx | Weave |
 | features/company/workspace.tsx | Insights, Content, Board, Company |
 | features/funder/common.tsx | base, projectLink, transaction, Props, Empty, LinkTitle, Print |
 | features/funder/dashboard.tsx | Funder, Board |
@@ -185,8 +190,12 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/hunter/work.tsx | Actions, when, Records, Results, Submission, Editor, Detail |
 | features/identity/account.tsx | SessionSync, signOut, AccountMenu, WorkflowGate |
 | features/identity/auth.tsx | AccessRequired, Auth |
-| features/identity/frame.tsx | Circuit, Frame, Hero, Preview, ConnectionPreview |
+| features/identity/desk.tsx | Desk |
+| features/identity/entry.tsx | Circuit, Entry, Hero |
+| features/identity/frame.tsx | Frame, Hero, Preview, ConnectionPreview |
+| features/identity/live.tsx | Actor, Access, Live, Outcome, failure, Resource, useCommand, Paged, findPage |
 | features/identity/model.ts | objectives, interests, experience, groups, skills, skillLimit, roleInfo, stages, initial, sessionReturn, safeReturn, profileErrors, issue, firstMissing, validProgress, access |
+| features/identity/participant-controls.tsx | ParticipantEntry, Setup, ParticipantControls |
 | features/identity/session.ts | useIdentity |
 | features/identity/setup.tsx | toggle, Chips, Profile, Part, Skills, Preferences, RoleSettings, RoleArt, Setup, Onboard |
 | features/identity/workspace.tsx | Workspace |
@@ -203,6 +212,7 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/landing/story.tsx | RouteMap, Features, Process, Career, Partners |
 | features/learning/brief.tsx | ChallengeBrief |
 | features/learning/checks.tsx | Attempts, Quiz, Result, CircuitScore, Workshop |
+| features/learning/education.tsx | Practice, Catalogue, Learn, LearnerDesk, Lessons, RevisionProvider, Activity |
 | features/learning/engine.ts | units, lessons, catalogue, resources, fail, pathFor, assessment, questions, passes, grade, outcomes, moduleProgress, progress, summarize, awards, calendarDays, activity, recommend |
 | features/learning/explore.tsx | Explore, Module, Reader |
 | features/learning/insights.tsx | Skills, Saved, Insights |
@@ -214,10 +224,13 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/maintainer/overview.tsx | Graph, Overview, Checks, Insights |
 | features/maintainer/policy.ts | deadline, eligible, supported, projection, BoardData, Task |
 | features/maintainer/shared.tsx | base, Props, Empty, link, Tag, remaining, Ticket, History |
+| features/marketplace/branches.tsx | Branches |
+| features/marketplace/detail.tsx | Props, Detail, Current, History, Request |
+| features/marketplace/discovery.tsx | Store, Market, Card, Library, Results, RepositorySearch |
 | features/marketplace/filters.tsx | FilterProps, RewardRange, Filters, MobileFilters, Chips |
 | features/marketplace/library.ts | storageKey, emptyLibrary, clean, parseLibrary, recordView, toggleSaved, libraryKey, createLibrary, localLibrary |
 | features/marketplace/loading.tsx | Loading |
-| features/marketplace/market.tsx | SearchBar, Pages, Branches, Market |
+| features/marketplace/market.tsx | SearchBar, Pages, Market |
 | features/marketplace/opportunity.tsx | Match, Source, Value, Metadata, Summary, Props, OpportunityCard |
 | features/marketplace/presentation.ts | day, days, deadline, freshness, utc, trustText, participation |
 | features/marketplace/query.ts | pageSizes, applicable, sorts, normalize, pick, toMinor, major, parseQuery, serialize, updateQuery |
@@ -225,6 +238,7 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/marketplace/use-market.ts | subscribe, writeQuery, Change, useMarket |
 | features/notifications/engine.ts | fail, validate, decode, parse, ordered, pageSize, query, seats, funding |
 | features/notifications/hub.tsx | menu, Feed, Hub |
+| features/notifications/inbox.tsx | Inbox, Page, Feed, individual |
 | features/notifications/settings.tsx | useProtection, Check, useAccount, AccountPanel, Publication, PreferencesPanel, Appearance, ExportPreview, Controls, Settings |
 | features/notifications/shared.tsx | centre, root, dev, Value, useFeed, load, Provider, Boundary, Confirm, relative, Row, Empty, Failure, NotificationBell |
 | features/preview/examples.tsx | Actions, Forms, States, Ledger |
@@ -234,13 +248,17 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | features/profile/engine.ts | version, dimensions, maintainer, reliability, levels, preview, windowDays, requiredSkills, evidence, Result, settledCount, summary, timeline, day, calendar, badges |
 | features/profile/evidence.tsx | Orbit, Metrics, Dimensions, Skills, Collection, History, Activity |
 | features/profile/profile.tsx | address, CopyLinks, Learning, Profile, Document, PublicProfile |
+| features/profile/publication.tsx | Evidence, Developer, refresh, Domain, Settings |
 | features/profile/studio.tsx | Studio, Editor |
 | features/workflows/common.tsx | rules, Diagram, Repo, Specification, Price |
 | features/workflows/detail.tsx | Timeline, Detail |
 | features/workflows/editor.tsx | Errors, Field, Picker, Editor |
+| features/workflows/finance.tsx | History, FundingChart, Transactions, FunderDesk |
+| features/workflows/governance.tsx | Editor, Form, Drafts, Proposals, ProposalReview, Review, Receipt |
 | features/workflows/participation.tsx | Participation |
 | features/workflows/policy.ts | policy, usd, platformFee, quote, blank, validShape, fields, lists, validateStep, validateRequest, sampleSpec |
 | features/workflows/studio.tsx | useLocationQuery, focus, Faults, RecoveryGate, Wizard, WizardContent, Studio, Drafts, DraftsContent, RequestForm, RequestFormContent, Proposal |
+| features/workflows/work.tsx | Competition, Until, HunterDesk, Attempts, MaintainerDesk, Technical |
 | lib/money.ts | formatMoney |
 | lib/utils.ts | cn |
 | mocks/admin.ts | grant, grants, operators, date, specimen, incident, exceptions, pair |
@@ -254,6 +272,21 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | mocks/marketplace.ts | asOf, sampleLimits, make, inventory |
 | mocks/preview.ts | milestone, example |
 | mocks/studio-learning.ts | paths, challenges |
+| services/api/decode.ts | requireValue, uuid, opportunity, natural, validator, instant, databaseInstant, choice, record |
+| services/api/education.ts | progress, lesson, learning, Submission, submitLearning, questions, Lesson, Progress, visibleProgress |
+| services/api/funding.ts | usd, receipt, initiate, reconcile, portfolio, history |
+| services/api/governance.ts | modes, terms, Terms, Spec, draft, Draft, proposal, list, drafts, proposals, Member, saveDraft, discard, propose, consent, decide |
+| services/api/market.ts | categories, Query, card, detail, counts, browse, keys, library, Library, guestReferences, storeGuest, accountLibrary, loadLibrary, saveLibrary, requestIssue, repository, repositories, fields, specification, publicSpec, remember, registerInstallation |
+| services/api/notices.ts | options, item, Target, notices, Version, mark, preferences, destination |
+| services/api/operator.ts | operator, staffSession, challenge, exit, Area, report, inspect, financialDecision |
+| services/api/participant.ts | Role, csrf, session, Participant, discover, signIn, selectRole, logout, AccountForm, account, settings, saveAccount, withToken, complete |
+| services/api/polling.ts | Outcome, foreground, watchReceipt, watchInbox |
+| services/api/profile.ts | flags, text, list, bool, slug, developer, card, owner, myProfile, publish, recruitment |
+| services/api/scope.ts | Realm, Context, createScope, Scope, coordinate |
+| services/api/session-store.ts | Discovery, Snapshot, participantStore |
+| services/api/tenancy.ts | attributes, company, publicCompany, seats, editCompany, interest, interests, talent, collections, Change, Contact, contact, shortlist |
+| services/api/transport.ts | Operation, Command, command, Failure, Result, Lifecycle, RequestSpec, exchange |
+| services/api/work.ts | Action, eligibility, commitment, participate, page, work, queue, attempt, attempts, governance, Contribution, Review, contribute |
 | services/contracts/admin.ts | areas, Area, Action, Capability, RecordView, Operator, Access, Report, AdminService, AdminError |
 | services/contracts/company.ts | Candidate, Organization, Seat, Tenant, stages, Stage, Command, Entry, Activity, Interest, Group, Board, Workspace, CompanyService |
 | services/contracts/funder.ts | PublicAttempt, Participant, Sponsorship, Portfolio, ReturnRecord, Project, Entry, categories, Category, Preview, Snapshot, FunderService |

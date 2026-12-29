@@ -1,25 +1,15 @@
-import Link from "next/link";
-import { Shell } from "@/components/layout/shell";
-import { PublicProfile } from "@/features/profile/profile";
+import { Developer } from "@/features/profile/publication";
 export default async function Page({
   params,
 }: {
   params: Promise<{ slug: string; path?: string[] }>;
 }) {
-  const { slug, path = [] } = await params;
+  const { slug, path } = await params;
   return (
-    <Shell
-      auth={
-        <Link href="/workspace" className="action" data-look="outline">
-          Workspace
-        </Link>
-      }
-    >
-      <PublicProfile
-        key={JSON.stringify([slug, path])}
-        slug={slug}
-        path={path}
-      />
-    </Shell>
+    <Developer
+      key={slug + path}
+      id={slug}
+      passport={path?.[0] === "passport"}
+    />
   );
 }

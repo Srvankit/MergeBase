@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Shell } from "@/components/layout/shell";
-import { Weave } from "./shared";
+import { Weave } from "./weave";
 import "./company.css";
 export function Introduction({ talent }: { talent: boolean }) {
   return (

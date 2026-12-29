@@ -1,4 +1,4 @@
-import { Detail } from "@/features/workflows/detail";
+import { Detail } from "@/features/marketplace/detail";
 export default async function Page({
   params,
 }: {

@@ -1,15 +1,1 @@
-import { Auth } from "@/features/identity/auth";
-import { safeReturn } from "@/features/identity/model";
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ returnTo?: string | string[] }>;
-}) {
-  const { returnTo } = await searchParams;
-  return (
-    <Auth
-      screen="verify"
-      target={safeReturn(typeof returnTo === "string" ? returnTo : null)}
-    />
-  );
-}
+export { ParticipantEntry as default } from "@/features/identity/participant-controls";

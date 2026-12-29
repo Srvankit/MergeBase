@@ -32,6 +32,11 @@ public final class ResolutionProbe {
         browser=gateway.login(account);
     }
 
+    public String controlledBrowserCookie() { return browser.cookies(); }
+    public String controlledDecision(String task,UUID id,String tag,String reason,UUID key) throws Exception {
+        return assertion(task,id,tag,Map.of("reason",reason),key,0);
+    }
+
     public UUID staff() { return account.id(); }
     public tools.jackson.databind.JsonNode report(String area,UUID target) throws Exception {
         var r=gateway.send("/admin/reports/"+area+"?targetId="+target,browser.cookies(),null);

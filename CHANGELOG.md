@@ -1,5 +1,9 @@
 # Changelog
 
+## B16 frontend API cutover
+
+Connected participant and staff workflows to separate HTTPS boundaries and authoritative API adapters. Added authorization invalidation, uncertain command recovery and production fixture checks. CP9 tightened cookie attribute validation and added frontend verification to CI. The [local audit](docs/B16_FINAL_AUDIT.md) passed with documented limitations.
+
 ## B15 notifications and oversight
 
 [Independent audit](docs/B15_FINAL_AUDIT.md) passed locally with documented limitations. All 263 backend tests and 603 frontend tests passed, along with ten production browser suites and 51 historical table comparisons. The audit strengthened activation, deferred projection, review quarantine and report permissions. Development browser and production qualification remain outstanding.

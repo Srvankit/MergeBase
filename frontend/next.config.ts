@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  ...(process.env.MB_BOUNDED_BUILD === "1" && { experimental: { cpus: 1 } }),
   poweredByHeader: false,
   async headers() {
     return [

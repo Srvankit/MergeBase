@@ -1,4 +1,9 @@
-import { Wizard } from "@/features/workflows/studio";
-export default function Page() {
-  return <Wizard />;
+import { Editor } from "@/features/workflows/governance";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ issue?: string; edit?: string }>;
+}) {
+  const { issue, edit } = await searchParams;
+  return <Editor issue={issue} edit={edit} />;
 }
