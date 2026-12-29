@@ -30,10 +30,10 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run typecheck
+      - run: pnpm run build
       - run: pnpm test
       - name: Adapter, state, polling and isolated TLS checks
         run: node --test --test-concurrency=1 tests/b16-adapters.mjs tests/b16-state.mjs tests/b16-polling.mjs tests/b16-boundary.mjs
-      - run: pnpm run build
       - run: node tests/b16-graph.mjs --build
   verify:
     runs-on: ubuntu-latest

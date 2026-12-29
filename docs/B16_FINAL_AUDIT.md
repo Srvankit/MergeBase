@@ -1,5 +1,15 @@
 # B16 independent engineering audit · CP9
 
+## Hosted CI follow-up after 8393599
+
+The reported push and pull_request runs both passed the backend verify job. Both frontend jobs failed in `pnpm test` with 602/603 passing and zero skipped. The production homepage smoke test started `next start` before the workflow had run `pnpm run build`. Type generation alone supplies no production build. The HTTP 200 assertion at smoke.mjs line 41 received no response.
+
+> Error: Could not find a production build in the '.next' directory. Try building your app with 'next build' before starting the production server.
+
+Moved the single production build immediately after strict type checking and before historical tests. The focused suite and production graph scan follow in that order. All test assertions and the backend job are unchanged.
+
+An isolated Windows export of the committed frontend and contract started without `.next`. Node 24.14.1 and pnpm 11.25.0 installed frozen dependencies with scripts disabled using the local package store. Formatting, lint, type checking and 22/22 static pages passed. Historical tests passed 603/603 including production HTTP 200 for the homepage and marketplace, security headers, branding and milestone content. Focused tests passed 31/31. The build ID stayed unchanged through both suites. The graph check found zero reachable historical business fixtures and scanned 38 static and 263 server scripts. These reruns are part of the accepted 899 tests. Corrected hosted push and pull_request qualification remains pending.
+
 The product owner accepted CP1–CP9 with the ten limitations in X–Y. Git status and the 96-file inventory below describe the audit checkpoint. Local finalization adds four tracking paths to that inventory (`README.md`, `CHANGELOG.md`, `DEVELOPMENT_STATUS.md` and `docs/DEVELOPMENT_ROADMAP.md`) for 100 files in total. Hosted CI and Git integration remain pending. B17 has not started.
 
 ## A–D. Scope and baseline
