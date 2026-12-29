@@ -114,7 +114,9 @@
 .mb-hub details > * + * {
   margin-top: 12px;
 }
-.mb-hub :is(button[aria-pressed="true"], .mb-banner a) {
+.mb-hub.flow button.item[aria-pressed="true"],
+.mb-hub
+  :is(button[aria-pressed="true"], button[data-look="primary"], .mb-banner a) {
   background: var(--primary);
   color: var(--primary-foreground);
 }
@@ -325,4 +327,24 @@ html[data-quiet-motion] *::before {
   .mb-hub article button {
     min-height: 42px;
   }
+}
+
+.mb-hub.flow form {
+  display: grid;
+  gap: 14px;
+}
+.mb-hub.flow label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mb-hub.flow textarea {
+  border: 1px solid var(--input);
+  background: var(--background);
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 90px;
+}
+.mb-hub.flow :is(input, select, textarea) {
+  max-width: 100%;
 }

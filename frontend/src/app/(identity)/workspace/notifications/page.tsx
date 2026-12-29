@@ -1,4 +1,1 @@
-import { Hub } from "@/features/notifications/hub";
-export default function Page() {
-  return <Hub path={[]} inbox />;
-}
+export { Inbox as default } from "@/features/notifications/inbox";

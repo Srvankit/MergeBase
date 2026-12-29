@@ -7,7 +7,7 @@ import type {
 } from "@/services/contracts/hunter";
 import type { Account } from "@/services/contracts/identity";
 import { formatMoney } from "@/lib/money";
-import { usd } from "../workflows/policy";
+import type { Money } from "@/types/domain";
 export const base = "/workspace/hunter";
 export type Props = {
   data: Snapshot;
@@ -15,7 +15,8 @@ export type Props = {
   account: Account;
   run: (fn: () => void, message?: string) => void;
 };
-export const money = (amount: number) => formatMoney(usd(amount)) + " USD";
+export const money = (amount: number) =>
+  formatMoney({ minorUnits: amount, currency: "USD" } as Money) + " USD";
 export const reward = (w: Work) =>
   formatMoney(w.opportunity.bounty.reward) +
   " " +

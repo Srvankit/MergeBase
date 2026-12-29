@@ -52,7 +52,7 @@ class IdentityIT {
     private ObjectMapper mapper;
     private JdbcTemplate sql;
 
-    private void projectNotices() {
+    void projectNotices() {
         var worker=context.getBean(com.mergebase.notifications.application.Notifications.class);
         // Traverse to exhaustion and wrap once to include earlier timestamps from concurrent commits.
         for (int pass=0;pass<2;pass++) {
@@ -63,6 +63,10 @@ class IdentityIT {
 
     private final String paymentKey=Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32));
     @BeforeAll void start() {
+        startOn(0);
+    }
+
+    void startOn(int port) {
         var app=new SpringApplication(MergeBaseApplication.class);
         var properties=new HashMap<>(GatewayFixture.properties());
         properties.putAll(Map.of("MB_GITHUB_ENABLED","true","MB_GITHUB_CLIENT_ID","fixture",
@@ -77,7 +81,7 @@ class IdentityIT {
         app.setDefaultProperties(properties);
         app.addInitializers(c -> ((GenericApplicationContext)c).registerBean("isolated",GitHub.Transport.class,
                 () -> this::provider,definition -> definition.setPrimary(true)));
-        context=app.run("--spring.profiles.active=test","--server.port=0","--mergebase.origin="+ORIGIN);
+        context=app.run("--spring.profiles.active=test","--server.port="+port,"--server.address=127.0.0.1","--mergebase.origin="+ORIGIN);
         base="http://127.0.0.1:"+context.getEnvironment().getRequiredProperty("local.server.port")+"/api/v1";
         mapper=context.getBean(ObjectMapper.class);
         sql=context.getBean(JdbcTemplate.class);
@@ -95,6 +99,24 @@ class IdentityIT {
     }
 
     @AfterAll void close() { http.close(); if(context!=null) context.close(); }
+
+    GatewayFixture browserGateway() { return new GatewayFixture(sql,http,base,mapper); }
+
+    void restartBrowserApplication() {
+        String before=educationSnapshot();
+        context.close();
+        startOn(8080);
+        assertThat(educationSnapshot()).isEqualTo(before);
+    }
+
+    String browserCode(String challenge) { return browserCode(challenge,9081701); }
+    String browserCode(String challenge,int subject) {
+        if (!challenge.matches("[A-Za-z0-9_-]{43}")) throw new IllegalArgumentException();
+        String code=UUID.randomUUID().toString();
+        challenges.put(code,challenge);
+        users.put(code,"{\"id\":" + subject + ",\"type\":\"User\"}");
+        return code;
+    }
 
     private static Map<String,String> fields(String query) {
         var result=new HashMap<String,String>();
@@ -703,7 +725,7 @@ class IdentityIT {
         return new Browser(b.cookie,b.csrf,header(r,"ETag"));
     }
 
-    private Map<String,String> catalogue() throws Exception {
+    Map<String,String> catalogue() throws Exception {
         sql.queryForObject("SELECT test_curriculum()",Object.class);
         var result=new HashMap<String,String>();
         var page=check(send("/learning?limit=100",null,null),200);
@@ -2919,6 +2941,244 @@ class IdentityIT {
 
         @Test void hundredDollarAccounting() throws Exception { settleJourney(7367,false); }
 
+        void browserWork(java.io.BufferedReader from,java.io.PrintWriter to) throws Exception {
+            var p=project(7303);
+            funder(7403);
+            role(p.owner.browser,"Maintainer");
+            hunter(7503);
+            to.println(mapper.writeValueAsString(mapper.readTree(proposal(p.issue))));
+            for(int subject:new int[]{7403,7303,7403})to.println(browserCode(BrowserQualification.message(from),subject));
+            var fid=UUID.fromString(BrowserQualification.message(from));
+            check(payment(fid,UUID.randomUUID(),"confirmed",2756),202);
+            String bid=arenaId(fid,"read");
+            pulls.author="7503";
+            pulls.mergeTime=null;
+            pulls.mode="open";
+            pulls.head="a".repeat(40);
+            to.println(bid);
+            int phase=0;
+            for(int subject:new int[]{7503,7303,7503,7303,7503}) {
+                String oauth=BrowserQualification.message(from);
+                phase++;
+                if(phase==3) { pulls.mode="open";pulls.head="b".repeat(40); }
+                if(phase==4) pulls.mode="merged";
+                to.println(browserCode(oauth,subject));
+            }
+            assertThat(BrowserQualification.message(from)).isEqualTo("reviewed");
+            assertThat(finance(fid,"balances")).contains("obligation=-2505,payable=0");
+            projectReviews();
+            to.println("unsettled");
+            assertThat(BrowserQualification.message(from)).isEqualTo("invalidate");
+            var evidenceId=UUID.fromString(BrowserQualification.message(from));
+            synthetic(evidenceId,"invalidate");
+            assertThat(synthetic(evidenceId,"terminal")).isEqualTo(evidenceId);
+            to.println("invalidated");
+            assertThat(BrowserQualification.message(from)).isEqualTo("queue");
+            long window=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime())%60000L;
+            if(window>25000)Thread.sleep(60050-window);
+            var queueId=arena(6913,1);
+            String exclusive=arenaId(queueId,"read");
+            var holder=hunter(7120);
+            var behind=hunter(7121);
+            hunter(7122);
+            move(holder,exclusive,"claim",200);
+            to.println(exclusive);
+            to.println(browserCode(BrowserQualification.message(from),7122));
+            assertThat(BrowserQualification.message(from)).isEqualTo("waiting");
+            move(behind,exclusive,"join",200);
+            move(holder,exclusive,"withdraw",200);
+            sweep();
+            assertThat(eligibility(behind,exclusive)).isEqualTo("waiting");
+            assertThat(arenaId(queueId,"counts")).isEqualTo("0:1:1");
+            to.println("offered");
+            assertThat(BrowserQualification.message(from)).isEqualTo("claimed");
+            assertThat(arenaId(queueId,"counts")).isEqualTo("1:0:1");
+            var race=arenaId(arena(6908,0),"read");
+            move(hunter(7111),race,"claim",200);
+            to.println(race);
+            assertThat(BrowserQualification.message(from)).isEqualTo("expired");
+            var timed=arena(6907,1);
+            String timedId=arenaId(timed,"read");
+            var first=hunter(7110);
+            move(first,timedId,"claim",200);
+            to.println(timedId);
+            assertThat(BrowserQualification.message(from)).isEqualTo("joined");
+            move(first,timedId,"withdraw",200);
+            sweep();
+            assertThat(arenaId(timed,"counts")).isEqualTo("0:1:0");
+            to.println("reserved");
+            assertThat(BrowserQualification.message(from)).isEqualTo("elapsed");
+            arenaId(timed,"expire");
+            to.println("expired");
+            assertThat(BrowserQualification.message(from)).isEqualTo("exceptions");
+            restartBrowserApplication();
+            var payer=funder(6406);
+            for(int n=6304;n<=6306;n++) {
+                var source=project(n);
+                var reviewer=role(source.owner.browser,"Maintainer");
+                String path=approve(payer,source,reviewer);
+                if(n==6304) { failedAttempt(payer,path);continue; }
+                var intent=initiate(payer,path);
+                if(n==6305)check(payment(intent,UUID.randomUUID(),"unknown",2756),202);
+                else {
+                    check(post(tagged(reviewer,path+"/consent"),path+"/consent",verdict("Revoked")),200);
+                    check(payment(intent,UUID.randomUUID(),"confirmed",2756),202);
+                    assertThat(finance(intent,"read")).matches("confirmed:(source|authority|continuity):0:1:0:.*");
+                }
+            }
+            to.println("ready");
+            to.println(browserCode(BrowserQualification.message(from),6406));
+            assertThat(BrowserQualification.message(from)).isEqualTo("governance");
+            for(int n=6310;n<=6311;n++){
+                var source=project(n);
+                var reviewer=role(source.owner.browser,"Maintainer");
+                var sponsor=funder(n+100);
+                String path=PROPOSE+"/"+submit(sponsor,source);
+                to.println(browserCode(BrowserQualification.message(from),n));
+                assertThat(BrowserQualification.message(from)).isEqualTo("decided");
+                var view=check(send(path+"/consent",sponsor.cookie,null),200);
+                assertThat(view.toString()).contains(n==6310?"Denied":"Revoked");
+                assertThat(post(tagged(sponsor,path+"/consent"),path+"/funding",FUND).statusCode()).isIn(403,409,412,422);
+                to.println("refused");
+            }
+            var quarantined=project(6603);
+            var old=funder(6705);
+            var current=funder(6706);
+            var maintainer=role(quarantined.owner.browser,"Maintainer");
+            var failed=failedAttempt(old,approve(old,quarantined,maintainer));
+            var active=initiate(current,approve(current,quarantined,maintainer));
+            check(payment(active,UUID.randomUUID(),"confirmed",2756),202);
+            to.println(arenaId(active,"read"));
+            assertThat(BrowserQualification.message(from)).isEqualTo("restrict");
+            check(payment(failed,UUID.randomUUID(),"confirmed",2756),409);
+            assertThat(browse("category=funded&limit=100").toString()).doesNotContain(quarantined.issue);
+            to.println("restricted");
+            assertThat(BrowserQualification.message(from)).isEqualTo("late");
+            var late=journey(7304);
+            var attemptId=submitAttempt(late);
+            arenaId(late.fid,"due");
+            sweep();
+            to.println(browserCode(BrowserQualification.message(from),7304));
+            assertThat(BrowserQualification.message(from)).isEqualTo("rejected");
+            var history=revisions(late);
+            assertThat(history.size()).isOne();
+            assertThat(history.get(0).get("id").asString()).isEqualTo(attemptId);
+            assertThat(history.get(0).get("review").toString()).contains("reject");
+            assertThat(arenaId(late.fid,"counts")).isEqualTo("1:0:0");
+            to.println("retained");
+            var hidden=project(6811);
+            var reader=funder(6810);
+            String key="discover-"+hidden.issue;
+            check(post(tagged(reader,LIB),LIB,mapper.writeValueAsString(Map.of("saved",List.of(key),"recent",List.of(key),"view","grid"))),200);
+            to.println(key);
+            to.println(browserCode(BrowserQualification.message(from),6810));
+            assertThat(BrowserQualification.message(from)).isEqualTo("suspend");
+            inspect(hidden,"suspend");
+            check(send(MARKET+"/"+key,null,null),404);
+            to.println("suspended");
+        }
+
+        void browserRecruitment(java.io.BufferedReader from,java.io.PrintWriter to) throws Exception {
+            var owner=company("8720");
+            var org=create(owner.sid,"notice-recruit",UUID.randomUUID());
+            manage("verification",org,null,"verified",1);
+            var other=create(owner.sid,"other-studio",UUID.randomUUID());
+            manage("verification",other,null,"verified",1);
+            var recipient=publishedHunter("8721");
+            String slug=alias(recipient);
+            to.println("ready");
+            to.println(browserCode(BrowserQualification.message(from),8720));
+            assertThat(BrowserQualification.message(from)).isEqualTo("sent");
+            projectNotices();
+            String root="/organizations/"+org;
+            assertThat(page(owner.browser,root+"/interests").size()).isOne();
+            assertThat(page(owner.browser,"/organizations/"+other+"/interests").size()).isZero();
+            String notices="/me/notifications?filter=Recruitment";
+            assertThat(page(recipient,notices).size()).isOne();
+            publish(recipient,false);
+            assertThat(page(recipient,notices).size()).isZero();
+            publish(recipient,true);
+            assertThat(page(recipient,notices).size()).isOne();
+            // Keep the multi-actor fixture inside the ordinary participant request budget.
+            long window=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime())%60000L;
+            if(window>15000)Thread.sleep(60050-window);
+            var group=root+"/collections";
+            var people=new java.util.ArrayList<Browser>();
+            for(int n=8731;n<=8734;n++){
+                var person=publishedHunter(""+n);
+                people.add(person);
+                var list=page(owner.browser,group+"?filter=kind=comparison").get(0);
+                check(post(recruitmentTag(owner.browser,list.get("validator").asString()),group,
+                    mapper.writeValueAsString(Map.of("action","compare","slug",alias(person)))),200);
+            }
+            to.println("full");
+            assertThat(BrowserQualification.message(from)).isEqualTo("hidden");
+            consent(people.getFirst(),1,false);
+            assertThat(page(owner.browser,group+"?filter=kind=comparison").get(0).get("candidates").size()).isEqualTo(3);
+            to.println("reduced");
+            assertThat(BrowserQualification.message(from)).isEqualTo("replaced");
+            assertThat(page(owner.browser,group+"?filter=kind=comparison").get(0).get("candidates").size()).isEqualTo(4);
+            to.println("delivered");
+            to.println(browserCode(BrowserQualification.message(from),8721));
+            assertThat(BrowserQualification.message(from)).isEqualTo("withdrawn");
+            assertThat(page(recipient,notices).size()).isZero();
+            assertThat(page(owner.browser,root+"/interests").size()).isZero();
+            var fresh=page(owner.browser,root+"/talent?filter=slug="+slug).get(0);
+            check(post(recruitmentTag(owner.browser,fresh.get("validator").asString()),root+"/interests",introduction(slug)),409);
+            to.println("excluded");
+            var member=company("8740");
+            var seat=manage("enroll",org,member.uid,"recruiter",0);
+            to.println(browserCode(BrowserQualification.message(from),8740));
+            assertThat(BrowserQualification.message(from)).isEqualTo("revoke");
+            manage("remove",org,seat,null,1);
+            assertThat(seats(member,"").size()).isZero();
+            to.println("removed");
+        }
+
+        void browserDecisions(java.io.BufferedReader from,java.io.PrintWriter to) throws Exception {
+            var gateway=browserGateway();
+            var contested=journey(7361);
+            var disputed=UUID.fromString(arenaId(contested.fid,"read"));
+            var dispute=UUID.fromString(resolutionFixture(disputed,"open",null));
+            var officer=new ResolutionProbe(context,gateway,disputed,"acknowledge",UUID.randomUUID());
+            String before=finance(contested.fid,"balances");
+            controlledAction(from,to,officer,"disputes",dispute,"acknowledge","Inquiry received");
+            assertThat(resolutionFixture(dispute,"ack",null)).isEqualTo("open:2:true");
+            assertThat(finance(contested.fid,"balances")).isEqualTo(before);
+            var j=journey(7367);
+            String first=submitAttempt(j);
+            check(decide(j,first,"changes"),200);
+            String revised=attempt(j).replace("}",",\"previous\":\""+first+"\",\"updatedFrom\":\""+pulls.head+"\"}");
+            pulls.head="b".repeat(40);
+            String id=check(post(tagged(j.lin,j.path),j.path,revised),200).get("id").asString();
+            pulls.mode="merged";
+            check(decide(j,id,"accept"),200);
+            var rows=revisions(j);
+            assertThat(rows.size()).isEqualTo(2);
+            String review=rows.get(0).get("review").get("id").asString();
+            UUID bid=UUID.fromString(arenaId(j.fid,"due"));
+            var judge=new ResolutionProbe(context,gateway,bid,"resolve",UUID.randomUUID());
+            var financeOp=new ResolutionProbe(context,gateway,bid,"reserve",UUID.randomUUID());
+            var evidence=Map.of("reason","Only qualifying solution","review",review,"tie",false,
+                "findings",Map.of(review,List.of("Compiled and met immutable criterion one")));
+            var winner=judge.internal("resolve",bid,resolutionTag(bid),evidence,UUID.randomUUID());
+            controlledAction(from,to,financeOp,"settlements",winner.id(),"reserve","Verified payable");
+            assertThat(finance(j.fid,"balances")).contains("obligation=0,payable=-10000");
+            to.println("verified");
+        }
+
+        private void controlledAction(java.io.BufferedReader from,java.io.PrintWriter to,ResolutionProbe probe,
+                String area,UUID target,String task,String reason) throws Exception {
+            String tag=probe.report(area,target).get("fields").get("tag").asString();
+            to.println(mapper.writeValueAsString(Map.of("area",area,"target",target,"tag",tag,"reason",reason,
+                "cookie",probe.controlledBrowserCookie())));
+            UUID key=UUID.fromString(BrowserQualification.message(from));
+            to.println(probe.controlledDecision(task,target,tag,reason,key));
+            assertThat(BrowserQualification.message(from)).isEqualTo("confirmed");
+            int replay=task.equals("reserve")?probe.reserve(target,tag,key,0):probe.acknowledge(target,tag,key);
+            assertThat(replay).isEqualTo(200);
+        }
+
         private void settleJourney(int n,boolean contradiction) throws Exception {
             var j=journey(n);
             int reward=n==7367?10000:2505,fee=n==7367?1000:251;
@@ -3950,7 +4210,7 @@ class IdentityIT {
             recordState(pid,"expire");
             check(payment(id,event,"confirmed",11000),202);
             assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=0,obligation=0,payable=0,unallocated=-11000");
-            refresh(p,"ok");
+            withEarlierDeliveriesLocked(()->refresh(p,"ok"));
             check(payment(id,event,"confirmed",11000),202);
             assertThat(finance(id,"balances")).isEqualTo("clearing=11000,deferred_fee=-1000,obligation=-10000,payable=0,unallocated=0");
         }
@@ -4452,7 +4712,7 @@ class IdentityIT {
                 check(post(tagged(reviewer,path),path,verdict("Granted")),200);
                 var history=recordState(pid,"history");
                 var period=recordState(pid,"period");
-                refresh(p,mode);
+                withEarlierDeliveriesLocked(()->refresh(p,mode));
                 check(send(path,b.cookie,null),404);
                 var interrupted=recordState(pid,"period");
                 assertThat(interrupted).isNotEqualTo(period);

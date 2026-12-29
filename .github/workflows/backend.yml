@@ -3,6 +3,38 @@ name: Backend verification
 permissions:
   contents: read
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      MB_BOUNDED_BUILD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run build
+      - run: pnpm test
+      - name: Adapter, state, polling and isolated TLS checks
+        run: node --test --test-concurrency=1 tests/b16-adapters.mjs tests/b16-state.mjs tests/b16-polling.mjs tests/b16-boundary.mjs
+      - run: node tests/b16-graph.mjs --build
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25

@@ -1,6 +1,7 @@
 # Run in a fresh PowerShell process. Only the cluster created here is managed.
-param([switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
+param([switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[switch]$BrowserIdentity,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
 $ErrorActionPreference = 'Stop'
+if ($BrowserIdentity -and ($Historical -or $MigrationOnly -or $Focused)) { throw 'Use BrowserIdentity by itself.' }
 function New-RandomPassword {
     $bytes = New-Object byte[] 32
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -14,7 +15,9 @@ function Invoke-Checked($program, [string[]]$arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$program failed ($LASTEXITCODE)" }
 }
 # Reject libpq overrides before any process can connect outside this cluster.
-if (Get-ChildItem Env: | Where-Object { $_.Name -match '^(PG|MB_)' }) {
+if (Get-ChildItem Env: | Where-Object {
+    $_.Name -match '^(PG|MB_)' -and !($BrowserIdentity -and $_.Name -in @('MB_TLS_CERT','MB_TLS_KEY'))
+}) {
     throw 'Use a fresh shell without PG or MB_ variables for isolated integration.'
 }
 Set-Location "$PSScriptRoot\..\backend"
@@ -71,7 +74,10 @@ try {
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
         $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 25,0 }
         $upgradeIndex = 0
-        $baseline = $profileName -eq 'test'
+        # Browser qualification uses the fresh complete schema. The default verification
+        # path still exercises every historical upgrade and contention rehearsal.
+        if ($BrowserIdentity) { $counts = 25,0 }
+        $baseline = $profileName -eq 'test' -and !$BrowserIdentity
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
             $b02 = $profileName -eq 'test' -and $expected -eq 2
@@ -192,6 +198,11 @@ try {
     $env:MB_MIGRATION_PASSWORD = $null
     $env:MB_DB_PASSWORD = $testApp
     if ($MigrationOnly) { return }
+    if ($BrowserIdentity) {
+        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
+            '-Dit.test=BrowserQualification','failsafe:integration-test','failsafe:verify')
+        return
+    }
     $env:MB_CHECK_WINDOWS = 'true'
     if ($Focused) {
         Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
