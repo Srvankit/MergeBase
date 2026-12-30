@@ -1,0 +1,15 @@
+**
+!frontend/
+!frontend/package.json
+!frontend/operations.json
+!frontend/server/**
+!frontend/node_modules/**
+!frontend/.next/**
+!frontend/public/**
+frontend/.next/cache
+frontend/.next/dev
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.log

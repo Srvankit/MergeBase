@@ -3,3 +3,4 @@ next-env.d.ts
 pnpm-lock.yaml
 out
 coverage
+.cache/b17-render-*/*.json

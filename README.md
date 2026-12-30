@@ -1,10 +1,14 @@
 # MergeBase
 
+## B17 local engineering acceptance
+
+All 36 milestones are implemented. [PR #49](https://github.com/Srvankit/MergeBase/pull/49) integrated the accepted B17 candidate into develop. The feature, pull request and develop checks passed. See the [hosted evidence](docs/B17_VERIFICATION.md#hosted-integration-evidence) and [current branch comparison](https://github.com/Srvankit/MergeBase/compare/main...develop). Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. See [CP10 acceptance](docs/B17_PRODUCT_OWNER_ACCEPTANCE.md) and the [release gates](docs/B17_EXTERNAL_PREREQUISITES.md).
+
 ## B16 frontend API cutover
 
 The application now uses authoritative backend APIs. If the backend is unavailable, the interface reports that state without substituting historical fixtures. Financial processing remains simulated.
 
-The product owner accepted CP1–CP9 after the [independent local audit](docs/B16_FINAL_AUDIT.md) passed with documented limitations. Hosted CI, Git integration and production qualification remain pending. B17 has not started. Earlier milestone entries describe their respective checkpoints.
+The product owner accepted CP1–CP9 after the [independent local audit](docs/B16_FINAL_AUDIT.md) passed with documented limitations. Earlier milestone entries describe their respective checkpoints.
 
 ## B14 recruitment
 

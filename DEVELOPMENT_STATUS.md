@@ -1,10 +1,14 @@
-# Development status · 2026-12-29
+# Development status · 2026-12-30
+
+## B17 local release qualification
+
+Local implementation through CP8 is complete with outstanding release gates. [Implementation evidence](docs/B17_IMPLEMENTATION_REPORT.md) and [verification register](docs/B17_VERIFICATION.md) track the local candidate. Firefox 1586 and all four authenticated engines passed the funding journey. V0026 and the coordinated native regression address the recorded deadlock. The first-key layout shift is corrected. V11 passed local measurement and timeout triage under the owner clarification. Early cold presentation exceeded 200 ms. Representative V27 qualification remains blocked. [CP9 source audit](docs/B17_FINAL_AUDIT.md) completed. Signed independent evidence remains outstanding. [CP10 acceptance](docs/B17_PRODUCT_OWNER_ACCEPTANCE.md) is complete with documented external blockers. All 36 milestones are implemented. [PR #49](https://github.com/Srvankit/MergeBase/pull/49) integrated the accepted B17 candidate into develop. The feature, pull request and develop checks passed. See the [hosted evidence](docs/B17_VERIFICATION.md#hosted-integration-evidence) and [current branch comparison](https://github.com/Srvankit/MergeBase/compare/main...develop). Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. No release state, public deployment or real financial activation is authorized.
 
 ## B16 frontend API cutover
 
 Implementation complete. The product owner accepted CP1–CP9. The [independent engineering audit](docs/B16_FINAL_AUDIT.md) passed locally with documented limitations. All 120/120 requirements, 15/15 authoritative journeys and 899/899 unique automated tests passed. Both P2 findings were resolved. No mandatory findings remain open.
 
-Hosted CI, Git integration and production release qualification remain pending. B17 has not started. Its handoff retains all ten limitations in the audit, including simulated finances and external provider and gateway provisioning.
+The B16 handoff retains all ten limitations in the audit, including simulated finances and external provider and gateway provisioning.
 
 ## B15 notifications and oversight
 

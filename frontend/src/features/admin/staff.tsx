@@ -219,7 +219,9 @@ function Expiry({ scope, at }: { scope: Scope; at: string }) {
 export function Staff() {
   const staff = useSyncExternalStore(
     () => () => {},
-    () => location.origin === "https://127.0.0.1:3443",
+    () =>
+      location.origin ===
+      (process.env.NEXT_PUBLIC_MB_STAFF ?? "https://127.0.0.1:3443"),
     () => false,
   );
   return (

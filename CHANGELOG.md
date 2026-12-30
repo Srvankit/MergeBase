@@ -1,5 +1,9 @@
 # Changelog
 
+## B17 · Local candidate accepted, integration pending
+
+Added release configuration safeguards, isolated recovery and rollback drills, artifact inventories, browser diagnostics and the V0026 financial lock-order correction. CP9 closed three low-severity findings. [CP10 acceptance](docs/B17_PRODUCT_OWNER_ACCEPTANCE.md) preserves 904 unique automated passes and all external gates. No release or live payments authorized.
+
 ## B16 frontend API cutover
 
 Connected participant and staff workflows to separate HTTPS boundaries and authoritative API adapters. Added authorization invalidation, uncertain command recovery and production fixture checks. CP9 tightened cookie attribute validation and added frontend verification to CI. The [local audit](docs/B16_FINAL_AUDIT.md) passed with documented limitations.

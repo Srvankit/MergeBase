@@ -21,7 +21,7 @@ final class IdentityConfig {
             default -> throw invalid();
         };
         String origin=env.getRequiredProperty("mergebase.origin");
-        if (env.matchesProfiles("production") || !origin.matches("https?://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?"))
+        if (env.matchesProfiles("production","staging") ? (!env.containsProperty("MB_DOMAIN") || !origin.equals("https://app."+env.getProperty("MB_DOMAIN"))) : !origin.matches("https?://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?"))
             throw invalid();
         int port=URI.create(origin).getPort();
         if (port==0 || port>65535) throw invalid();

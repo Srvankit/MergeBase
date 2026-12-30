@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-[F17](F17_BACKEND_PREPARATION_REPORT.md) closed the frontend roadmap. The [B-series plan](BACKEND_DEVELOPMENT_ROADMAP.md) has progressed through B16. CP1–CP9 are complete and accepted with [documented limitations](B16_FINAL_AUDIT.md). Hosted CI, Git integration and production qualification remain pending. B17 has not started. Earlier plans below are historical.
+[Frontend](F17_BACKEND_PREPARATION_REPORT.md) 18/18 complete. [Backend](BACKEND_DEVELOPMENT_ROADMAP.md) 17/17 prior milestones complete. All 36 milestones are implemented. [PR #49](https://github.com/Srvankit/MergeBase/pull/49) integrated the accepted B17 candidate into develop. The feature, pull request and develop checks passed. See the [hosted evidence](B17_VERIFICATION.md#hosted-integration-evidence) and [current branch comparison](https://github.com/Srvankit/MergeBase/compare/main...develop). At the develop checkpoint, main integration was pending. Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. See [CP10 acceptance](B17_PRODUCT_OWNER_ACCEPTANCE.md). Only count 36 integrated milestones after both required merges and history verification. Earlier plans below are historical.
 
 ## F15 review and proposed F16 audit order
 
