@@ -2,7 +2,7 @@
 
 ## B17 local engineering acceptance
 
-F00–F17 and B00–B16 account for 35 integrated milestones. B17 completes local implementation of the 36th. The product owner accepted the local candidate after CP9. Git integration and hosted B17 CI are pending. Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. See [CP10 acceptance](docs/B17_PRODUCT_OWNER_ACCEPTANCE.md) and the [release gates](docs/B17_EXTERNAL_PREREQUISITES.md).
+All 36 milestones are implemented. [PR #49](https://github.com/Srvankit/MergeBase/pull/49) integrated the accepted B17 candidate into develop. The feature, pull request and develop checks passed. See the [hosted evidence](docs/B17_VERIFICATION.md#hosted-integration-evidence) and [current branch comparison](https://github.com/Srvankit/MergeBase/compare/main...develop). Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. See [CP10 acceptance](docs/B17_PRODUCT_OWNER_ACCEPTANCE.md) and the [release gates](docs/B17_EXTERNAL_PREREQUISITES.md).
 
 ## B16 frontend API cutover
 

@@ -2,7 +2,7 @@
 
 [CP10 acceptance](B17_PRODUCT_OWNER_ACCEPTANCE.md) records owner acceptance of the local work only. All pending gates below remain binding.
 
-Read alongside [planned methods](B17_VERIFICATION_PLAN.md), [safeguards](B17_RELEASE_SAFEGUARDS.md) and [external gates](B17_EXTERNAL_PREREQUISITES.md). Each pending, failed or blocked row withholds its tier and higher states. V22 applies everywhere. Historical V19 through V21 require fresh candidate evidence. D and SG prefixes extend across each slash. Local evidence means Windows, controlled services, disposable PostgreSQL and synthetic actors. A local pass covers only the stated scope.
+Read alongside [planned methods](B17_VERIFICATION_PLAN.md), [safeguards](B17_RELEASE_SAFEGUARDS.md) and [external gates](B17_EXTERNAL_PREREQUISITES.md). Each pending, failed or blocked row withholds its tier and higher states. V22 applies everywhere. V19 through V21 distinguish the local candidate from hosted evidence. D and SG prefixes extend across each slash. Local evidence means Windows, controlled services, disposable PostgreSQL and synthetic actors. A local pass covers only the stated scope.
 
 Evidence locations by method include [implementation and test totals](B17_IMPLEMENTATION_REPORT.md), [security](B17_SECURITY_QUALIFICATION.md), [deployment](B17_DEPLOYMENT_GUIDE.md), [database](B17_DATABASE_RECOVERY.md), [operations](B17_OBSERVABILITY_RUNBOOK.md), [timings](B17_PERFORMANCE_REPORT.md), [browser and accessibility](B17_BROWSER_QUALIFICATION.md), [promotion and incidents](B17_RELEASE_RUNBOOK.md).
 
@@ -22,13 +22,13 @@ Evidence locations by method include [implementation and test totals](B17_IMPLEM
 | V12 | A | R12 Reliability · BP40/B01 / Restart evidence → failure and recovery rehearsal | D04/08 | SG06/07/20 | D04/08 platform, local | Implemented, verification pending | V0026 resolved the recorded inversion in a coordinated regression. Final WebKit 502 GET during deliberate restart recovered. Earlier aggregate 5xx unclassified. Command interruption, service and PG restart, parked work and rollback probes. Full tier failure drill pending. |
 | V13 | A | R13 Browsers · B16 RG04 / Chrome signed in → authenticated matrix | D10 | SG14/24 | D10 QA, local | Passed locally | J01-15 completed on all four engines with funding 202. Browser record retains Firefox 1572 failure, 1586 success and WebKit read interruption. |
 | V14 | A | R14 Accessibility · F15/B16 UX / Sampled checks → systematic visual and semantics review | D10 | SG13 | D10 design, local | Implemented, verification pending | Eight keyboard checks, corrected skip link, visual and motion samples. Full manual contrast, device and AT checks outstanding. |
-| V15 | A | R15 Delivery · BP38 / Green builds → reproducible promotion controls | D11 | SG08/16 | D11 release admin, local | Implemented, verification pending | Workflow order and unsigned local manifest generation. Hosted exact-tree verification outstanding. |
+| V15 | A | R15 Delivery · BP38 / Green builds → reproducible promotion controls | D11 | SG08/16 | D11 release admin, local | Implemented, verification pending | Workflow order and unsigned local manifest generation. Hosted build and inventory checked below. Promotion denial evidence remains open. |
 | V16 | A | R16 Operations · BP40/B13 / Domain rules → named operational ownership | D13/15 | SG10/25 | D13 privacy lead, local | Implemented, verification pending | Release runbook desk exercise. Named incident team walkthrough pending. |
 | V17 | A | R17 Documentation · BP40 / Historic runbooks → versioned operator manual | D14 | SG06/07/17 | D14 docs owner, local | Blocked by external prerequisite | Runbooks prepared. Second independent operator walkthrough and signature missing. |
 | V18 | A | R18 Independent audit · BP40 / CP9 baseline → new release evidence | D14 | SG17/19/24 | D14 independent reviewer, local | Blocked by external prerequisite | [CP9 source audit](B17_FINAL_AUDIT.md) completed. Signed independent exact-tree review required. |
 | V19 | A | R18 CP9 / 899 unique, ten F14 groups, no failed or skipped cases | D14 | SG24 | Local isolated, existing tools | Passed locally | 904 unique passes including one new native test. See implementation report. Hosted execution remains separate. |
 | V20 | A | R13 CP9 / 15 journeys, 120 requirements, 80 widths/route pairs, 81 captures and 22 pages preserved | D10/14 | SG13/14/24 | Chrome, existing TLS and fixtures | Implemented, verification pending | Historical B16 register and current journeys. Four engines completed. CP9 sampled focus and capture inventory. Full independent comparison pending. |
-| V21 | A | R15 B16 CI / Build before tests, 634 frontend and clean graph | D11 | SG08/16 | Actions access | Blocked by external prerequisite | Historical green only. Candidate hosted graph and clean checkout required. |
+| V21 | A | R15 B16 CI / Build before tests, 634 frontend and clean graph | D11 | SG08/16 | Actions access | Passed for the B17 develop checkpoint | See hosted integration evidence below. Require new checks for later revisions. |
 | V22 | ALL | R08 B12 / No real transfers regardless of tier | D07 | SG04/22 | Every tier, no live keys | Approved deferred capability | Simulated paths only. Live transfer prohibited across all states. |
 | V23 | B | R04 BP38 / Promote signed digest and roll back without data loss | D01/02/11 | SG01/07/16 | Private staging, DNS, cert, registry | Blocked by external prerequisite | Local startup drill only. Signed promoted digest and staging rehearsal required. |
 | V24 | B | R05 BP40 / Meet approved RTO/RPO and role separation | D04 | SG05/06/10 | Staging, backup custody | Blocked by external prerequisite | Local PITR only. Production restore capacity, custody and timed objectives missing. |
@@ -77,3 +77,17 @@ Evidence locations by method include [implementation and test totals](B17_IMPLEM
 | SG25 | Escalate held decisions without adding operator powers or automatically replaying exhausted deliveries | D15 | Parked work and contradictory evidence exercise. No new release power or manual retry. | A withhold affected action |
 
 V11 alone changes disposition. V01-V10 and V12-V37 retain their evidence and gates. SG12 records cold failures alongside warm results. SG18 retains serialized execution and the 5 GiB floor. SG13, SG14 and SG24 retain separate browser, visual and unique regression records. No other safeguard or D01-D15 policy changes. Pending independent evidence still prevents promotion.
+
+## Hosted integration evidence
+
+At the [PR #49](https://github.com/Srvankit/MergeBase/pull/49) checkpoint, all 36 implementations were present on develop. Integration into main and final synchronization were pending. Both frontend and verify passed in each Backend verification run.
+
+|Trigger|Head SHA|Actions evidence|
+|---|---|---|
+|Feature push|0ddcf32e2b7224e0045e3296feca710ccb29ab67|[52697820770](https://github.com/Srvankit/MergeBase/actions/runs/52697820770)|
+|PR #49|0ddcf32e2b7224e0045e3296feca710ccb29ab67|[52698607285](https://github.com/Srvankit/MergeBase/actions/runs/52698607285)|
+|Develop push|488871462017eb899797b0d7aff2345fa12182c7|[52699125509](https://github.com/Srvankit/MergeBase/actions/runs/52699125509)|
+
+Feature logs show 26 then zero migrations applied, 67 unit and architecture cases, 198 native cases, 22 generated pages, 603 historical frontend tests and zero reachable fixture modules. Hosted bundle checks included dependency inventories and manifest checksums. These executions overlap the 904 local cases. Keep trusted local HTTPS and authenticated browser evidence separate. Unsigned checksums do not establish provenance.
+
+V21 applies to the tested candidate only. Check each later head and merge result independently. V29 and all remaining independent review, performance and operational gates still apply. No formal release state, deployment or real payments are authorized.
