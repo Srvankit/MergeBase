@@ -189,3 +189,22 @@ database ownership constitute correction authority.
 - D22. The inbox discloses only current relationships, including authorized terminal records. Reapply account, role, publication, consent version and organization checks before pagination. Temporary restriction removal can restore a current binding. No historical flag, response override or new operation exists.
 
 The [B14 independent audit](B14_FINAL_AUDIT.md) retains D1 through D22 without extending relationship authorization, the historical inbox, comparison persistence or public operations.
+
+## D02 managed staging · approved design
+
+- D1. Limit staging to intermittent availability and ₹0 monthly infrastructure spend.
+- D2. Evaluate Netlify Free first, Cloudflare Workers second, Render Free for Java and Neon Free PostgreSQL 17. Exclude Vercel Hobby pending independent eligibility evidence.
+- D3. Accept required provider branding temporarily on staging. Preserve F15 design.
+- D4. Isolate managed staging from B17 controlled deployment.
+- D5. Require authenticated forwarding, durable single-use requests and full application authorization before permitting public backend routing.
+- D6. Qualify managed PostgreSQL in isolation with unchanged historical migrations and restricted roles.
+- D7. Allow staging cold starts and delayed workers with durable recovery and authoritative deadlines.
+- D8. Block staff and privileged operations pending independent compliant authentication.
+- D9. Retain simulation only. Deny actions lacking independent financial authorization.
+- D10. Use separate staging GitHub OAuth and App registrations.
+- D11. Stop on quota exhaustion. No paid fallback or automatic upgrade.
+- D12. Limit work to repository implementation and isolated verification. Provisioning and deployment require separate action.
+
+See [D02 design and verification register](D02_MANAGED_STAGING.md). D13 approved V0027 for a migration-owned operational nonce table and restricted atomic reservation with bounded cleanup. Keep the 53 business tables separate.
+
+D14 approved independent local credential-free builds and temporary pinned Netlify tooling. Keep projects private and unlinked. Withhold uploads pending proof of signing-key isolation, including packaging, aliases and rollback. Cloudflare remains the fallback.

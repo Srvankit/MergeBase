@@ -6,6 +6,13 @@ const files = fs
   .readdirSync(root, { recursive: true })
   .filter((f) => /\.tsx?$/.test(f))
   .map((f) => f.replaceAll("\\", "/"));
+// Traverse server-side imports from Route Handlers with the same fixture checks.
+for (const file of fs.readdirSync(path.resolve("server"), {
+  recursive: true,
+})) {
+  if (file.endsWith(".mjs"))
+    files.push("../server/" + file.replaceAll("\\", "/"));
+}
 const graph = new Map();
 for (const file of files) {
   const source = ts.createSourceFile(

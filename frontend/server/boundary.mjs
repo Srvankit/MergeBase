@@ -18,7 +18,7 @@ export function match(realm, method, path) {
     (r) => r.realm === realm && r.method === method && r.pattern.test(path),
   )?.id;
 }
-const inbound = [
+export const inbound = [
   "accept",
   "content-type",
   "x-csrf-token",

@@ -21,7 +21,7 @@
   "database": {
     "host": "db.${MB_STAGE}.internal",
     "tls": "verify-full",
-    "migrations": 26
+    "migrations": 27
   },
   "workers": [
     "competition",
