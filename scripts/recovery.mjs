@@ -36,11 +36,11 @@ function rehearse(bin,dir,port) {
  assert.equal(realpathSync(sql("postgres","show data_directory")),realpathSync(join(dir,"data")));
  assert.equal(sql("postgres","show listen_addresses"),"127.0.0.1");
  const tables=sql(source,"select tablename from pg_tables where schemaname='mergebase' order by 1").split(/\r?\n/);
- assert.ok(tables.length===56 && tables.includes('test_effect') && tables.includes('test_fault') && tables.includes('flyway_schema_history') && tables.every(t=>/^[a-z_0-9]+$/.test(t)));
+ assert.ok(tables.length===57 && tables.includes('ingress_nonce') && tables.includes('test_effect') && tables.includes('test_fault') && tables.includes('flyway_schema_history') && tables.every(t=>/^[a-z_0-9]+$/.test(t)));
  const snapshot=db=>{
  const q=tables.map(t=>"select '"+t+"',count(*),md5(coalesce(string_agg(md5(to_jsonb(t)::text),'' order by md5(to_jsonb(t)::text)),'')) from mergebase."+t+" t").join(" union all ");
  const result=sql(db,q+" order by 1");
- assert.equal(sql(db,"select count(*) from mergebase.flyway_schema_history where success"),"26");
+ assert.equal(sql(db,"select count(*) from mergebase.flyway_schema_history where success"),"27");
  assert.equal(sql(db,"select count(*) from (select journal_id from mergebase.posting group by journal_id having sum(signed_minor)<>0 or count(*)<>2) s"),"0");
  return result;
  };
@@ -63,10 +63,10 @@ function rehearse(bin,dir,port) {
  assert.equal(sql("mergebase_dev","select count(*) from mergebase.posting"),"0");
  sql("postgres","alter database mergebase_dev rename to mergebase_staging");
  for(const suffix of ["owner","app"]) sql("postgres","alter role mergebase_dev_"+suffix+" rename to mergebase_staging_"+suffix);
- assert.equal(sql("mergebase_staging","select count(*) from pg_tables where schemaname='mergebase'"),"54");
+ assert.equal(sql("mergebase_staging","select count(*) from pg_tables where schemaname='mergebase'"),"55");
  assert.equal(sql("mergebase_staging","select count(*) from pg_tables where schemaname='mergebase' and tablename in ('test_effect','test_fault')"),"0");
  const result=sql("mergebase_staging","select current_schema(),current_user,count(*),has_schema_privilege('mergebase','CREATE'),has_table_privilege('mergebase.posting','UPDATE') from mergebase.flyway_schema_history where success","mergebase_staging_app",process.env.MB_DEV_APP);
- if(result!=="mergebase|mergebase_staging_app|26|f|f")throw Error("Renamed grants");
+ if(result!=="mergebase|mergebase_staging_app|27|f|f")throw Error("Renamed grants");
  assert.equal(sql("mergebase_staging","select nspowner::regrole::text from pg_namespace where nspname='mergebase'"),"mergebase_staging_owner");
  console.log("B17 isolated bootstrap rename and restricted grants passed");
 }

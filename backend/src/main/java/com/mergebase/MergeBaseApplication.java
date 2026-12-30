@@ -16,6 +16,10 @@ public class MergeBaseApplication {
             Database.migrate(System.getenv());
             return;
         }
-        SpringApplication.run(MergeBaseApplication.class, args);
+        var application=new SpringApplication(MergeBaseApplication.class);
+        if(com.mergebase.foundation.api.Managed.enabled()) {
+            application.setDefaultProperties(java.util.Map.of("spring.config.additional-location","classpath:/managed.properties"));
+        }
+        application.run(args);
     }
 }

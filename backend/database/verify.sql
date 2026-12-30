@@ -1,18 +1,40 @@
 \set ON_ERROR_STOP on
 -- Read-only assertions for either restricted runtime. No role switching.
 SELECT current_database(), current_user, current_schema(), current_setting('server_version');
-DO $$
+\if :{?managed_database}
+-- Explicit, read-only verification of an isolated bootstrap or renamed database.
+SELECT 1 / (current_database() = :'managed_database' AND
+            current_database() IN ('mergebase_dev','mergebase_staging'))::int;
+DO $managed$
+BEGIN
+    IF (SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IS NOT NULL) <> 27
+       OR (SELECT count(*) FROM pg_tables WHERE schemaname='mergebase') <> 55
+       OR to_regclass('mergebase.test_effect') IS NOT NULL
+       OR to_regclass('mergebase.test_fault') IS NOT NULL THEN
+        RAISE EXCEPTION 'Unexpected managed database inventory';
+    END IF;
+END $managed$;
+\else
+DO $local$
 BEGIN
     IF current_database() NOT IN ('mergebase_dev','mergebase_test')
-       OR current_user <> current_database() || '_app'
+       OR has_database_privilege(CASE current_database() WHEN 'mergebase_dev'
+              THEN 'mergebase_test' ELSE 'mergebase_dev' END,'CONNECT') THEN
+        RAISE EXCEPTION 'Unsafe local database identity';
+    END IF;
+END $local$;
+\endif
+DO $$
+BEGIN
+    IF current_user <> current_database() || '_app'
        OR current_schema() IS DISTINCT FROM 'mergebase'
        OR current_setting('server_version_num')::int / 10000 <> 17
        OR EXISTS (SELECT FROM pg_roles r WHERE rolname=current_user AND
           (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
            OR EXISTS (SELECT FROM pg_auth_members WHERE member=r.oid)))
        OR has_database_privilege(current_database(),'CREATE,TEMP')
-       OR has_database_privilege(CASE current_database() WHEN 'mergebase_dev'
-              THEN 'mergebase_test' ELSE 'mergebase_dev' END,'CONNECT')
+       OR EXISTS (SELECT FROM pg_database WHERE datname <> current_database()
+                  AND datname LIKE 'mergebase_%' AND has_database_privilege(oid,'CONNECT'))
        OR has_schema_privilege('mergebase','CREATE')
        OR has_schema_privilege('public','CREATE,USAGE')
        OR has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')
@@ -69,6 +91,14 @@ BEGIN
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0024')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0025')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0026')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0027')
+       OR has_table_privilege('ingress_nonce','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+       OR has_any_column_privilege('ingress_nonce','SELECT,INSERT,UPDATE,REFERENCES')
+       OR NOT has_function_privilege('reserve_ingress(text,text,text,bytea,bigint)','EXECUTE')
+       OR (SELECT tableowner FROM pg_tables WHERE schemaname='mergebase' AND tablename='ingress_nonce') IS DISTINCT FROM current_database()||'_owner'
+       OR NOT EXISTS (SELECT FROM pg_proc p WHERE p.oid='reserve_ingress(text,text,text,bytea,bigint)'::regprocedure
+            AND p.proowner::regrole::text=current_database()||'_owner' AND p.prosecdef
+            AND NOT EXISTS (SELECT FROM aclexplode(p.proacl) WHERE grantee=0))
        OR has_any_column_privilege('notification','SELECT,INSERT,UPDATE')
        OR has_any_column_privilege('notification_preference','SELECT,INSERT,UPDATE')
        OR has_table_privilege('candidate','SELECT,INSERT,UPDATE,DELETE')

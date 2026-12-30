@@ -1,0 +1,17 @@
+[build]
+  command = "node server/check-managed.mjs && pnpm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24.14.1"
+  PNPM_VERSION = "11.25.0"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    Netlify-CDN-Cache-Control = "no-store"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

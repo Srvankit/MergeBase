@@ -36,6 +36,7 @@ jobs:
         run: node --test --test-concurrency=1 tests/b16-adapters.mjs tests/b16-state.mjs tests/b16-polling.mjs tests/b16-boundary.mjs
       - run: node tests/b16-graph.mjs --build
       - run: node --test --test-concurrency=1 tests/b17-authority.mjs tests/b17-release.mjs
+      - run: node --test --test-concurrency=1 tests/d02-managed.mjs tests/d14-isolation.mjs
       - run: node ../scripts/artifacts.mjs frontend "$RUNNER_TEMP/frontend-bundle"
   verify:
     runs-on: ubuntu-latest
@@ -86,7 +87,7 @@ jobs:
           app=$MB_TEST_APP
           unset MB_DEV_APP MB_DEV_OWNER MB_TEST_APP MB_TEST_OWNER POSTGRES_PASSWORD
           export SPRING_PROFILES_ACTIVE=test
-          for count in 26 0; do
+          for count in 27 0; do
             MB_MIGRATION_PASSWORD="$owner" java -jar target/mergebase.jar migrate | grep -Fx "Migration validated. Applied $count"
           done
           PGPASSWORD="$owner" docker exec -i -e PGPASSWORD "$db" \

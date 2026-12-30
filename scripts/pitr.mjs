@@ -58,7 +58,7 @@ try {
  assert.equal(realpathSync(sql("show data_directory")),realpathSync(target));
  for(let n=0;n<40 && sql("select pg_is_in_recovery()")==="t";n++)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,250);
  assert.equal(sql("select to_regnamespace('recovery_before') is not null and to_regnamespace('recovery_after') is null and not pg_is_in_recovery()"),"t");
- assert.equal(sql("select count(*) from mergebase.flyway_schema_history where success"),"26");
+ assert.equal(sql("select count(*) from mergebase.flyway_schema_history where success"),"27");
  console.log("B17 PITR encrypted archive files",readdirSync(wal).length,"marker to shutdown ms",start-marked,"restore ms",Date.now()-start);
 }finally{
  if(existsSync(join(target,"postmaster.pid")))control(target,"stop");

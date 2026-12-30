@@ -26,6 +26,8 @@ public final class Release {
     }
     public static void validate(Map<String,String> env, boolean migration) {
         String stage=env.get("SPRING_PROFILES_ACTIVE");
+        boolean managed="managed-staging".equals(env.get("MB_DEPLOYMENT_MODE"));
+        if(env.containsKey("MB_DEPLOYMENT_MODE")) check(managed && "staging".equals(stage));
         if (!deployed(stage)) {
             check(!env.containsKey("MB_RELEASE_AUTHORIZATION") && !env.containsKey("MB_DB_CA")
                 && "simulation".equals(env.getOrDefault("MB_FINANCE_MODE","simulation")));
@@ -33,12 +35,16 @@ public final class Release {
         }
         try {
             String domain=env.get("MB_DOMAIN");
-            String app="https://app."+domain;
+            String app=managed?env.get("MB_PARTICIPANT_ORIGIN"):"https://app."+domain;
+            if(managed) Managed.validate(env,migration);
+            else {
             check(origin(app) && (stage+":"+domain).equals(env.get("MB_RELEASE_AUTHORIZATION")));
+            }
             check("simulation".equals(env.get("MB_FINANCE_MODE")));
-            check(("mergebase_"+stage).equals(env.get("MB_DATABASE")));
-            check(("db."+stage+".internal").equals(env.get("MB_DB_HOST")));
-            check(!env.containsKey("MB_DB_PORT") && !env.containsKey("MB_VERIFY_BASELINE"));
+            boolean bootstrap=managed && migration && "bootstrap:mergebase_dev".equals(env.get("MB_MIGRATION_APPROVAL"));
+            check((bootstrap?"mergebase_dev":"mergebase_"+stage).equals(env.get("MB_DATABASE")));
+            if(!managed) check(("db."+stage+".internal").equals(env.get("MB_DB_HOST")));
+            check((managed || !env.containsKey("MB_DB_PORT")) && !env.containsKey("MB_VERIFY_BASELINE"));
             Path ca=Path.of(env.get("MB_DB_CA"));
             check(ca.isAbsolute() && Files.isRegularFile(ca));
             try (var stream=Files.newInputStream(ca)) {
@@ -54,19 +60,21 @@ public final class Release {
             for(String key:List.of(migration?"MB_MIGRATION_PASSWORD":"MB_DB_PASSWORD","MB_IDENTITY_PROOF","MB_OPERATOR_PROOF"))
                 uniqueKey(keys,env.get(key));
             if(migration) {
-                check(("migrate:"+stage).equals(env.get("MB_MIGRATION_APPROVAL")));
+                check(bootstrap || ("migrate:"+stage).equals(env.get("MB_MIGRATION_APPROVAL")));
                 return;
             }
             check(!env.containsKey("MB_MIGRATION_APPROVAL"));
+            if(!managed) {
             check("127.0.0.1".equals(env.get("MB_BIND_ADDRESS")) && !env.containsKey("MB_PORT"));
             check(app.equals(env.get("MB_FRONTEND_ORIGIN")) && ("https://staff."+domain).equals(env.get("MB_STAFF_ORIGIN")));
             check(("https://gateway."+domain).equals(env.get("MB_STAFF_ISSUER")));
+            }
             check((app+"/api/v1/oauth/callback").equals(env.get("MB_GITHUB_REDIRECT")));
             check(env.getOrDefault("MB_GITHUB_SCOPE","").isEmpty());
             check(env.get("MB_GITHUB_CLIENT_ID").matches("[A-Za-z0-9_-]{6,100}"));
             check(env.get("MB_GITHUB_CLIENT_SECRET").matches("[!-~]{20,256}") && keys.add(env.get("MB_GITHUB_CLIENT_SECRET")));
             check(env.get("MB_GH_APP_ID").matches("[1-9][0-9]{0,17}"));
-            for(String key:List.of("MB_STAFF_ENABLED","MB_GITHUB_ENABLED","MB_GH_APP_ENABLED",
+            for(String key:List.of("MB_GITHUB_ENABLED","MB_GH_APP_ENABLED",
                     "MERGEBASE_NOTIFICATIONS_SCHEDULED","MERGEBASE_COMPETITION_SCHEDULED","MERGEBASE_REPUTATION_SCHEDULED"))
                 check("true".equals(env.get(key)));
             check("INFO".equals(env.getOrDefault("MB_LOG_LEVEL","INFO")));
@@ -81,8 +89,11 @@ public final class Release {
                 uniqueKey(keys,pair[1]);
             }
             var factory=KeyFactory.getInstance("RSA");
-            var staff=(RSAKey)factory.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(env.get("MB_STAFF_PUBLIC_KEY"))));
+            if(!managed) check("true".equals(env.get("MB_STAFF_ENABLED")));
+            var staff=managed?null:(RSAKey)factory.generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(env.get("MB_STAFF_PUBLIC_KEY"))));
             var github=(RSAKey)factory.generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(env.get("MB_GH_PRIVATE_KEY"))));
+            check(github.getModulus().bitLength()>=2048);
+            if(managed) return;
             int size=staff.getModulus().bitLength();
             check(size>=2048 && size<=4096 && github.getModulus().bitLength()>=2048 && !staff.getModulus().equals(github.getModulus()));
         } catch(Exception invalid) {
