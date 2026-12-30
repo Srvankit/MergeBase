@@ -15,7 +15,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration(proxyBeanMethods = false)
 class HttpSecurityConfiguration {
     static CorsConfiguration cors(String origin) {
-        if (!com.mergebase.foundation.api.Release.origin(origin) && !origin.matches("https?://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?")) {
+        if (!(com.mergebase.foundation.api.Managed.enabled() && com.mergebase.foundation.api.Managed.site(origin)) && !com.mergebase.foundation.api.Release.origin(origin) && !origin.matches("https?://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?")) {
             throw new IllegalArgumentException("A single local frontend origin is required");
         }
         var config = new CorsConfiguration();

@@ -7,6 +7,7 @@ import { material, localTLS } from "./tls.mjs";
 export function deployment(env, build) {
   const { MB_STAGE: stage, MB_REALM: realm, MB_DOMAIN: domain } = env;
   if (
+    env.MB_DEPLOYMENT_MODE !== undefined ||
     !["staging", "production"].includes(stage) ||
     !["participant", "staff"].includes(realm) ||
     !/^(?:[a-z0-9][a-z0-9-]{0,60}[a-z0-9]\.)+[a-z]{2,24}$/.test(domain ?? "") ||

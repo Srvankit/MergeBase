@@ -1,6 +1,7 @@
 # Run in a fresh PowerShell process. Only the cluster created here is managed.
-param([switch]$FundingLock,[switch]$PointInTime,[switch]$Recovery,[switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[switch]$BrowserIdentity,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
+param([switch]$Ingress,[switch]$FundingLock,[switch]$PointInTime,[switch]$Recovery,[switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[switch]$BrowserIdentity,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
 $ErrorActionPreference = 'Stop'
+if ($Ingress -and ($FundingLock -or $BrowserIdentity -or $Historical -or $Focused -or $Recovery -or $PointInTime -or $MigrationOnly)) { throw 'Use Ingress by itself.' }
 if ($FundingLock -and ($BrowserIdentity -or $Historical -or $Focused -or $Recovery -or $PointInTime -or $MigrationOnly)) { throw 'Use FundingLock by itself.' }
 if ($PointInTime -and (!$MigrationOnly -or $Historical -or $Focused -or $Recovery)) { throw 'Use PointInTime with MigrationOnly only.' }
 if ($BrowserIdentity -and ($Historical -or $MigrationOnly -or $Focused)) { throw 'Use BrowserIdentity by itself.' }
@@ -74,12 +75,12 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 26,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 27,0 }
         $upgradeIndex = 0
         # Browser qualification uses the fresh complete schema. The default verification
         # path still exercises every historical upgrade and contention rehearsal.
-        if ($FundingLock -or $BrowserIdentity -or $PointInTime) { $counts = 26,0 }
-        $baseline = $profileName -eq 'test' -and !$FundingLock -and !$BrowserIdentity -and !$PointInTime
+        if ($Ingress -or $FundingLock -or $BrowserIdentity -or $PointInTime) { $counts = 27,0 }
+        $baseline = $profileName -eq 'test' -and !$Ingress -and !$FundingLock -and !$BrowserIdentity -and !$PointInTime
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
             $b02 = $profileName -eq 'test' -and $expected -eq 2
@@ -88,7 +89,7 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 13) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14','b15','b17')[$upgradeIndex] }
+                if ($upgradeIndex -lt 14) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14','b15','b17','d02')[$upgradeIndex] }
                 $upgradeIndex++
             }
             $b15 = $expected -eq 1 -and $upgradeIndex -eq 13
@@ -195,6 +196,10 @@ try {
         $env:MB_MIGRATION_PASSWORD = $null
         Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U',"${database}_app",
             '-d',$database,'-f','database/verify.sql')
+        if ($Ingress -and $database -eq 'mergebase_dev') {
+            Invoke-Checked "$Bin\psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_dev_app',
+                '-d',$database,'-v','managed_database=mergebase_dev','-f','database/verify.sql')
+        }
         $env:PGPASSWORD = $null
     }
     $env:MB_MIGRATION_PASSWORD = $null
@@ -205,6 +210,44 @@ try {
         finally { $env:PGPASSWORD=$null }
     }
     if ($MigrationOnly) { return }
+    if ($Ingress) {
+        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','test-compile')
+        $env:PGPASSWORD=$testOwner
+        try {
+            $seed=@'
+DO $$
+BEGIN
+    IF current_database()<>'mergebase_test' OR current_user<>'mergebase_test_owner'
+       OR has_function_privilege('mergebase_dev_app','mergebase.reserve_ingress(text,text,text,bytea,bigint)','EXECUTE')
+       THEN RAISE EXCEPTION 'Unsafe isolated replay grants'; END IF;
+    INSERT INTO mergebase.ingress_nonce
+    SELECT 'cleanup','participant','v1',sha256(convert_to(i::text,'UTF8')),clock_timestamp()-interval '1 hour'
+    FROM generate_series(1,750) i;
+END $$;
+'@
+            $file=Join-Path $dir 'ingress.sql'
+            [IO.File]::WriteAllText($file,$seed,[Text.Encoding]::ASCII)
+            Invoke-Checked "$Bin/psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner','-d','mergebase_test','-v','ON_ERROR_STOP=1','-f',$file)
+        } finally { $env:PGPASSWORD=$null }
+        $vector = Invoke-Checked node @('../frontend/tests/d02-vector.mjs')
+        if ($vector.Count -ne 3) { throw 'Incomplete ephemeral test vector' }
+        $env:MB_DEPLOYMENT_MODE='managed-staging'
+        $env:MB_PARTICIPANT_SITE_ID='probe'
+        $env:MB_STAFF_SITE_ID='disabled'
+        $env:MB_PARTICIPANT_KEYS="v1:$($vector[0])"
+        $env:MB_STAFF_KEYS="v1:$($vector[1])"
+        $env:MB_API_ORIGIN='https://api.invalid'
+        $env:MB_PARTICIPANT_ORIGIN='https://participant.invalid'
+        $env:D02_PROBE=$vector[2]
+        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
+            '-Dit.test=ManagedIngressIT,ManagedHttpQualification','failsafe:integration-test','failsafe:verify')
+        $env:PGPASSWORD=$testOwner
+        try {
+            $remaining=Invoke-Checked "$Bin/psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner','-d','mergebase_test','-At','-c',"SELECT count(*) FROM mergebase.ingress_nonce WHERE deployment_id='cleanup'")
+            if ($remaining -ne '0') { throw 'Expired ingress rows remain' }
+        } finally { $env:PGPASSWORD=$null }
+        return
+    }
     if ($FundingLock) {
         Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
             '-Dit.test=IdentityIT*#governanceWaitsBeforeDispatchAuthority','failsafe:integration-test','failsafe:verify')
@@ -268,11 +311,20 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
     $env:PGPASSWORD=$testOwner
     try { Invoke-Checked "$Bin/psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner','-d','mergebase_test','-f','database/operations.sql') }
     finally { $env:PGPASSWORD=$null }
+    function Test-IngressRestart {
+        $env:PGPASSWORD=$testApp
+        try {
+            $query="SELECT mergebase.reserve_ingress('restart','participant','v1',decode(repeat('ac',32),'hex'),floor(extract(epoch from clock_timestamp()))::bigint)"
+            Invoke-Checked "$Bin/psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_app','-d','mergebase_test','-At','-c',$query)
+        } finally { $env:PGPASSWORD=$null }
+    }
+    if ((Test-IngressRestart) -ne 't') { throw 'Initial ingress reservation failed' }
     $noticeBefore = Get-NotificationState
     $before = Get-DurableState
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-l', "$dir\server.log", '-w', '-o',
         "-p $port -h 127.0.0.1 -c shared_buffers=32MB -c max_connections=20", 'start')
+    if ((Test-IngressRestart) -ne 'f') { throw 'Ingress reservation lost across restart' }
     if (!$noticeBefore -or $noticeBefore -cne (Get-NotificationState)) { throw "Notification restart mismatch" }
     if (!$before -or $before -cne (Get-DurableState)) { throw 'Restart snapshot mismatch' }
     Write-Output 'PostgreSQL restart snapshot matched'

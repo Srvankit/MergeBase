@@ -130,6 +130,7 @@ Source paths relative to frontend/src. Service chains use operationId from the d
 | app/(workflows)/requests/create/page.tsx | Page |
 | app/admin/[[...path]]/loading.tsx | Loading |
 | app/admin/[[...path]]/page.tsx | default or support |
+| app/api/v1/[...path]/route.ts | runtime, dynamic, GET, POST |
 | app/business/page.tsx | Page |
 | app/companies/[slug]/page.tsx | Page |
 | app/design-system/application/page.tsx | Page |

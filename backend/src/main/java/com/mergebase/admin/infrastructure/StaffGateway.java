@@ -34,7 +34,7 @@ final class StaffGateway {
         try {
             freshness=Integer.parseInt(env.getProperty("MB_STAFF_FRESH_SECONDS","120"));
             if (!Set.of("local","test","staging","production").contains(env.getActiveProfiles()[0]) || env.getActiveProfiles().length!=1
-                    || (env.matchesProfiles("production","staging") ? !origin.equals("https://staff."+env.getRequiredProperty("MB_DOMAIN")) : !origin.matches("https://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?"))
+                    || (env.matchesProfiles("staging") && "managed-staging".equals(env.getProperty("MB_DEPLOYMENT_MODE")) ? !"false".equals(enabled) : env.matchesProfiles("production","staging") ? !origin.equals("https://staff."+env.getRequiredProperty("MB_DOMAIN")) : !origin.matches("https://(localhost|127[.]0[.]0[.]1)(:[0-9]{1,5})?"))
                     || URI.create(origin).getPort()>65535 || URI.create(origin).getPort()==0
                     || freshness<30 || freshness>300) throw new IllegalArgumentException();
             if ("false".equals(enabled)) { decoder=null; return; }
