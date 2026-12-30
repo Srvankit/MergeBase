@@ -4,7 +4,8 @@ import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
-import { chromium } from "playwright-core";
+import { practice, observe, foreground } from "./b17-measure.mjs";
+import { chromium, webkit, firefox } from "playwright-core";
 import { localTLS } from "../server/tls.mjs";
 import { hosts, boundary } from "../server/boundary.mjs";
 
@@ -28,7 +29,15 @@ function render(req, res) {
     res.setHeader("Content-Type", "text/javascript");
     res.end(
       stripTypeScriptTypes(
-        readFileSync("src/services/api/" + match[1] + ".ts", "utf8"),
+        readFileSync("src/services/api/" + match[1] + ".ts", "utf8")
+          .replaceAll(
+            "process.env.NEXT_PUBLIC_MB_APP",
+            JSON.stringify("https://" + hosts.participant),
+          )
+          .replaceAll(
+            "process.env.NEXT_PUBLIC_MB_STAFF",
+            JSON.stringify("https://" + hosts.staff),
+          ),
       ),
     );
     return;
@@ -89,8 +98,20 @@ try {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([k]) => !k.startsWith("MB_")),
   );
-  browser = await chromium.launch({ channel: "chrome", headless: true, env });
+  const engine = process.env.B17_ENGINE ?? "chrome";
+  const options = { headless: true, env };
+  const launch = () =>
+    engine === "firefox" || engine === "webkit"
+      ? (engine === "firefox" ? firefox : webkit).launch({
+          ...options,
+          executablePath: process.env.B17_EXECUTABLE,
+        })
+      : chromium.launch({ ...options, channel: engine });
+  if (process.env.B17_COLD)
+    await practice(launch, "https://" + hosts.participant);
+  browser = await launch();
   const context = await browser.newContext();
+  const summary = observe(context, () => step);
   const page = await context.newPage();
   const origin = "https://" + hosts.participant;
   page.setDefaultTimeout(7000);
@@ -107,6 +128,14 @@ try {
       code,
       state: url.searchParams.get("state"),
     });
+    if (engine === "webkit" || engine === "firefox")
+      return route.fulfill({
+        contentType: "text/html",
+        body:
+          '<meta name="referrer" content="no-referrer"><script>location.replace(' +
+          JSON.stringify(origin + "/api/v1/oauth/callback?" + params) +
+          ")</script>",
+      });
     await route.fulfill({
       status: 302,
       headers: { location: origin + "/api/v1/oauth/callback?" + params },
@@ -128,8 +157,47 @@ try {
         Date.now() - started,
       );
   });
+  console.error("B17 engine", engine, browser.version());
+  let consoleErrors = 0;
+  page.on("pageerror", () => {
+    consoleErrors++;
+  });
   await page.goto(practiceList);
-  await button("Save").first().click();
+  if (engine === "firefox") {
+    const save = button("Save").first();
+    await save.waitFor({ state: "visible" });
+    console.error(
+      "B17 Firefox Save",
+      await button("Save").count(),
+      await save.evaluate((el) =>
+        [
+          el.tagName,
+          el.innerText === "Save",
+          !el.disabled,
+          el.getClientRects().length > 0,
+        ].join("/"),
+      ),
+      consoleErrors,
+    );
+  }
+  await button("Save")
+    .first()
+    .click()
+    .catch(async (error) => {
+      const flags = [
+        "intercepts pointer events",
+        "not stable",
+        "not visible",
+        "not enabled",
+        "outside of the viewport",
+      ].filter((reason) => error.message.includes(reason));
+      console.error(
+        "B17 guest diagnostics",
+        await button("Save").count(),
+        flags.join(","),
+      );
+      throw error;
+    });
   step = "guest save";
   await button("Remove from saved").waitFor();
   step = "guest reload";
@@ -573,26 +641,40 @@ try {
   const initialQuiet = await quiet.isChecked();
   await quiet.setChecked(!initialQuiet);
   let commits = 0;
-  const interception = await context.newCDPSession(page);
-  await interception.send("Fetch.enable", {
-    patterns: [
-      {
-        urlPattern: origin + "/api/v1/me/notifications/preferences",
-        requestStage: "Response",
+  const portable = engine === "firefox" || engine === "webkit";
+  let interception;
+  if (portable) {
+    await page.route(
+      prefRoute,
+      async (route) => {
+        const response = await route.fetch({ maxRetries: 0 });
+        if (response.ok()) commits++;
+        await route.abort("connectionreset");
       },
-    ],
-  });
-  interception.on(
-    "Fetch.requestPaused",
-    async ({ requestId, responseStatusCode }) => {
-      step = "preference response " + responseStatusCode;
-      if (responseStatusCode >= 200 && responseStatusCode < 300) commits++;
-      await interception.send("Fetch.failRequest", {
-        requestId,
-        errorReason: "ConnectionReset",
-      });
-    },
-  );
+      { times: 1 },
+    );
+  } else {
+    interception = await context.newCDPSession(page);
+    await interception.send("Fetch.enable", {
+      patterns: [
+        {
+          urlPattern: origin + "/api/v1/me/notifications/preferences",
+          requestStage: "Response",
+        },
+      ],
+    });
+    interception.on(
+      "Fetch.requestPaused",
+      async ({ requestId, responseStatusCode }) => {
+        step = "preference response " + responseStatusCode;
+        if (responseStatusCode >= 200 && responseStatusCode < 300) commits++;
+        await interception.send("Fetch.failRequest", {
+          requestId,
+          errorReason: "ConnectionReset",
+        });
+      },
+    );
+  }
   step = "submit preference";
   await button("Save preferences").click();
   await page
@@ -608,7 +690,7 @@ try {
   if (!(await muted.isChecked())) throw Error();
   if ((await quiet.isChecked()) === initialQuiet || commits !== 1)
     throw Error();
-  await interception.detach();
+  await interception?.detach();
   await page.goto(origin + "/marketplace?category=saved");
   await button("Remove from saved").waitFor();
   await page.goto(origin + "/workspace");
@@ -930,15 +1012,22 @@ try {
   await page.goto(origin + "/workspace/company");
   await page.getByRole("button", { name: /notice-recruit/ }).click();
   await button("Create collection").waitFor();
-  const cover = await context.newPage();
-  await cover.bringToFront();
-  process.stdout.write("\nB16:revoke\n");
-  if ((await read()) !== "removed") throw Error();
-  await page.bringToFront();
-  await cover.close();
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  if (process.env.B17_FOREGROUND) {
+    await foreground(page, async () => {
+      process.stdout.write("\nB16:revoke\n");
+      if ((await read()) !== "removed") throw Error();
+    });
+  } else {
+    const cover = await context.newPage();
+    await cover.bringToFront();
+    process.stdout.write("\nB16:revoke\n");
+    if ((await read()) !== "removed") throw Error();
+    await page.bringToFront();
+    await cover.close();
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+  }
   await page.getByText("No active memberships.").waitFor();
   if (await button("Create collection").count()) throw Error();
   await logout();
@@ -1020,6 +1109,7 @@ try {
   await page.goto(origin + "/workspace/funder");
   await page.getByText("Review proposal").first().click();
   const funding = await confirmAction("Initiate simulated funding", "/funding");
+  console.error("B17 funding HTTP", funding.status());
   const pending = await funding.json();
   if (pending.state !== "pending" || pending.amount.minorUnits !== 2756)
     throw Error();
@@ -1277,6 +1367,7 @@ try {
     await page.getByText("No opportunities on this page.").waitFor();
     if (await saved.count()) throw Error();
   }
+  summary();
 } catch (error) {
   console.error(error.name, error.stack?.match(/b16-spring.mjs:\d+/)?.[0]);
   console.error("B16 browser failure at " + step + " " + last);

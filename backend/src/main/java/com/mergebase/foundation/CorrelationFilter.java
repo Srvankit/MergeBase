@@ -26,14 +26,27 @@ final class CorrelationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        long start=System.nanoTime();
         String supplied = request.getHeader(HEADER);
         String id = supplied != null && UUID_TEXT.matcher(supplied).matches()
                 ? supplied : UUID.randomUUID().toString();
         response.setHeader(HEADER, id);
         request.setAttribute(HEADER, id);
         try (var ignored = MDC.putCloseable("correlationId", id)) {
-            chain.doFilter(request, response);
-            LOG.debug("Request completed status={}", response.getStatus());
+            boolean completed=false;
+            try {
+                chain.doFilter(request, response);
+                completed=true;
+            } finally {
+                int status=completed ? response.getStatus() : 500;
+                String path=request.getRequestURI();
+                String category=path.startsWith("/api/v1/hooks/") ? "hook" :
+                        path.startsWith("/api/v1/admin/") ? "staff" :
+                        path.startsWith("/actuator/") ? "health" : "participant";
+                if(LOG.isDebugEnabled() || "true".equals(System.getenv("MB_PRIVATE_METRICS")))
+                    LOG.info("event=request correlation={} category={} status={} elapsed_us={}",
+                            id,category,status,(System.nanoTime()-start)/1000);
+            }
         }
     }
 }

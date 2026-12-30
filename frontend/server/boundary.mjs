@@ -55,8 +55,8 @@ function validAttributes(cookie, realm) {
     ].every((required) => attributes.includes(required))
   );
 }
-export function boundary(realm, render, authorizeDecision) {
-  const host = hosts[realm];
+export function boundary(realm, render, authorizeDecision, deployment) {
+  const host = deployment?.host ?? hosts[realm];
   if (!Object.hasOwn(hosts, realm)) throw Error("Invalid realm");
   const cookies =
     realm === "staff" ? /^__Host-(staff|ops)=/ : /^__Host-(mb|flow)=/;
@@ -69,10 +69,21 @@ export function boundary(realm, render, authorizeDecision) {
     const path = req.url.split("?")[0];
     if (
       req.headers.host !== host ||
+      req.headersDistinct.host?.length !== 1 ||
+      req.headersDistinct.cookie?.length > 1 ||
       !path.startsWith("/") ||
       /[\\%]|\/\/|\/\.{1,2}(\/|$)/.test(path)
     )
       return fail(400);
+    if (deployment) {
+      for (const key of Object.keys(req.headers))
+        if (
+          /^(forwarded|x-forwarded-.*|x-decision-proof|x-middleware-.*)$/i.test(
+            key,
+          )
+        )
+          delete req.headers[key];
+    }
     if (!/^\/api(?:\/|$)/i.test(path)) return render(req, res);
     const id = match(realm, req.method, path);
     if (!id) return fail(404);
@@ -146,7 +157,7 @@ export function boundary(realm, render, authorizeDecision) {
           return fail(403);
         headers["x-decision-proof"] = proof;
       }
-      const upstream = request(
+      const upstream = (deployment?.request ?? request)(
         {
           hostname: "127.0.0.1",
           port: 8080,

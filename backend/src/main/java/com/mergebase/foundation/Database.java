@@ -22,7 +22,12 @@ public class Database {
     }
 
     static HikariDataSource open(String profile, Map<String,String> env, boolean migration, int size, int timeout) {
-        String db = name(profile);
+        boolean deployed=com.mergebase.foundation.api.Release.deployed(profile);
+        if(deployed) {
+            if(!profile.equals(env.get("SPRING_PROFILES_ACTIVE"))) throw new IllegalStateException("Profile mismatch");
+            com.mergebase.foundation.api.Release.validate(env,migration);
+        }
+        String db = deployed ? env.get("MB_DATABASE") : name(profile);
         String rawPort = env.getOrDefault("MB_DB_PORT", "5432");
         if (!rawPort.matches("[0-9]{1,5}")) throw new IllegalStateException("Invalid database port");
         int port = Integer.parseInt(rawPort);
@@ -34,7 +39,11 @@ public class Database {
             throw new IllegalStateException("Invalid database configuration or missing credential");
         }
         HikariConfig config = new HikariConfig();
-        config.setJdbcUrl("jdbc:postgresql://127.0.0.1:" + port + "/" + db
+        if(deployed) {
+            config.addDataSourceProperty("sslmode","verify-full");
+            config.addDataSourceProperty("sslrootcert", env.get("MB_DB_CA"));
+        }
+        config.setJdbcUrl("jdbc:postgresql://" + (deployed ? env.get("MB_DB_HOST") : "127.0.0.1") + ":" + port + "/" + db
                 + "?connectTimeout=3&socketTimeout=10&currentSchema=mergebase");
         config.setUsername(user);
         config.setPassword(secret);
@@ -50,8 +59,8 @@ public class Database {
                            rolcreaterole, has_schema_privilege('mergebase','CREATE'),
                            rolreplication OR rolbypassrls OR EXISTS
                               (SELECT FROM pg_auth_members WHERE member=pg_roles.oid),
-                           has_database_privilege(CASE current_database() WHEN 'mergebase_test'
-                               THEN 'mergebase_dev' ELSE 'mergebase_test' END, 'CONNECT'),
+                           EXISTS (SELECT FROM pg_database WHERE datname <> current_database()
+                               AND datname LIKE 'mergebase_%' AND has_database_privilege(oid,'CONNECT')),
                            has_database_privilege(current_database(),'CREATE,TEMP'),
                            has_schema_privilege('public','USAGE,CREATE'),
                            (SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname='mergebase')
@@ -67,9 +76,15 @@ public class Database {
                     throw new SQLException();
                 }
             }
+            if (!migration && !"mergebase_test".equals(db)) {
+                try (var guard = stmt.executeQuery("SELECT to_regclass('mergebase.test_effect') IS NULL"
+                        + " AND to_regclass('mergebase.test_fault') IS NULL")) {
+                    if (!guard.next() || !guard.getBoolean(1)) throw new SQLException();
+                }
+            }
             if (!migration) {
                 try (var rows = stmt.executeQuery(
-                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012','0013','0014','0015','0016','0017','0018','0019','0020','0021','0022','0023','0024','0025') AND NOT has_any_column_privilege('mergebase.notification','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.notification_preference','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.candidate','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.collection','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.collection_member','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.interest','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.recruitment_consent','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.evidence','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.developer_profile','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.refund','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.dispute','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.winner_decision','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.settlement','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.payout','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.submission','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.attempt','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.technical_review','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.claim','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.queue_entry','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.issue_request','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.library_item','SELECT,INSERT,UPDATE')"
+                        "SELECT count(*) FROM mergebase.flyway_schema_history WHERE success AND version IN ('0001','0002','0003','0004','0005','0006','0007','0008','0009','0010','0011','0012','0013','0014','0015','0016','0017','0018','0019','0020','0021','0022','0023','0024','0025','0026') AND NOT has_any_column_privilege('mergebase.notification','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.notification_preference','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.candidate','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.collection','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.collection_member','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.interest','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.recruitment_consent','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.evidence','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.developer_profile','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.refund','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.dispute','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.winner_decision','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.settlement','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.payout','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.submission','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.attempt','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.technical_review','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.claim','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.queue_entry','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.issue_request','SELECT,INSERT,UPDATE') AND NOT has_any_column_privilege('mergebase.library_item','SELECT,INSERT,UPDATE')"
                         + " AND NOT has_any_column_privilege('mergebase.funding','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.bounty','INSERT,UPDATE,SELECT')"
                         + " AND NOT has_any_column_privilege('mergebase.posting','INSERT,UPDATE,SELECT')"
@@ -106,7 +121,7 @@ public class Database {
                         + " AND has_function_privilege('mergebase.finish_event(uuid,uuid,text,integer)','EXECUTE')"
                         + " AND NOT has_table_privilege('mergebase.flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')"
                         + " AND NOT has_any_column_privilege('mergebase.flyway_schema_history','INSERT,UPDATE')")) {
-                    if (!rows.next() || rows.getInt(1)!=25) throw new SQLException();
+                    if (!rows.next() || rows.getInt(1)!=26) throw new SQLException();
                 }
             }
             return pool;
@@ -152,6 +167,8 @@ public class Database {
                 config.target("23");
             if ("b15".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
                 config.target("24");
+            if ("b17".equals(env.get("MB_VERIFY_BASELINE")) && "test".equals(env.get("SPRING_PROFILES_ACTIVE")))
+                config.target("25");
             String staff=env.getOrDefault("MB_OPERATOR_PROOF","");
             if (!staff.matches("[A-Za-z0-9+/=_-]{43,128}") || staff.equals(env.get("MB_IDENTITY_PROOF")))
                 throw new IllegalStateException("Independent operator capability required");
@@ -169,6 +186,21 @@ public class Database {
             var result = flyway.migrate();
             flyway.validate();
             System.out.println("Migration validated. Applied " + result.migrationsExecuted);
+        }
+    }
+
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="MB_PRIVATE_METRICS",havingValue="true")
+    PoolMonitor poolMonitor(HikariDataSource pool) { return new PoolMonitor(pool); }
+
+    record PoolMonitor(HikariDataSource pool) {
+        @org.springframework.scheduling.annotation.Scheduled(fixedDelay=1000)
+        public void sample() {
+            var mx=pool.getHikariPoolMXBean();
+            if(mx!=null) org.slf4j.LoggerFactory.getLogger(Database.class).info(
+                    "event=pool active={} limit={} waiting={} heap_used={}", mx.getActiveConnections(),
+                    pool.getMaximumPoolSize(),mx.getThreadsAwaitingConnection(),
+                    Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory());
         }
     }
 

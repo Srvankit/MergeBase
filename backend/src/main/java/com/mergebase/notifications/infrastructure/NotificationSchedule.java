@@ -13,5 +13,13 @@ final class NotificationSchedule {
     NotificationSchedule(Notifications notifications) { this.notifications=notifications; }
 
     @Scheduled(fixedDelay=60000)
-    void tick() { notifications.project(); }
+    void tick() {
+        boolean success=false;
+        try {
+            notifications.project();
+            success=true;
+        } finally {
+            org.slf4j.LoggerFactory.getLogger(getClass()).info("event=worker name=notifications success={}",success);
+        }
+    }
 }

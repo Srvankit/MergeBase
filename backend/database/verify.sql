@@ -68,6 +68,7 @@ BEGIN
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0023')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0024')
        OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0025')
+       OR NOT EXISTS (SELECT FROM flyway_schema_history WHERE success AND version='0026')
        OR has_any_column_privilege('notification','SELECT,INSERT,UPDATE')
        OR has_any_column_privilege('notification_preference','SELECT,INSERT,UPDATE')
        OR has_table_privilege('candidate','SELECT,INSERT,UPDATE,DELETE')

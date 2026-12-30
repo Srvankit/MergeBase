@@ -47,8 +47,8 @@ export async function exchange<T>(
   const here = scope.current().realm;
   const origin =
     here === "participant"
-      ? "https://localhost:3000"
-      : "https://127.0.0.1:3443";
+      ? (process.env.NEXT_PUBLIC_MB_APP ?? "https://localhost:3000")
+      : (process.env.NEXT_PUBLIC_MB_STAFF ?? "https://127.0.0.1:3443");
   requireValue(
     location.origin === origin &&
       realm === here &&
