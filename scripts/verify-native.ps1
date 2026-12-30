@@ -1,6 +1,8 @@
 # Run in a fresh PowerShell process. Only the cluster created here is managed.
-param([switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[switch]$BrowserIdentity,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
+param([switch]$FundingLock,[switch]$PointInTime,[switch]$Recovery,[switch]$Historical,[switch]$Focused,[switch]$MigrationOnly,[switch]$BrowserIdentity,[string]$Bin = 'C:\Program Files\PostgreSQL\17\bin')
 $ErrorActionPreference = 'Stop'
+if ($FundingLock -and ($BrowserIdentity -or $Historical -or $Focused -or $Recovery -or $PointInTime -or $MigrationOnly)) { throw 'Use FundingLock by itself.' }
+if ($PointInTime -and (!$MigrationOnly -or $Historical -or $Focused -or $Recovery)) { throw 'Use PointInTime with MigrationOnly only.' }
 if ($BrowserIdentity -and ($Historical -or $MigrationOnly -or $Focused)) { throw 'Use BrowserIdentity by itself.' }
 function New-RandomPassword {
     $bytes = New-Object byte[] 32
@@ -72,12 +74,12 @@ try {
         $env:MB_IDENTITY_PROOF = New-RandomPassword
         $env:SPRING_PROFILES_ACTIVE = $profileName
         $env:MB_MIGRATION_PASSWORD = if ($profileName -eq 'test') { $testOwner } else { $devOwner }
-        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 25,0 }
+        $counts = if ($profileName -eq 'test') { 3,2,3,4,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0 } else { 26,0 }
         $upgradeIndex = 0
         # Browser qualification uses the fresh complete schema. The default verification
         # path still exercises every historical upgrade and contention rehearsal.
-        if ($BrowserIdentity) { $counts = 25,0 }
-        $baseline = $profileName -eq 'test' -and !$BrowserIdentity
+        if ($FundingLock -or $BrowserIdentity -or $PointInTime) { $counts = 26,0 }
+        $baseline = $profileName -eq 'test' -and !$FundingLock -and !$BrowserIdentity -and !$PointInTime
         foreach ($expected in $counts) {
             if ($baseline) { $env:MB_VERIFY_BASELINE = 'true' }
             $b02 = $profileName -eq 'test' -and $expected -eq 2
@@ -86,7 +88,7 @@ try {
             if ($b03) { $env:MB_VERIFY_BASELINE = 'b03' }
             if ($expected -eq 4) { $env:MB_VERIFY_BASELINE = 'b04' }
             if ($expected -eq 1) {
-                if ($upgradeIndex -lt 12) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14','b15')[$upgradeIndex] }
+                if ($upgradeIndex -lt 13) { $env:MB_VERIFY_BASELINE = @('b05','b06','b07','b08','b08audit','b09','b10','b11','b12','b13','b14','b15','b17')[$upgradeIndex] }
                 $upgradeIndex++
             }
             $b15 = $expected -eq 1 -and $upgradeIndex -eq 13
@@ -197,7 +199,17 @@ try {
     }
     $env:MB_MIGRATION_PASSWORD = $null
     $env:MB_DB_PASSWORD = $testApp
+    if ($PointInTime) {
+        $env:PGPASSWORD=$admin
+        try { Invoke-Checked 'node' @("$PSScriptRoot/pitr.mjs",$Bin,$dir,"$port") }
+        finally { $env:PGPASSWORD=$null }
+    }
     if ($MigrationOnly) { return }
+    if ($FundingLock) {
+        Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
+            '-Dit.test=IdentityIT*#governanceWaitsBeforeDispatchAuthority','failsafe:integration-test','failsafe:verify')
+        return
+    }
     if ($BrowserIdentity) {
         Invoke-Checked '.\mvnw.cmd' @('-o','-B','-ntp','-Pnative-it','-DargLine=-Xmx256m -XX:ActiveProcessorCount=2',
             '-Dit.test=BrowserQualification','failsafe:integration-test','failsafe:verify')
@@ -253,6 +265,9 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
                 '-d','mergebase_test','-At','-c',$query)
         } finally { $env:PGPASSWORD=$null }
     }
+    $env:PGPASSWORD=$testOwner
+    try { Invoke-Checked "$Bin/psql.exe" @('-X','-w','-h','127.0.0.1','-p',"$port",'-U','mergebase_test_owner','-d','mergebase_test','-f','database/operations.sql') }
+    finally { $env:PGPASSWORD=$null }
     $noticeBefore = Get-NotificationState
     $before = Get-DurableState
     Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')
@@ -261,6 +276,12 @@ SELECT CASE WHEN test_stale_period() THEN jsonb_build_array(
     if (!$noticeBefore -or $noticeBefore -cne (Get-NotificationState)) { throw "Notification restart mismatch" }
     if (!$before -or $before -cne (Get-DurableState)) { throw 'Restart snapshot mismatch' }
     Write-Output 'PostgreSQL restart snapshot matched'
+    if ($Recovery) {
+        $env:PGPASSWORD=$admin
+        $env:MB_DEV_APP=$devApp
+        try { Invoke-Checked 'node' @("$PSScriptRoot/recovery.mjs",$Bin,$dir,"$port") }
+        finally { $env:PGPASSWORD=$env:MB_DEV_APP=$null }
+    }
 } finally {
     if (Test-Path "$dir\data\postmaster.pid") {
         Invoke-Checked "$Bin\pg_ctl.exe" @('-D', "$dir\data", '-m','fast','-w','stop')

@@ -1,0 +1,42 @@
+{
+  "status": "template-only",
+  "runtime": {
+    "frontend": "node:24",
+    "backend": "temurin:21",
+    "postgres": 17
+  },
+  "origins": {
+    "participant": "https://app.${MB_DOMAIN}",
+    "staff": "https://staff.${MB_DOMAIN}"
+  },
+  "ingress": {
+    "participant": "app.${MB_DOMAIN}",
+    "staff": "gateway.${MB_DOMAIN}",
+    "provider": "POST /api/v1/hooks/github",
+    "payment": "deny",
+    "private": "api.${MB_STAGE}.internal:8443",
+    "forward": "127.0.0.1:8080",
+    "monitor": "/actuator/health"
+  },
+  "database": {
+    "host": "db.${MB_STAGE}.internal",
+    "tls": "verify-full",
+    "migrations": 26
+  },
+  "workers": [
+    "competition",
+    "notifications",
+    "reputation",
+    "mirror"
+  ],
+  "recovery": {
+    "custody": "independent",
+    "encrypted": true,
+    "stagingDays": 14,
+    "productionDays": 30
+  },
+  "promotion": {
+    "manual": true,
+    "financialMode": "simulation"
+  }
+}

@@ -73,7 +73,11 @@ export function Shell({
   );
   return (
     <div className="public">
-      <a href="#main" className="sr-only focus:not-sr-only">
+      <a
+        href="#main"
+        tabIndex={0}
+        className="fixed top-3 left-3 z-(--floating) -translate-y-[calc(100%+2rem)] rounded-lg border bg-background px-4 py-2 focus:translate-y-0"
+      >
         Skip to content
       </a>
       <header className="sticky top-0 z-(--sticky) border-b bg-background">

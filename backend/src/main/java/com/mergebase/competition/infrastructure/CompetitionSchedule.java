@@ -13,5 +13,13 @@ final class CompetitionSchedule {
     CompetitionSchedule(Competition competition) { this.competition=competition; }
 
     @Scheduled(fixedDelay=60000)
-    void tick() { competition.sweep(); }
+    void tick() {
+        boolean success=false;
+        try {
+            competition.sweep();
+            success=true;
+        } finally {
+            org.slf4j.LoggerFactory.getLogger(getClass()).info("event=worker name=competition success={}",success);
+        }
+    }
 }

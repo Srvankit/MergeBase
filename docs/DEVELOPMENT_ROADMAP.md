@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-[F17](F17_BACKEND_PREPARATION_REPORT.md) closed the frontend roadmap. The [B-series plan](BACKEND_DEVELOPMENT_ROADMAP.md) has progressed through B16. CP1–CP9 are complete and accepted with [documented limitations](B16_FINAL_AUDIT.md). Hosted CI, Git integration and production qualification remain pending. B17 has not started. Earlier plans below are historical.
+[Frontend](F17_BACKEND_PREPARATION_REPORT.md) 18/18 complete. [Backend](BACKEND_DEVELOPMENT_ROADMAP.md) 17/17 prior milestones complete. F00–F17 and B00–B16 account for 35 integrated milestones. B17 completes local implementation of the 36th. The product owner accepted the local candidate after CP9. Git integration and hosted B17 CI are pending. Engineering, deployment and public-launch qualification remain withheld. Financial processing is simulation-only. See [CP10 acceptance](B17_PRODUCT_OWNER_ACCEPTANCE.md). Only count 36 integrated milestones after both required merges and history verification. Earlier plans below are historical.
 
 ## F15 review and proposed F16 audit order
 

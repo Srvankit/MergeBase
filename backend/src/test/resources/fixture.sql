@@ -397,7 +397,10 @@ $$;
 CREATE FUNCTION test_finance(fid uuid,mode text) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,mergebase,pg_temp AS $$
 BEGIN
-    IF mode='balances' THEN
+    IF mode='dispatch_count' THEN
+        RETURN (SELECT count(*)::text FROM audit_event WHERE action='funding.dispatch'
+            AND resource_key='funding:'||fid);
+    ELSIF mode='balances' THEN
         RETURN (SELECT string_agg(code||'='||balance,',' ORDER BY code) FROM (
             SELECT a.code,coalesce(sum(x.signed_minor),0) balance FROM ledger_account a
             LEFT JOIN (SELECT p.* FROM posting p JOIN journal j ON j.id=p.journal_id

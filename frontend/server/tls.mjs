@@ -1,7 +1,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { relative, isAbsolute, sep, resolve } from "node:path";
 import { X509Certificate, createPrivateKey } from "node:crypto";
-function material(name) {
+export function material(name) {
   const file = process.env[name];
   if (!file || !isAbsolute(file))
     throw Error("Supply an external absolute path for " + name);
@@ -14,14 +14,16 @@ function material(name) {
     throw Error("Keep TLS material outside the checkout");
   return readFileSync(path);
 }
-export function localTLS() {
+export function localTLS(host) {
   const cert = material("MB_TLS_CERT"),
     key = material("MB_TLS_KEY");
   const leaf = new X509Certificate(cert);
   if (
     !leaf.checkPrivateKey(createPrivateKey(key)) ||
-    !leaf.checkHost("localhost", { subject: "never" }) ||
-    !leaf.checkIP("127.0.0.1") ||
+    !(host
+      ? leaf.checkHost(host, { subject: "never", wildcards: false })
+      : leaf.checkHost("localhost", { subject: "never" }) &&
+        leaf.checkIP("127.0.0.1")) ||
     Date.now() < leaf.validFromDate.getTime() ||
     Date.now() >= leaf.validToDate.getTime()
   )

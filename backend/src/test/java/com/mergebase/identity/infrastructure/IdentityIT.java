@@ -4387,6 +4387,59 @@ class IdentityIT {
             check(post(tagged,url,FUND,key),404);
         }
 
+        @Test void governanceWaitsBeforeDispatchAuthority() throws Exception {
+            for (int round=0;round<2;round++) {
+                var p=project(19610+round);
+                var sponsor=funder(19620+round);
+                String path=approve(sponsor,p,role(p.owner.browser,"Maintainer"));
+                var current=tagged(sponsor,path+"/consent");
+                var key=UUID.randomUUID();
+                // Commit the command, then roll back only the dispatch transaction before I/O.
+                sql.update("INSERT INTO test_fault VALUES ('funding.dispatch')");
+                try { check(post(current,path+"/funding",FUND,key),503); }
+                finally { sql.update("DELETE FROM test_fault WHERE action='funding.dispatch'"); }
+                UUID fid=sql.queryForObject("SELECT id FROM command_receipt WHERE idem_key=?",UUID.class,key);
+                assertThat(finance(fid,"dispatch_count")).isEqualTo("0");
+                assertThat(finance(fid,"read")).startsWith("pending:clear:0:0:0:");
+                String token=sponsor.cookie.split("=")[1];
+                var proposalId=UUID.fromString(path.substring(PROPOSE.length()+1));
+                var tx=new org.springframework.transaction.support.TransactionTemplate(
+                        context.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+                var review=context.getBean(com.mergebase.bounties.application.Governance.class);
+                try (var executor=Executors.newSingleThreadExecutor()) {
+                    var dispatch=tx.execute(status->{
+                        // Same transaction boundary as review. Hold participant's account
+                        // and session before allowing the worker to enter finance_step.
+                        context.getBean(Identity.class).resolve(token,false).orElseThrow();
+                        var worker=executor.submit(()->sql.queryForObject(
+                                "SELECT finance_step(?,?,'dispatch',?)",Long.class,
+                                System.getenv("MB_IDENTITY_PROOF"),fid,UUID.randomUUID()));
+                        long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
+                        boolean blocked=false;
+                        while (!blocked && System.nanoTime()<end) {
+                            blocked=Boolean.TRUE.equals(sql.queryForObject("""
+                                SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted AND locktype='transactionid'
+                                    AND mode='ShareLock' AND pg_backend_pid()=ANY(pg_blocking_pids(pid)))
+                                """,Boolean.class));
+                            if (!blocked) java.util.concurrent.locks.LockSupport.parkNanos(10000000);
+                        }
+                        assertThat(blocked).as("dispatch must wait on the review account").isTrue();
+                        assertThat(review.review(token,proposalId).tag()).isEqualTo(current.tag);
+                        return worker;
+                    });
+                    assertThat(dispatch.get(6,TimeUnit.SECONDS)).isEqualTo(2756L);
+                }
+                assertThat(finance(fid,"read")).startsWith("pending:clear:0:0:0:");
+                assertThat(check(post(current,path+"/funding",FUND,key),202).get("id").asString()).isEqualTo(fid.toString());
+                assertThat(finance(fid,"dispatch_count")).isEqualTo("1");
+                var event=UUID.randomUUID();
+                check(payment(fid,event,"confirmed",2756),202);
+                check(payment(fid,event,"confirmed",2756),202);
+                assertThat(finance(fid,"read")).startsWith("confirmed:clear:1:3:0:");
+                assertThat(sql.queryForObject("SELECT id FROM command_receipt WHERE idem_key=?",UUID.class,key)).isEqualTo(fid);
+            }
+        }
+
         @Test void allocationRecovery() throws Exception {
             var p=project(6303);
             var a=funder(6405);
