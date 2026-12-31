@@ -40,7 +40,9 @@ Keep V0001–V0026 byte-preserved. Proposed inventory becomes 27 migrations, 53 
 
 ### Database and operations
 
-Use direct PostgreSQL 17 with exact unpooled Neon host, verified CA and verify-full. Bootstrap fresh restricted SQL identities in isolation using historical names, validate checksums and grants, drain sessions, rename roles and database to staging, then verify zero pending migrations and no elevated memberships or direct protected writes. Keep migration credentials out of runtime. Start with four connections, zero minimum idle and bounded reconnect. Native local tests cannot certify Neon privileges.
+Under CP09R the retained selector with migrate:staging permits validation only. It cannot initialize or advance an existing database. Future migrations need separately authorized policy. See the [D03 handover](MANUAL_DEPLOYMENT_MASTER_GUIDE.md#retained-verification).
+
+Use direct PostgreSQL 17 with exact unpooled Neon host, verified CA and verify-full. Bootstrap fresh restricted SQL identities in isolation using historical names, validate checksums and grants, retain the existing Neon names under D03-CP08 with MB_MANAGED_DB_IDENTITY=retained-bootstrap, then verify zero pending migrations and no elevated memberships or direct protected writes. Keep migration credentials out of runtime. Start with four connections, zero minimum idle and bounded reconnect. Native local tests cannot certify Neon privileges.
 
 Expose only minimal liveness, authenticated application ingress and POST /api/v1/hooks/github with independent raw-body signature verification and durable evidence. Keep the participant callback at /api/v1/oauth/callback with PKCE and state. Recover failed deliveries by checking recorded evidence and requesting redelivery through authorized GitHub controls. No continuous delivery guarantee.
 

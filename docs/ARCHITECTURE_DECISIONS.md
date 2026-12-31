@@ -208,3 +208,9 @@ The [B14 independent audit](B14_FINAL_AUDIT.md) retains D1 through D22 without e
 See [D02 design and verification register](D02_MANAGED_STAGING.md). D13 approved V0027 for a migration-owned operational nonce table and restricted atomic reservation with bounded cleanup. Keep the 53 business tables separate.
 
 D14 approved independent local credential-free builds and temporary pinned Netlify tooling. Keep projects private and unlinked. Withhold uploads pending proof of signing-key isolation, including packaging, aliases and rollback. Cloudflare remains the fallback.
+
+## D03-CP07 D1–D4 · approved for CP08
+
+CP09R limits retained migrate:staging authorization to read-only validation of the complete approved V0001–V0027 history. No retained initialization, repair or pending application. Future migrations require separate release policy approval.
+
+Retain mergebase_dev and its restricted _owner and _app roles in the isolated Neon staging project. Owner-role rename authority was unavailable. Explicit MB_MANAGED_DB_IDENTITY=retained-bootstrap selects this family only for ordinary managed staging. The selector conveys no authority. Require direct host authorization, verified TLS, staging profile, simulation, existing proofs and full privilege validation. Bootstrap remains empty-only without a selector. Preserve controlled identities, canonical staging and every historical migration. No live mutations or privilege changes. See [CP08](D03_NEON_IDENTITY_COMPATIBILITY_REPORT.md).

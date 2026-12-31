@@ -28,6 +28,8 @@ public final class Release {
         String stage=env.get("SPRING_PROFILES_ACTIVE");
         boolean managed="managed-staging".equals(env.get("MB_DEPLOYMENT_MODE"));
         if(env.containsKey("MB_DEPLOYMENT_MODE")) check(managed && "staging".equals(stage));
+        boolean retained=env.containsKey("MB_MANAGED_DB_IDENTITY");
+        if(retained) check(managed && "retained-bootstrap".equals(env.get("MB_MANAGED_DB_IDENTITY")));
         if (!deployed(stage)) {
             check(!env.containsKey("MB_RELEASE_AUTHORIZATION") && !env.containsKey("MB_DB_CA")
                 && "simulation".equals(env.getOrDefault("MB_FINANCE_MODE","simulation")));
@@ -42,7 +44,8 @@ public final class Release {
             }
             check("simulation".equals(env.get("MB_FINANCE_MODE")));
             boolean bootstrap=managed && migration && "bootstrap:mergebase_dev".equals(env.get("MB_MIGRATION_APPROVAL"));
-            check((bootstrap?"mergebase_dev":"mergebase_"+stage).equals(env.get("MB_DATABASE")));
+            check(!(retained && bootstrap));
+            check(((bootstrap || retained)?"mergebase_dev":"mergebase_"+stage).equals(env.get("MB_DATABASE")));
             if(!managed) check(("db."+stage+".internal").equals(env.get("MB_DB_HOST")));
             check((managed || !env.containsKey("MB_DB_PORT")) && !env.containsKey("MB_VERIFY_BASELINE"));
             Path ca=Path.of(env.get("MB_DB_CA"));

@@ -1,10 +1,10 @@
 # MergeBase manual deployment master guide
 
-Use this as the sole operating sequence. The D02 checkpoint notes are historical evidence. **Now proceed only with manual Free eligibility and private empty-site checks.** Every external action belongs to the owner. A canary upload, creation of application resources, repository connection and application deployment each need separate clearance. Do not upload MergeBase until private ingress, credential isolation and artifact parity are proved. No customer data, actual finance, dedicated infrastructure or custom domain.
+Use this as the sole operating sequence. The D02 checkpoint notes are historical evidence. **D03 live verification requires separate approval.** Every external action belongs to the owner. A canary upload, creation of application resources, repository connection and application deployment each need separate clearance. Do not upload MergeBase until private ingress, credential isolation and artifact parity are proved. No customer data, actual finance, dedicated infrastructure or custom domain.
 
 ## Git integration
 
-These are owner commands for later authorization, from repository root in PowerShell 7.2+ with Git and GitHub CLI. Stop at every failure or inventory difference. Record approvals and check remotes first. Baseline dcc9139a303d5e2d87f578aa4fc0d3cae0e96a55 excludes D02. The only deployment candidate is a separately approved full main SHA after both reviewed merges, passing Actions and source comparison. None is assigned yet.
+These are owner commands for later authorization, from repository root in Windows PowerShell 5.1 with Git and GitHub CLI. Stop at every failure or inventory difference. Record approvals and check remotes first. Baseline dcc9139a303d5e2d87f578aa4fc0d3cae0e96a55 excludes D02. The only deployment candidate is a separately approved full main SHA after both reviewed merges, passing Actions and source comparison. None is assigned yet.
 
 ```powershell
 $ErrorActionPreference='Stop'
@@ -100,7 +100,151 @@ git status -sb
 
 First four hashes must match, recovery remains 79d9b493b90f5a422bd9cff6bf6aaa668a49774d. If protected, stop for a permitted maintainer fast-forward. Never force. Check final push jobs before recording approval. Actions is validation only.
 
-## D03 — Accounts and names
+## D03 — Neon Free PostgreSQL 17
+
+### Retained verification
+
+CP09R applies to the existing populated staging database only. Live operations require separate authorization after reviewed integration, passing required CI and approval of the exact released main commit. Keep application traffic and workers stopped. No role or database rename, recreation, grant change, password reset, proof rotation, repair or bootstrap. Use Windows PowerShell 5.1 from the repository root in a new private session without transcripts or inherited PG/MB settings. Stop at any failed command or unexpected result. Use Java 21 and PostgreSQL 17 client tools.
+
+**1. Build and bind the endpoint.** From Neon → approved project → correct branch → Connect, turn pooling off and compare the direct hostname to the independent approval record. Never paste a connection string. Use an independently verified root PEM.
+
+```powershell
+$ErrorActionPreference='Stop'
+function Confirm-D03Exit { if ($LASTEXITCODE -ne 0) { throw "D03 command failed ($LASTEXITCODE)" } }
+$approved='<approved-main-full-sha>'
+if ((git rev-parse HEAD) -cne $approved -or (git status --porcelain -uall)) { throw 'Source mismatch' }
+Push-Location backend
+try {
+  .\mvnw.cmd -B -ntp -DskipTests package
+  Confirm-D03Exit
+} finally { Pop-Location }
+Get-FileHash backend/target/mergebase.jar -Algorithm SHA256
+$env:PGHOST='<direct-host-from-console>'
+if ($env:PGHOST -cne '<approved-direct-host>' -or $env:PGHOST -notmatch '^ep-[a-z0-9-]+([.][a-z0-9-]+)+[.]neon[.]tech$' -or $env:PGHOST -match '-pooler') { throw 'Endpoint mismatch' }
+$env:PGPORT='5432'
+$env:PGSSLMODE='verify-full'
+$env:PGSSLROOTCERT=(Resolve-Path -LiteralPath '<trusted-root-pem>').Path
+psql -X -W -v ON_ERROR_STOP=1 -U mergebase_dev_owner -d mergebase_dev -c "SELECT current_database(),current_user,current_setting('server_version'),ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()"
+Confirm-D03Exit
+```
+
+Require mergebase_dev, mergebase_dev_owner, PostgreSQL 17 and TLS true.
+
+**2. Backup before proceeding.** Confirm owner-only access, adequate space and encryption at rest on a separate protected volume. Keep role definitions, database permissions, search paths, default privileges and the existing vault backup separately. A logical dump does not capture all cluster configuration. If no current trusted archive exists, obtain backup authorization and run the creation block. Do not overwrite an existing backup. Stop if owner access cannot read the full database.
+
+```powershell
+$dump=Join-Path '<encrypted-owner-only-directory>' ('staging-'+[guid]::NewGuid()+'.dump')
+pg_dump -W -Fc -U mergebase_dev_owner -d mergebase_dev -f $dump
+Confirm-D03Exit
+Get-FileHash -LiteralPath $dump -Algorithm SHA256
+```
+
+Record the digest separately. For either archive verify freshness, origin and the independently recorded hash. Archive listing alone cannot prove restorability.
+
+```powershell
+$dump='<absolute-encrypted-archive-path>'
+if ((Get-FileHash -LiteralPath $dump -Algorithm SHA256).Hash -ne '<trusted-sha256>') { throw 'Backup mismatch' }
+pg_restore --list $dump | Out-Null
+Confirm-D03Exit
+```
+
+**3. Inspect the live inventory in a read-only transaction.** Run SQL inside the interactive owner session. Require 55 physical tables including history and ingress_nonce, no test fixtures, correct ownership and 27 successful approved versions. Compare the original migration evidence and ensure there is no concurrent administrative operation.
+
+```powershell
+psql -X -W -v ON_ERROR_STOP=1 -U mergebase_dev_owner -d mergebase_dev
+```
+
+```sql
+BEGIN READ ONLY;
+SELECT current_database(),current_user,datdba::regrole FROM pg_database WHERE datname=current_database();
+SELECT nspowner::regrole FROM pg_namespace WHERE nspname='mergebase';
+SELECT relkind,relowner::regrole,count(*) FROM pg_class WHERE relnamespace='mergebase'::regnamespace GROUP BY 1,2;
+SELECT proowner::regrole,prosecdef,count(*) FROM pg_proc WHERE pronamespace='mergebase'::regnamespace GROUP BY 1,2;
+SELECT rolname,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,
+  EXISTS(SELECT FROM pg_auth_members WHERE member=r.oid) AS member_of_other_role
+  FROM pg_roles r WHERE rolname IN ('mergebase_dev_owner','mergebase_dev_app');
+SELECT defaclobjtype,defaclacl FROM pg_default_acl WHERE defaclrole='mergebase_dev_owner'::regrole;
+SELECT count(*) FROM pg_tables WHERE schemaname='mergebase';
+SELECT rolname,rolsuper,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname='mergebase_bootstrap_admin';
+SELECT roleid::regrole,admin_option,inherit_option,set_option FROM pg_auth_members
+ WHERE member='mergebase_bootstrap_admin'::regrole;
+SELECT version,checksum,success FROM mergebase.flyway_schema_history ORDER BY installed_rank;
+ROLLBACK;
+\q
+```
+
+For the owner and runtime role query require two principals with all displayed flags false. Check that PUBLIC has no default function execution. Compare against the approved artifact and original migration evidence. Do not proceed on unexplained discrepancies. Use the existing distinct proof values throughout. The owner process must never inherit MB_DB_PASSWORD.
+
+**4. Validate the existing database.** Use the original vault values through masked prompts. The selector and migrate:staging authorize validation only. CP09R checks history and trusted resources without calling Flyway migrate. Zero is a verified outcome, never a guard after writes. Stop on missing, failed, changed, duplicate or pending versions. Future migrations need a separately reviewed release policy.
+
+```powershell
+function Read-D03PrivateValue([string]$Label) {
+  $secure=Read-Host $Label -AsSecureString
+  $ptr=[IntPtr]::Zero
+  $bytes=$null
+  try {
+    $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    $value=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+    try { $bytes=[Convert]::FromBase64String($value) } catch { throw 'Invalid private value format' }
+    if ($bytes.Length -ne 32 -or [Convert]::ToBase64String($bytes) -cne $value) { throw 'Expected canonical 32-byte Base64' }
+    return $value
+  } finally {
+    if ($null -ne $bytes) { [Array]::Clear($bytes,0,$bytes.Length) }
+    if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+    $secure.Dispose()
+    $value=$null
+  }
+}
+$env:SPRING_PROFILES_ACTIVE='staging'
+$env:MB_STAGE='staging'
+$env:MB_DEPLOYMENT_MODE='managed-staging'
+$env:MB_FINANCE_MODE='simulation'
+$env:MB_DATABASE='mergebase_dev'
+$env:MB_MANAGED_DB_IDENTITY='retained-bootstrap'
+$env:MB_DB_HOST=$env:PGHOST
+$env:MB_DB_PORT='5432'
+$env:MB_DB_SSLMODE='verify-full'
+$env:MB_DB_CA=$env:PGSSLROOTCERT
+$env:MB_RELEASE_AUTHORIZATION="managed-staging:$env:PGHOST"
+if (Test-Path Env:MB_DB_PASSWORD) { throw 'Use a clean migration session' }
+try {
+  $env:MB_MIGRATION_APPROVAL='migrate:staging'
+  $env:MB_MIGRATION_PASSWORD=Read-D03PrivateValue 'Existing owner password'
+  $env:MB_IDENTITY_PROOF=Read-D03PrivateValue 'Existing identity proof'
+  $env:MB_OPERATOR_PROOF=Read-D03PrivateValue 'Existing operator proof'
+  $result=java -Xmx224m -jar backend/target/mergebase.jar migrate
+  Confirm-D03Exit
+  if ($result -cnotcontains 'Migration validated. Applied 0') { throw 'Validation evidence missing' }
+  Write-Output 'Retained validation confirmed, zero applied'
+} finally {
+  $env:MB_MIGRATION_APPROVAL=$null
+  $env:MB_MIGRATION_PASSWORD=$null
+  $env:MB_IDENTITY_PROOF=$null
+  $env:MB_OPERATOR_PROOF=$null
+  $result=$null
+}
+```
+
+**5. Check runtime access and password format.** Use the same existing application password at both prompts. Never call the private helper without assignment or suppression. Close the shell afterwards because Java requires process-local plaintext and managed strings cannot be reliably erased.
+
+```powershell
+psql -X -W -v ON_ERROR_STOP=1 -v managed_database=mergebase_dev -U mergebase_dev_app -d mergebase_dev -f backend/database/verify.sql
+Confirm-D03Exit
+$null=Read-D03PrivateValue 'Existing runtime password'
+Write-Output 'Runtime SQL and password format passed'
+```
+
+**6. Administrative custody.** Owner evidence reports mergebase_bootstrap_admin has CREATEROLE and CREATEDB without PostgreSQL superuser, inherits and can SET neon_superuser without ADMIN, has ADMIN on mergebase_dev_app without INHERIT or SET and lacks known ADMIN on mergebase_dev_owner. Compare to the read-only inventory. Keep this principal under separate administrative vault access with recovery authority preserved. Exclude it from runtime, Render, frontend, migration configuration and all application credential stores. No deletion, password reset, membership revocation, role rename, privilege escalation or ownership transfer is required. Provider-specific retirement remains unqualified and needs separate review.
+
+**7. Close D03.** Record reviewed SHA and JAR digest, direct endpoint verification, TLS/version, encrypted backup digest, owner/ACL checks, Java validation with zero applied, runtime SQL result, format confirmation, custody and credential cleanup. Record no private values. Hand off the same database variables including the selector to the Render process table below. Supply MB_DB_PASSWORD and both existing proofs only through approved protected runtime settings. Never include owner password or migration approval. Full Spring, ingress, GitHub, resource and live recovery checks belong to later hosted qualification. D03 does not depend on Render availability.
+
+Restore only after explicit authorization to a fresh fenced target with matching roles, database-level permissions and settings. Prove restore authority and retain owners and ACLs. Repeat validation and D10 signer fencing, new key versions, replay rejection and reconciliation before reopening. Never assume a hosted recovery guarantee.
+
+### Separate fresh bootstrap only
+
+No fresh provisioning is part of D03. Only for a separately approved empty project follow the historical fresh provisioning section of [database notes](D02_DATABASE_AND_RECOVERY.md). The initial operation omits the selector, requires bootstrap:mergebase_dev and the empty schema, and applies 27. Never reuse bootstrap for existing staging. Canonical staging and controlled deployments keep their existing distinct identities.
+
+## D04 — Accounts and names
 
 Dashboard labels and plans can change. For **every** step verify ₹0, no billing method, no usage upgrades or paid add-ons, record remaining allowances before use and stop on any uncertainty. Even failed uploads/builds can consume quotas. Require MFA, owner-only access, password manager and private recovery codes. Never share passwords, tokens, environment dumps or private keys in chat, shell arguments, tickets or Git.
 
@@ -120,119 +264,6 @@ exports.handler = async () => ({
 5. Owner login must see marker and 204 at /.netlify/functions/probe. Signed-out clients must see neither across primary, immutable, aliases, assets and direct function URLs. Repeat without environment on a fresh deploy and expect owner 403. Check no build ran, no inheritance, no secret in logs, responses, downloads or other sites. Revoke token, retire probe and restrict old URLs. Any failure blocks application uploads. Success still requires an independently reviewed digest uploader preserving complete OpenNext functions, config, routes, headers, blobs and edge assets against a harmless dynamic fixture. Prove exact upload hashes and private paths. Static ZIP and [CLI --no-build](https://cli.netlify.com/commands/deploy/) alone are insufficient. Never use --secret-env with signing keys.
 
 If this fails assess [Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) separately. Require compatible OpenNext on exact Next version, separate [secret bindings](https://developers.cloudflare.com/workers/configuration/secrets/), Ed25519 interoperability, verified server HTTPS, stream and cookie parity, Access on all workers.dev and preview URLs, Free bundle limits and [10 ms CPU / 128 MB](https://developers.cloudflare.com/workers/platform/limits/). No port authorized. Vercel excluded until eligibility proven.
-
-## D04 — Neon Free PostgreSQL 17
-
-After independent authorization sign up at [Neon](https://neon.com/pricing), Console → New project → Free → PostgreSQL 17 → region near Render. No sample data. Review [roles](https://neon.com/docs/manage/roles) and [database ownership](https://neon.com/docs/manage/databases). Connect → disable pooling → copy only direct ep-…neon.tech host, admin name and maintenance database (normally neondb). No connection string in terminal. Store separate generated passwords and proofs in an encrypted owner vault. Use SQL-created ordinary roles. Stop if provider grants, TLS chain, version or ownership prevent the exact sequence. Avoid local provisioning scripts.
-
-Use a clean approved checkout, private PowerShell 7 session without transcripts, PostgreSQL 17 client and Java 21. Run each SQL block inside the preceding interactive psql then `\q`. Confirm expected results before continuing. CA is an independently verified current trusted root PEM. Never accept a server-supplied unverified root.
-
-```powershell
-$env:PGHOST='<direct-host>'
-$env:PGPORT='5432'
-$env:PGSSLMODE='verify-full'
-$env:PGSSLROOTCERT='C:\<protected>\root.pem'
-$admin='<provider-admin>'
-psql -X -W -v ON_ERROR_STOP=1 -U $admin -d neondb
-```
-
-```sql
-\conninfo
-SHOW server_version;
-SELECT ssl,version FROM pg_stat_ssl WHERE pid=pg_backend_pid();
-SELECT datname FROM pg_database WHERE datname LIKE 'mergebase%';
-SELECT rolname FROM pg_roles WHERE rolname LIKE 'mergebase%';
-```
-
-Require TLS and both name queries empty. Generate each password/proof from independent 32 random bytes encoded standard Base64. Enter via prompts. Stop on failure, including temporary membership requirements. Never promote the runtime.
-
-```sql
-SET password_encryption = 'scram-sha-256';
-CREATE ROLE mergebase_dev_owner LOGIN;
-CREATE ROLE mergebase_dev_app LOGIN;
-\password mergebase_dev_owner
-\password mergebase_dev_app
-CREATE DATABASE mergebase_dev OWNER mergebase_dev_owner;
-REVOKE ALL ON DATABASE mergebase_dev FROM PUBLIC;
-GRANT CONNECT ON DATABASE mergebase_dev TO mergebase_dev_app;
-\connect mergebase_dev
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-CREATE SCHEMA mergebase AUTHORIZATION mergebase_dev_owner;
-GRANT USAGE ON SCHEMA mergebase TO mergebase_dev_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE mergebase_dev_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER ROLE mergebase_dev_app IN DATABASE mergebase_dev SET search_path = mergebase;
-```
-
-Build the JAR before loading any secrets. These operator-only variables are required. Only the three masked inputs are secret. Keep identity/operator proofs stable across renames. No MB_DB_PASSWORD in this process.
-
-```powershell
-Push-Location backend
-try { .\mvnw.cmd -B -ntp -DskipTests package
-  if ($LASTEXITCODE) { throw 'Package failed' }
-} finally { Pop-Location }
-$env:SPRING_PROFILES_ACTIVE='staging'
-$env:MB_STAGE='staging'
-$env:MB_DEPLOYMENT_MODE='managed-staging'
-$env:MB_FINANCE_MODE='simulation'
-$env:MB_DATABASE='mergebase_dev'
-$env:MB_DB_HOST=$env:PGHOST
-$env:MB_DB_PORT='5432'
-$env:MB_DB_SSLMODE='verify-full'
-$env:MB_DB_CA=$env:PGSSLROOTCERT
-$env:MB_RELEASE_AUTHORIZATION="managed-staging:$env:PGHOST"
-$env:MB_MIGRATION_APPROVAL='bootstrap:mergebase_dev'
-function Invoke-ApprovedMigration {
-  try {
-    $env:MB_MIGRATION_PASSWORD=Read-Host 'Owner password' -MaskInput
-    $env:MB_IDENTITY_PROOF=Read-Host 'Identity proof' -MaskInput
-    $env:MB_OPERATOR_PROOF=Read-Host 'Operator proof' -MaskInput
-    java -Xmx224m -jar backend/target/mergebase.jar migrate
-    if ($LASTEXITCODE) { throw 'Migration stopped' }
-  } finally {
-    $env:MB_MIGRATION_PASSWORD=$null
-    $env:MB_IDENTITY_PROOF=$null
-    $env:MB_OPERATOR_PROOF=$null
-  }
-}
-Invoke-ApprovedMigration
-```
-
-Require 27 applied and validated. The following runtime and owner checks must succeed both before and after rename. Expect 55 tables (53 domain, nonce and history), no unexpected owner, no role memberships, no fixtures or user activity. Review grants, including denial of CREATE/TEMP, schema writes, history writes, direct nonce access and privileged financial mutation.
-
-```powershell
-function Test-ManagedDatabase {
-  $db=$env:MB_DATABASE
-  psql -X -W -v ON_ERROR_STOP=1 -v "managed_database=$db" -U ($db+'_app') -d $db -f backend/database/verify.sql
-  if ($LASTEXITCODE) { throw 'Privilege check failed' }
-  psql -X -W -v ON_ERROR_STOP=1 -U ($db+'_owner') -d $db -c "SELECT tableowner,count(*) FROM pg_tables WHERE schemaname='mergebase' GROUP BY 1; SELECT pg_size_pretty(pg_database_size(current_database())); SELECT count(*) FROM pg_auth_members WHERE member=(current_database()||'_app')::regrole; SELECT nspowner::regrole FROM pg_namespace WHERE nspname='mergebase';"
-  if ($LASTEXITCODE) { throw 'Ownership check failed' }
-}
-Test-ManagedDatabase
-psql -X -W -v ON_ERROR_STOP=1 -U $admin -d neondb
-```
-
-Run `SELECT pid FROM pg_stat_activity WHERE datname='mergebase_dev';` and require zero rows. Run individually outside transactions.
-
-```sql
-ALTER DATABASE mergebase_dev RENAME TO mergebase_staging;
-ALTER ROLE mergebase_dev_owner RENAME TO mergebase_staging_owner;
-ALTER ROLE mergebase_dev_app RENAME TO mergebase_staging_app;
-```
-
-```powershell
-$env:MB_DATABASE='mergebase_staging'
-$env:MB_MIGRATION_APPROVAL='migrate:staging'
-Invoke-ApprovedMigration
-Test-ManagedDatabase
-$dump=Join-Path '<encrypted-volume-owner-only>' ("staging-"+[guid]::NewGuid()+".dump")
-pg_dump -W -Fc -U mergebase_staging_owner -d mergebase_staging -f $dump
-if ($LASTEXITCODE) { throw 'Backup failed' }
-pg_restore --list $dump | Out-Null
-if ($LASTEXITCODE) { throw 'Unreadable archive' }
-Get-FileHash $dump
-```
-
-Require zero applied and successful validation. Close session. Record digest privately, protect separate role definitions and vault backup. Repeat before changes. Test restore only on a fresh fenced equivalent database with roles recreated, `pg_restore -W --exit-on-error -U mergebase_staging_owner -d mergebase_staging <archive>` then repeat validation and D10 fencing. Verify effective Neon recovery window in console. No guaranteed PITR or recovery time.
 
 ## D05 — GitHub registrations
 
@@ -260,7 +291,8 @@ Only managed staging. All required unless marked optional. Startup should reject
 | SPRING_PROFILES_ACTIVE, MB_STAGE | staging, set by image | No |
 | MB_DEPLOYMENT_MODE, MB_FINANCE_MODE | managed-staging and simulation, set by image | No |
 | PORT | Render numeric port, 4–5 digits up to 65535 | No |
-| MB_DATABASE, MB_DB_HOST, MB_DB_PORT, MB_DB_SSLMODE | mergebase_staging, approved direct Neon DNS name, 5432, verify-full | No |
+| MB_DATABASE, MB_DB_HOST, MB_DB_PORT, MB_DB_SSLMODE | mergebase_dev, approved direct Neon DNS name, 5432, verify-full | No |
+| MB_MANAGED_DB_IDENTITY | retained-bootstrap for this staging project only. Omit for canonical mergebase_staging and every other environment | No |
 | MB_DB_CA | Absolute trusted PEM CA certificate file from reviewed trust store | No |
 | MB_RELEASE_AUTHORIZATION | managed-staging followed by colon and exact DB hostname | No |
 | MB_DB_PASSWORD, MB_IDENTITY_PROOF, MB_OPERATOR_PROOF | Separate 32-byte Base64 secrets from bootstrap | Yes |
@@ -281,7 +313,7 @@ Only managed staging. All required unless marked optional. Startup should reject
 | MERGEBASE_NOTIFICATIONS_SCHEDULED, MERGEBASE_COMPETITION_SCHEDULED, MERGEBASE_REPUTATION_SCHEDULED | true for each existing worker | No |
 | MB_LOG_LEVEL | Optional INFO only | No |
 
-Never set MB_MIGRATION_PASSWORD or MB_MIGRATION_APPROVAL on the service. No MB_DOMAIN, MB_BIND_ADDRESS, MB_PORT, synthetic adapters, TLS exceptions or local profile overrides. Frontend and migration-only variables are in D04 and D07.
+Never set MB_MIGRATION_PASSWORD or MB_MIGRATION_APPROVAL on the service. No MB_DOMAIN, MB_BIND_ADDRESS, MB_PORT, synthetic adapters, TLS exceptions or local profile overrides. Frontend and migration-only variables are in D03 and D07.
 
 Java 21 binds 0.0.0.0 on PORT. Pool 0–4 direct connections, 16 Tomcat threads, 64 connections. Three in-process minute schedules, no extra worker. Verify 204 empty GET /healthz then signed readiness separately. Require denial of unsigned session and management routes. Inspect after cold boot for failed validation and log exposure.
 
@@ -323,7 +355,7 @@ Check node and pnpm versions, npm exit code, temporary lockfile digest and advis
 | Build and function | MB_STAGE=staging, MB_DEPLOYMENT_MODE=managed-staging, MB_FINANCE_MODE=simulation, MB_FRONTEND_REALM=participant or staff, MB_SITE_ID=current exact ID, CONTEXT=production (provider context when present) | None |
 | Node 24 function only | NODE_ENV=production, MB_PARTICIPANT_ORIGIN and MB_STAFF_ORIGIN identical to build values, MB_API_ORIGIN exact Render HTTPS origin, MB_KEY_VERSION unique lowercase alphanumeric/hyphen up to 32 starting alphanumeric | MB_SIGNING_KEY independent Base64 PKCS8 for this site only |
 
-Require D03 proof, signed-off uploader and explicit upload permission. Use verified D03 digest protocol with full reviewed adapter metadata and function-only deploy environment. Secret goes directly from vault into uploader memory after packaging. No shared site settings, hosted builds, repo links, deployment previews, draft links, browser secrets or CLI secret flags. Verify deployed inventory and exact host against project ID. Stop if any metadata or runtime setting cannot be preserved. No safe application upload command exists yet.
+Require D04 proof, signed-off uploader and explicit upload permission. Use verified D04 digest protocol with full reviewed adapter metadata and function-only deploy environment. Secret goes directly from vault into uploader memory after packaging. No shared site settings, hosted builds, repo links, deployment previews, draft links, browser secrets or CLI secret flags. Verify deployed inventory and exact host against project ID. Stop if any metadata or runtime setting cannot be preserved. No safe application upload command exists yet.
 
 ## D08 — Staff deferred
 
