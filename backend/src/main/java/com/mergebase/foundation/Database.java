@@ -42,6 +42,9 @@ public class Database {
         if(deployed) {
             config.addDataSourceProperty("sslmode","verify-full");
             config.addDataSourceProperty("sslrootcert", env.get("MB_DB_CA"));
+            if (migration && retainedValidation(env)) {
+                config.setConnectionInitSql("SET default_transaction_read_only = on");
+            }
         }
         config.setJdbcUrl("jdbc:postgresql://" + (deployed ? env.get("MB_DB_HOST") : "127.0.0.1") + ":" + port + "/" + db
                 + "?connectTimeout=3&socketTimeout=10&currentSchema=mergebase");
@@ -131,6 +134,42 @@ public class Database {
         }
     }
 
+    // Release.validate has already bound this selector to ordinary managed staging.
+    private static boolean retainedValidation(Map<String,String> env) {
+        return "retained-bootstrap".equals(env.get("MB_MANAGED_DB_IDENTITY"));
+    }
+
+    private static void validateRetained(HikariDataSource pool, Flyway flyway) {
+        // This release authorizes the exact installed V0001–V0027 sequence only.
+        try (var connection = pool.getConnection(); var statement = connection.createStatement();
+             var rows = statement.executeQuery("""
+                 SELECT h.installed_rank, h.version, h.script, h.success, h.type, h.checksum,
+                        c.relkind = 'r' AND c.relowner = current_user::regrole
+                        AND c.oid = 'mergebase.flyway_schema_history'::regclass
+                        AND EXISTS (SELECT FROM pg_catalog.pg_database
+                                    WHERE datname = current_database() AND datdba = current_user::regrole)
+                 FROM mergebase.flyway_schema_history h
+                 JOIN pg_catalog.pg_class c ON c.oid = h.tableoid
+                 ORDER BY h.installed_rank
+                 """)) {
+            for (int rank = 1; rank <= 27; rank++) {
+                String version = String.format(java.util.Locale.ROOT, "%04d", rank);
+                if (!rows.next() || rows.getInt(1) != rank || !version.equals(rows.getString(2))
+                        || rows.getString(3) == null || !rows.getString(3).matches("V" + version + "__[a-z0-9_]+[.]sql")
+                        || Database.class.getResource("/db/migration/" + rows.getString(3)) == null || !rows.getBoolean(7)
+                        || !rows.getBoolean(4) || !"SQL".equals(rows.getString(5)) || rows.getObject(6) == null)
+                    throw new IllegalStateException("Invalid retained migration history");
+            }
+            if (rows.next()) throw new IllegalStateException("Unexpected retained migration history");
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Cannot verify retained migration history");
+        }
+        flyway.validate();
+        var info = flyway.info();
+        if (info.pending().length != 0 || info.all().length != 27)
+            throw new IllegalStateException("Unapproved retained migration resources");
+    }
+
     public static void migrate(Map<String,String> env) {
         try (var pool = open(env.getOrDefault("SPRING_PROFILES_ACTIVE", ""), env, true, 2, 3000)) {
             var config = Flyway.configure().dataSource(pool).defaultSchema("mergebase")
@@ -184,6 +223,11 @@ public class Database {
                         "operatorDigest",java.util.HexFormat.of().formatHex(operator)));
             } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
             var flyway = config.load();
+            if (retainedValidation(env)) {
+                validateRetained(pool, flyway);
+                System.out.println("Migration validated. Applied 0");
+                return;
+            }
             if("bootstrap:mergebase_dev".equals(env.get("MB_MIGRATION_APPROVAL")) && com.mergebase.foundation.api.Managed.enabled()) {
                 try(var c=pool.getConnection();var stmt=c.createStatement();
                     var r=stmt.executeQuery("select count(*) from pg_catalog.pg_class where relnamespace='mergebase'::regnamespace")) {

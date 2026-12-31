@@ -1,6 +1,6 @@
-# Development status · 2026-12-30
-D02 local engineering review passed with hosted gates open on feature/d02-managed-hosting. [Final audit](docs/D02_FINAL_ENGINEERING_AUDIT.md) and [manual deployment master guide](docs/MANUAL_DEPLOYMENT_MASTER_GUIDE.md). Git integration awaits authorization. Begin owner-only Free eligibility checks. No application upload, launch or real finance.
-D02 managed staging is in progress on feature/d02-managed-hosting. D13 adds V0027 for one operational security table alongside 53 canonical tables. [Checkpoint report](docs/D02_IMPLEMENTATION_REPORT.md). D14 local Netlify packaging passed for two synthetic sites. Hosted signing-key isolation and private access remain unverified. No provisioning, deployment or launch authorized.
+# Development status · 2026-12-31
+
+D03-CP09R passed targeted local re-audit and is ready for Git integration review on feature/d03-neon-staging-compatibility. [Implementation report](docs/D03_NEON_IDENTITY_COMPATIBILITY_REPORT.md) and [operating guide](docs/MANUAL_DEPLOYMENT_MASTER_GUIDE.md). D02 is complete with hosted gates outstanding. Preserve the existing Neon identity family. Live verification, Git integration, Render and private frontend deployment require separate authorization.
 
 ## B17 local release qualification
 

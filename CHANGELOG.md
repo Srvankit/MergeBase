@@ -1,4 +1,10 @@
 # Changelog
+## D03-CP08 · Neon retained identity
+## D03-CP09R · Retained validation
+
+Restricted retained approval to read-only verification of the complete trusted 27-migration baseline. Added rejection snapshots, canonical regression, restored default privilege assertions and Windows PowerShell 5.1 handover.
+
+Added explicit managed staging identity selection and isolated TLS, restart and restore qualification. No historical migration or live resource changes. See the [CP08 report](docs/D03_NEON_IDENTITY_COMPATIBILITY_REPORT.md).
 
 ## B17 · Local candidate accepted, integration pending
 
